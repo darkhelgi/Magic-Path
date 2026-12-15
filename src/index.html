@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<script>@@INLINE js/00_zls.js@@</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Заколдованная тропинка</title>
+<style>@@INLINE css/10_fonts.css@@</style>
+<style>@@INLINE css/20_main.css@@</style>
+<style id="age-css">@@INLINE css/30_age.css@@</style>
+<style id="rank-css">@@INLINE css/40_rank.css@@</style>
+</head>
+<body>
+<div id="app" data-phase="start">
+  <header class="bar">
+    <div class="brand">Заколдованная тропинка</div>
+    <div class="steps" id="steps" aria-live="polite"></div>
+    <button type="button" class="tool" id="btn-lang" data-short="עב" aria-label="לעבור לעברית"><span id="lang-label">עברית</span></button>
+    <button type="button" class="tool" id="btn-parents" aria-label="Для родителей: удерживайте 5 секунд">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+      <span id="parents-label">Родителям</span>
+    </button>
+    <button type="button" class="tool" id="btn-sound" aria-pressed="true" aria-label="Звук">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sound-waves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <span id="sound-label">Звук</span>
+    </button>
+    <button type="button" class="tool" id="btn-restart" aria-label="Начать сначала">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg>
+      <span id="restart-label">Сначала</span>
+    </button>
+    <button type="button" class="tool" id="btn-exit" aria-label="Выйти из игры">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M11 12h10M17 8l4 4-4 4"/></svg>
+      <span id="exit-label">Выйти</span>
+    </button>
+  </header>
+  <div class="scene"><canvas id="forest" role="img" aria-label="Лесная тропинка"></canvas></div>
+  <main id="panel"></main>
+</div>
+<div class="sheet" id="parents" role="dialog" aria-modal="true" aria-labelledby="parents-title" hidden>
+  <div class="sheet-in">
+    <header class="sheet-head">
+      <h2 id="parents-title">Для родителей</h2>
+      <button type="button" class="tool" id="btn-parents-close"><span>Вернуться к игре</span></button>
+    </header>
+    <div class="sheet-in" id="parents-body"></div>
+  </div>
+</div>
+
+<script id="lang">@@INLINE js/01_lang.js@@</script>
+
+<script id="logic">@@INLINE js/02_logic.js@@</script>
+
+<script id="logic-he">@@INLINE js/03_logic-he.js@@</script>
+
+<script id="write">@@INLINE js/04_write.js@@</script>
+
+<script id="monsters">@@INLINE js/05_monsters.js@@</script>
+
+<script id="art">@@INLINE js/06_art.js@@</script>
+<script id="hero">@@INLINE js/07_hero.js@@</script>
+
+<script>@@INLINE js/08_main.js@@</script>
+<script type="application/json" id="art-cave">@@INLINE art/cave.json@@</script>
+<script type="application/json" id="art-forest">@@INLINE art/forest.json@@</script>
+<script type="application/json" id="art-hero">@@INLINE art/hero.json@@</script>
+<script type="application/json" id="art-monsters">@@INLINE art/monsters.json@@</script>
+<script type="application/json" id="art-mountain">@@INLINE art/mountain.json@@</script>
+</body>
+</html>

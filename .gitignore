@@ -1,0 +1,11 @@
+# сборка: собирается из src/ командой python tools/build.py
+dist/
+_site/
+# результаты тестов и служебное
+shots/
+*.png.tmp
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

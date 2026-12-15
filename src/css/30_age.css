@@ -1,0 +1,9 @@
+
+/* age screen, stages, soft mode (2.27) */
+.ages .age-pick b { font-size: 2.4em; line-height: 1.1; }
+.cake { display: flex; gap: 4px; justify-content: center; align-items: flex-end; height: 22px; margin-top: .3em; }
+.candle { display: inline-block; width: 6px; height: 18px; border-radius: 2px; background: linear-gradient(#ffcf3f 0 28%, #fff4d6 28% 34%, #e57373 34%); }
+.kid-age { display: block; opacity: .8; font-size: .85em; }
+.agerow { display: flex; flex-wrap: wrap; gap: .4em; justify-content: flex-start; }
+.agebox .tool.is-on { background: rgba(255, 211, 77, .35); box-shadow: 0 0 0 2px #ffd34d inset; }
+body.is-soft .answer { min-height: clamp(110px, 21vh, 170px); font-size: 1.2em; }

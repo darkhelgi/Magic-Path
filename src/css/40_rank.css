@@ -1,0 +1,4 @@
+
+.rank-line { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; margin: 2px 0 4px; }
+.rank-ico { font-size: 1.5rem; line-height: 1; }
+.prize .rank-ico, .rank-up .rank-ico { font-size: 2.6rem; }

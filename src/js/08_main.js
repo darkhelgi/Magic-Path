@@ -4686,8 +4686,28 @@
       } };
   }
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
-  function runBalloons() {
+  /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
+  function balloonPrize(res) {
+    if (!res.full) return null;
+    var it = award();
+    if (!it) return null;
+    var rig = Hero.Paint.rigOn && P.rig;
+    if (rig) Hero.Paint.useEq(P.rig.eq);
+    P.balloons.items = (P.balloons.items | 0) + 1;
+    save();
+    var name = tr(it.name);
+    return { html: '<div class="bl-prize"><canvas width="200" height="250"></canvas><b>' + esc(name) + '</b></div>',
+      say: (LANG === 'he' ? 'וְהִנֵּה פְּרָס: ' : 'А вот и подарок: ') + name + '!',
+      paint: function (card) {
+        var pc = card.querySelector('canvas'), hh = JSON.parse(JSON.stringify(P.hero)), foc = 'full';
+        if (rig && it.slot) { hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id; }
+        var tries = 0;
+        (function again() { Hero.paint(pc, hh, foc); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
+      } };
+  }
+  function runBalloons(prize) {
     var gm = balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
+    if (!P.balloons || typeof P.balloons !== 'object') P.balloons = { g: 0, p: 0, m: 0 };
     setPhase('balloons');
     return Balloons.open({ title: gm.title, say: gm.say, make: gm.make,
       goal: ST === 1 ? 6 : ST === 2 ? 8 : 10, secs: ST <= 2 ? 75 : 60,
@@ -4698,7 +4718,8 @@
         return he ? (n ? (g ? 'פּוֹצַצְתְּ ' : 'פּוֹצַצְתָּ ') + n + ' בָּלוֹנִים!' : 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!')
           : (n ? 'Лопнуто шариков: ' + n + '!' : 'Ничего, в другой раз получится!');
       },
-      nextLabel: he ? 'הָלְאָה' : 'Дальше', closeLabel: he ? 'סְגִירָה' : 'Закрыть'
+      nextLabel: he ? 'הָלְאָה' : 'Дальше', closeLabel: he ? 'סְגִירָה' : 'Закрыть',
+      reward: prize ? balloonPrize : null
     }).then(function (r) {
       var b = P.balloons && typeof P.balloons === 'object' ? P.balloons : (P.balloons = { g: 0, p: 0, m: 0 });
       if (r.popped >= 3) b.g = (b.g | 0) + 1;
@@ -4712,7 +4733,7 @@
     if (mine !== run) return;
     if (ST <= 2) { /* the youngest pop balloons instead of writing to a monster (2.30) */
       S.flags.met = 1;
-      runBalloons().then(function () { if (mine === run) backToPath(); });
+      runBalloons(true).then(function () { if (mine === run) backToPath(); });
       return;
     }
     S.flags.met = 1;

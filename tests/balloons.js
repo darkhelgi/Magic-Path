@@ -1,9 +1,10 @@
 // "Pop the balloon" (2.30): opens the game from the start screen for a child of the given age,
 // pops the right balloons, taps a wrong one and checks that it bounced instead of popping.
-// node tests/balloons.js dist/index.html ru 3 shots/bl
+// node tests/balloons.js dist/index.html ru 3 shots/bl [path]
+// With "path" a 3–4-year-old walks the path until the balloons come instead of a monster; a full set brings a thing (2.31).
 const { chromium } = require('playwright');
 (async () => {
-  const [file, lang, age, out] = process.argv.slice(2);
+  const [file, lang, age, out, mode] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -11,7 +12,15 @@ const { chromium } = require('playwright');
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
   await p.fill('#new-name', lang === 'he' ? 'כפיר' : 'Кфир'); await p.click('#new-player .go'); await p.waitForTimeout(500);
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(800);
-  await p.click('#btn-balloons'); await p.waitForTimeout(2500);
+  if (mode === 'path') {
+    await p.click('#btn-go'); await p.waitForTimeout(1500);
+    for (let i = 0; i < 200 && !(await p.$('.bl-field')); i++) {
+      const a = await p.$$('.answer:not([disabled])');
+      if (a.length) await a[0].click(); else { const r = await p.$('.road'); if (r) await r.click(); }
+      await p.waitForTimeout(400);
+    }
+    await p.waitForTimeout(1500);
+  } else { await p.click('#btn-balloons'); await p.waitForTimeout(2500); }
   await p.screenshot({ path: out + '-open.png' });
   const title = await p.textContent('.bl-title');
   // tap a wrong balloon: it must stay and move away
@@ -45,8 +54,9 @@ const { chromium } = require('playwright');
   await p.waitForTimeout(400);
   await p.screenshot({ path: out + '-end.png' });
   const endText = await p.textContent('.bl-end').catch(() => null);
+  const prize = !!(await p.$('.bl-prize canvas'));
   await p.click('.bl-next'); await p.waitForTimeout(800);
   const after = await p.evaluate(() => ({ box: !!document.querySelector('.bl-box'), phase: document.getElementById('app').getAttribute('data-phase') }));
-  console.log(JSON.stringify({ errs, title, bounced, clicks, endText, after }));
+  console.log(JSON.stringify({ errs, title, bounced, clicks, endText, prize, after }));
   await b.close();
 })();

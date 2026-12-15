@@ -166,12 +166,15 @@ var Balloons = (function () {
         over = true; cancelAnimationFrame(raf);
         window.removeEventListener('resize', size);
         var res = { popped: popped, missed: missed, escaped: escaped, full: full };
+        /* the game may give a prize for a full set of balloons: a thing for the hero (2.31) */
+        var rw = o.reward ? o.reward(res) : null;
         var card = document.createElement('div');
         card.className = 'bl-end';
-        card.innerHTML = '<p class="bl-big">🎈 ' + popped + '</p><p>' + o.doneText(popped) + '</p>' +
+        card.innerHTML = '<p class="bl-big">🎈 ' + popped + '</p><p>' + o.doneText(popped) + '</p>' + (rw ? rw.html : '') +
           '<button type="button" class="go bl-next">' + o.nextLabel + '</button>';
         box.querySelector('.bl-win').appendChild(card);
-        if (o.voice) o.voice(o.doneText(popped));
+        if (rw && rw.paint) rw.paint(card);
+        if (o.voice) o.voice(o.doneText(popped) + (rw && rw.say ? ' ' + rw.say : ''));
         card.querySelector('.bl-next').addEventListener('click', function () { close(res); });
       }
       function close(res) {

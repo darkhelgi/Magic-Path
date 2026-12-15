@@ -17,3 +17,23 @@ body.is-soft .answer { min-height: clamp(110px, 21vh, 170px); font-size: 1.2em; 
 .lrow .lshape { width: clamp(2.4rem, 7vh, 3.4rem); height: clamp(2.4rem, 7vh, 3.4rem); }
 .lrow .slot { display: inline-flex; align-items: center; justify-content: center; min-width: clamp(2.4rem, 7vh, 3.4rem); height: clamp(2.4rem, 7vh, 3.4rem); font-size: 2rem; }
 .answer.is-look { font-size: clamp(2.2rem, 6vh, 3.2rem) !important; }
+/* 2.32: sort things into baskets */
+.sbox { display: grid; gap: clamp(10px, 2.4vh, 22px); width: min(100%, 860px); touch-action: none; user-select: none; -webkit-user-select: none; }
+.sitems { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 1.6vw, 18px); min-height: clamp(4rem, 10vh, 5.6rem); }
+.sitem { width: clamp(4rem, 10vh, 5.6rem); height: clamp(4rem, 10vh, 5.6rem); padding: .35rem; border-radius: 1rem; border: 3px solid rgba(255,255,255,.35);
+  background: rgba(255,255,255,.14); cursor: grab; touch-action: none; transition: transform .25s ease, box-shadow .2s; position: relative; z-index: 1; }
+.sitem .lshape { width: 100%; height: 100%; display: block; pointer-events: none; }
+.sitem.is-sel { border-color: var(--firefly, #ffd34d); box-shadow: 0 0 0 5px rgba(255, 211, 77, .35); transform: scale(1.08); }
+.sitem.is-drag { transition: none; z-index: 5; cursor: grabbing; box-shadow: 0 12px 24px rgba(0,0,0,.35); }
+.sitem.is-boing { animation: shake .45s; }
+.sbins { display: flex; justify-content: center; gap: clamp(10px, 3vw, 40px); flex-wrap: wrap; }
+.sbin { position: relative; width: clamp(8rem, 22vw, 12.5rem); padding-top: .4rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.sbin-in { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2px; min-height: clamp(2.6rem, 7vh, 3.6rem); width: 86%; margin-bottom: -1.4rem; position: relative; z-index: 0; }
+.sbin-in .sitem { width: clamp(2.4rem, 6.4vh, 3.3rem); height: clamp(2.4rem, 6.4vh, 3.3rem); padding: .1rem; border: 0; background: none; cursor: default; }
+.sbasket { width: 100%; height: auto; display: block; position: relative; z-index: 1; }
+.sbasket-band { fill: var(--tint, #a8763f); stroke: rgba(0,0,0,.25); stroke-width: 2; }
+.sbin-tag { position: absolute; z-index: 2; bottom: 14%; left: 50%; transform: translateX(-50%); width: clamp(2.6rem, 7vh, 3.6rem); height: clamp(2.6rem, 7vh, 3.6rem);
+  background: rgba(255,255,255,.9); border-radius: 50%; padding: .3rem; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.sbin-tag .lshape { width: 100%; height: 100%; display: block; }
+.sbox.has-sel .sbin { filter: drop-shadow(0 0 10px rgba(255, 211, 77, .7)); }
+.sbin.is-no { animation: shake .45s; }

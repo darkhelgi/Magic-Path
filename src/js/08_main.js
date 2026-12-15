@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.31';
+  var GAME_VERSION = '2.32';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -162,8 +162,8 @@
      A parent may fix the stage by hand; players from before 2.27 have no age and play as first graders. */
   var STAGE_NAME = ['', 'Малыш (3 года)', 'Дошкольник (4 года)', 'Подготовишка (5 лет)', '1-й класс (6–7 лет)', '2-й класс (8 лет и старше)'];
   var STAGE_ABOUT = ['',
-    'Тени, такая же картинка, цвета, формы, где больше и где меньше, фигура такого же цвета или формы, немного счёта до 4. 3 варианта ответа, тропа из 6 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
-    'Примеры до 5 на картинках, первые 4 буквы, больше и меньше до 8, что дальше в узоре, что лишнее, фигуры по цвету и форме, тени. Тропа из 8 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
+    'Тени, такая же картинка, цвета, формы, где больше и где меньше, фигура такого же цвета или формы, разложить по корзинкам, немного счёта до 4. 3 варианта ответа, тропа из 6 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
+    'Примеры до 5 на картинках, первые 4 буквы, больше и меньше до 8, что дальше в узоре, что лишнее, фигуры по цвету и форме, разложить по корзинкам, тени. Тропа из 8 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
     'Уровни как у первоклассника, но тропа короче (8 заданий, не больше 12 с ошибками), лес темнеет меньше, все задания озвучиваются сами.',
     'Обычная игра: 5 уровней.',
     'Пока как 1-й класс; задания для 2-го класса появятся позже.'];
@@ -347,6 +347,8 @@
         tone(311.13, 0.76, 0.46, 'sine', 0.26); tone(261.63, 1.14, 0.8, 'sine', 0.28);
         tone(130.81, 1.14, 0.8, 'triangle', 0.1);
       },
+      drop: function () { tone(659.25, 0, 0.12, 'triangle', 0.18); tone(987.77, 0.07, 0.16, 'triangle', 0.16); },
+      nope: function () { tone(220, 0, 0.22, 'sine', 0.22); tone(196, 0.12, 0.26, 'sine', 0.2); },
       magic: function () {
         tone(880, 0, 0.14, 'sine', 0.18); tone(1174.66, 0.08, 0.14, 'sine', 0.18);
         tone(1567.98, 0.16, 0.14, 'sine', 0.18); tone(2093, 0.24, 0.4, 'sine', 0.16);
@@ -3282,7 +3284,7 @@
       t.options.map(function (o, i) {
         var gone = S.gone.indexOf(o) >= 0;
         return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
-          (gone ? ' disabled' : '') + '>' + (t.labels && t.labels[o] ? t.labels[o] : t.sub === 'read' ? emo(o) : o) + '</button>';
+          (gone ? ' disabled' : '') + (t.sort ? ' hidden' : '') + '>' + (t.labels && t.labels[o] ? t.labels[o] : t.sub === 'read' ? emo(o) : o) + '</button>';
       }).join('') +
       '</div>' +
       '<p class="feedback" id="feedback" aria-live="polite"></p>' +
@@ -3292,6 +3294,7 @@
     Array.prototype.forEach.call(panel.querySelectorAll('.answer'), function (b) {
       b.addEventListener('click', function () { answer(b); });
     });
+    if (t.sort) setupSort(t);
     S.shownAt = Date.now();
     updateBar(); updateSound(); updateWand();
   }
@@ -4354,7 +4357,7 @@
   var L_PICS = '🐸 🌳 🐊 🐍 🐢 🦖 🍐 🦜 🦚 🚌 🍍 🦈 🦆 🐌 🐘 🦉 🐶 ✈️ 🚀 🐱 🐴 🦁 🦒 🐄 🐳 🐐 🐧 🐝 🦋 🍌 🍎 🎈 ⭐ ❤️ ☂️ 🍄 🎸 🚲 🏠 ⛵ 🦔 🐭 🦊 🦓 🐬 🐫 🦅 🐷 🐑 🦘 🔑 ✂️ 🥄 🐓 🕷️ 🚂 ⚓ 🎩 🪑 👑'.split(' ');
   var LOOK_NAME = { shadow: ['тени', 'צְלָלִים'], same: ['такая же картинка', 'אוֹתָהּ תְּמוּנָה'], color: ['цвета', 'צְבָעִים'],
     shape: ['формы', 'צוּרוֹת'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
-    mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'] };
+    mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'] };
   function lookName(sub) { var n = LOOK_NAME[sub]; return n ? n[LANG === 'he' ? 1 : 0] : sub; }
   function shapeSvg(sh, col) {
     var d = { circle: '<circle cx="24" cy="24" r="19"/>', square: '<rect x="6" y="6" width="36" height="36" rx="3"/>',
@@ -4423,6 +4426,31 @@
       t.q = say('Что дальше?', 'מָה בָּא אַחַר כָּךְ?');
       t.ok = say('Узор продолжается!', 'הַדֻּגְמָה מַמְשִׁיכָה!');
       t.no = say('Смотри, вот что дальше.', 'הִנֵּה מָה בָּא אַחַר כָּךְ.');
+    } else if (sub === 'sort') {
+      /* drag things into baskets: by colour (shapes mixed) or by shape (colours mixed); 2 baskets and 4 things at 3, 3 and 6 at 4 */
+      var nb = ST === 1 ? 2 : 3, ni = ST === 1 ? 4 : 6, byCol = Math.random() < 0.5, bc = shuffled(L_COLORS), bs = shuffled(L_SHAPES), bins = [], items = [];
+      for (var bi = 0; bi < nb; bi++) {
+        bins.push(byCol ? { k: 'b' + bi, tag: shapeSvg('circle', bc[bi][0]), tint: bc[bi][0] }
+          : { k: 'b' + bi, tag: shapeSvg(bs[bi][0], '#7d7466'), tint: '' });
+      }
+      var order = []; for (bi = 0; bi < ni; bi++) order.push(bi < nb ? bi : Math.floor(Math.random() * nb));
+      shuffled(order).forEach(function (b) {
+        var shp = byCol ? L_SHAPES[Math.floor(Math.random() * 3)][0] : bs[b][0], cl = byCol ? bc[b][0] : L_COLORS[Math.floor(Math.random() * L_COLORS.length)][0];
+        items.push({ bin: 'b' + b, html: shapeSvg(shp, cl) });
+      });
+      t.sort = { bins: bins, items: items, by: byCol ? 'color' : 'shape' };
+      t.answer = 'done'; t.options = ['done']; t.labels = { done: '✓' }; t.key = 'sort:' + (byCol ? 'c' : 's');
+      t.prompt = '<div class="sbox" id="sbox"><div class="sitems">' + items.map(function (it, i) {
+        return '<button type="button" class="sitem" id="sitem-' + i + '" data-bin="' + it.bin + '">' + it.html + '</button>';
+      }).join('') + '</div><div class="sbins">' + bins.map(function (b) {
+        return '<div class="sbin" data-bin="' + b.k + '"' + (b.tint ? ' style="--tint:' + b.tint + '"' : '') + '><div class="sbin-in"></div>' + BASKET_SVG +
+          '<span class="sbin-tag">' + b.tag + '</span></div>';
+      }).join('') + '</div></div>';
+      t.q = byCol ? say('Разложи фигуры по цвету', 'סַדְּרוּ אֶת הַצּוּרוֹת לְפִי צֶבַע') : say('Разложи фигуры по форме', 'סַדְּרוּ אֶת הַצּוּרוֹת לְפִי צוּרָה');
+      t.ok = say('Всё разложено правильно!', 'הַכֹּל מְסֻדָּר נָכוֹן!');
+      t.no = byCol ? say('Всё разложено! В следующий раз смотри на цвет.', 'הַכֹּל מְסֻדָּר! בַּפַּעַם הַבָּאָה שִׂימוּ לֵב לַצֶּבַע.')
+        : say('Всё разложено! В следующий раз смотри на форму.', 'הַכֹּל מְסֻדָּר! בַּפַּעַם הַבָּאָה שִׂימוּ לֵב לַצּוּרָה.');
+      t.fill = null;
     } else { /* odd one out: three of one shape and one other, or three of one colour and one other */
       var os = shuffled(L_SHAPES), oc = shuffled(L_COLORS), byShape = Math.random() < 0.5, vals = [];
       for (var j = 0; j < 3; j++) vals.push(byShape ? os[0][0] + '|' + oc[j][0] : os[j][0] + '|' + oc[0][0]);
@@ -4434,8 +4462,67 @@
       t.ok = say('Эта фигура не такая, как другие!', 'הַצּוּרָה הַזֹּאת שׁוֹנָה מֵהָאֲחֵרוֹת!');
       t.no = say('Смотри, вот лишняя фигура.', 'הִנֵּה הַצּוּרָה שֶׁלֹּא שַׁיֶּכֶת.');
     }
-    t.fill = t.answer;
+    if (t.fill !== null) t.fill = t.answer;
     return t;
+  }
+  var BASKET_SVG = '<svg class="sbasket" viewBox="0 0 120 70" aria-hidden="true"><path d="M30 18 Q60 -14 90 18" fill="none" stroke="#8a5a2b" stroke-width="6"/>' +
+    '<path d="M6 18 H114 L100 66 H20 Z" fill="#c98b4a" stroke="#7a4a1e" stroke-width="3"/>' +
+    '<path d="M12 32 H108 M16 46 H104 M40 18 L44 66 M60 18 V66 M80 18 L76 66" stroke="#9c6630" stroke-width="3" fill="none"/>' +
+    '<rect class="sbasket-band" x="4" y="14" width="112" height="9" rx="4"/></svg>';
+  /* dragging (or tapping a thing, then a basket) puts a thing into a basket; a wrong basket sends it back */
+  function setupSort(t) {
+    var box = $('sbox'); if (!box) return;
+    var left = t.sort.items.length, miss = 0, sel = null, mine = run, drag = null;
+    function binAt(x, y) {
+      var bins = box.querySelectorAll('.sbin');
+      for (var i = 0; i < bins.length; i++) { var r = bins[i].getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top - 20 && y <= r.bottom) return bins[i]; }
+      return null;
+    }
+    function pick(it) { if (sel) sel.classList.remove('is-sel'); sel = it; if (it) it.classList.add('is-sel'); box.classList.toggle('has-sel', !!it); }
+    function put(it, bin) {
+      if (S.phase !== 'play' || mine !== run || it.classList.contains('is-in')) return;
+      pick(null);
+      if (it.getAttribute('data-bin') === bin.getAttribute('data-bin')) {
+        it.classList.add('is-in'); it.disabled = true; it.style.transform = '';
+        bin.querySelector('.sbin-in').appendChild(it);
+        Sfx.drop(); left--;
+        if (!left) {
+          var b = panel.querySelector('.answer');
+          b.setAttribute('data-v', miss <= (ST === 1 ? 1 : 0) ? 'done' : 'miss');
+          setTimeout(function () { if (mine === run) answer(b); }, 350);
+        }
+      } else {
+        miss++; Sfx.nope();
+        it.style.transform = ''; it.classList.remove('is-boing'); void it.offsetWidth; it.classList.add('is-boing');
+        bin.classList.remove('is-no'); void bin.offsetWidth; bin.classList.add('is-no');
+        if (miss === 1) Voice.say(LANG === 'he' ? 'לֹא לְכָאן, נַסּוּ סַל אַחֵר.' : 'Не сюда, попробуй другую корзинку.');
+      }
+    }
+    box.addEventListener('pointerdown', function (e) {
+      var it = e.target.closest('.sitem');
+      if (!it || it.classList.contains('is-in')) return;
+      e.preventDefault();
+      drag = { it: it, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+      try { box.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    box.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && dx * dx + dy * dy < 64) return;
+      drag.moved = true; drag.it.classList.add('is-drag');
+      drag.it.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.12)';
+    });
+    function end(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag; drag = null; d.it.classList.remove('is-drag');
+      if (d.moved) { var bin = binAt(e.clientX, e.clientY); if (bin) put(d.it, bin); else d.it.style.transform = ''; }
+      else pick(sel === d.it ? null : d.it);
+    }
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', function (e) { if (drag) { drag.it.style.transform = ''; drag.it.classList.remove('is-drag'); drag = null; } });
+    Array.prototype.forEach.call(box.querySelectorAll('.sbin'), function (bin) {
+      bin.addEventListener('click', function () { if (sel) put(sel, bin); });
+    });
   }
   /* a kind of task that did not come in the last two */
   function lookPick(list) {
@@ -4445,9 +4532,9 @@
   }
   function littleTask() {
     var r = Math.random(), t = null;
-    if (ST === 1) t = r < 0.15 ? littleMath() : lookTask(lookPick(['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape']));
+    if (ST === 1) t = r < 0.15 ? littleMath() : lookTask(lookPick(['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'sort', 'sort']));
     else t = r < 0.2 ? littleMath() : r < 0.4 ? Logic.letterTask(plan(1), S.recent, Math.random)
-      : lookTask(lookPick(['more', 'next', 'odd', 'mcolor', 'mshape', 'shadow', 'shape']));
+      : lookTask(lookPick(['more', 'next', 'odd', 'mcolor', 'mshape', 'shadow', 'shape', 'sort', 'sort']));
     t = t || littleMath();
     if (ST === 1 && t.options.length > 3) {
       var keep = [t.answer].concat(t.options.filter(function (o) { return o !== t.answer; }).slice(0, 2));

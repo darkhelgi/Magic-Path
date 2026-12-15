@@ -19,6 +19,10 @@ const { chromium } = require('playwright');
     if (q) {
       const k = q.replace(/[0-9]+/g, '#').split(' ').slice(0, 2).join(' ');
       if (!seen[k]) { seen[k] = q; await p.screenshot({ path: out + '-' + Object.keys(seen).length + '.png' }); }
+      if (await p.$('#sbox')) { /* sorting: tap each thing, then a random basket, until all are in */
+        for (let k = 0; k < 40 && await p.$('#sbox .sitem:not(.is-in)'); k++) { await p.click('#sbox .sitem:not(.is-in)'); const bs = await p.$$('.sbin'); await bs[Math.floor(Math.random() * bs.length)].click(); await p.waitForTimeout(250); }
+        answered++; await p.waitForTimeout(600); continue;
+      }
       const a = await p.$$('.answer:not([disabled])'); await a[Math.floor(Math.random() * a.length)].click(); answered++;
       await p.waitForTimeout(300); continue;
     }

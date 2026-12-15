@@ -50,7 +50,7 @@ const fs = require('fs');
           ['aria-label', 'data-say', 'title', 'placeholder'].forEach(a => { const v = e.getAttribute(a); if (v && /[А-Яа-яЁё]/.test(v)) texts.push(a + ':' + v.slice(0, 90)); });
         });
       }
-      const pri = ['.fword', '.answer:not(.is-gone)', '.prize', '#btn-easier', '.road', '.go'];
+      const pri = ['.bl-next', '.balloon', '.fword', '.answer:not(.is-gone)', '.prize', '#btn-easier', '#btn-bonus', '.road', '.go'];
       let cands = [];
       for (const sel of pri) { if (sel === '.prize' && Math.random() < 0.75) continue; cands = Array.from(document.querySelectorAll(sel)).filter(vis); if (cands.length) break; }
       let target = null;

@@ -5,7 +5,7 @@
 
 **Играть:** https://darkhelgi.github.io/Magic-Path/ (после включения GitHub Pages, см. ниже)
 
-Текущая версия: **2.29** (общий рейтинг и облако). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.30** (мини-игра «Лопни шарик»). Что менялось — в [docs/reports](docs/reports).
 
 ## Как устроен репозиторий
 
@@ -23,8 +23,9 @@ src/
   js/05_monsters.js монстрики
   js/06_art.js      загрузка наборов картинок
   js/07_hero.js     сборка героя
+  js/075_balloons.js мини-игра «Лопни шарик» (окошко с шариками)
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
-  css/              шрифты, основной стиль, стили возраста и званий
+  css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 packaging/windows/  установщик для Windows (Install.cmd, install.ps1, значок)

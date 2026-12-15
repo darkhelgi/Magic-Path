@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.29';
+  var GAME_VERSION = '2.30';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -73,7 +73,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'album', 'met', 'journey'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'album', 'met', 'journey', 'balloons'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -198,7 +198,8 @@
   function gloomCap() { return ST <= 2 ? 2 : ST === 3 ? 3 : MAX_GLOOM; }
   /* ---------- experience and ranks (2.28), as in the Geo game ----------
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
-     every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2.
+     every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
+     every balloon game with at least three popped balloons 3 (2.30).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -222,7 +223,7 @@
   function xpOf(d) {
     var right = 0;
     Object.keys(d.days || {}).forEach(function (k) { right += (d.days[k] && d.days[k].r) | 0; });
-    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length;
+    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0);
   }
   function rankOf(xp) { var r = RANKS[0]; RANKS.forEach(function (x) { if (xp >= x.xp) r = x; }); return r; }
   function rankPct(xp) {
@@ -2052,6 +2053,7 @@
       tr('<div class="row"><button type="button" class="tool" id="btn-hero"><span>Мой герой</span></button>') +
       tr('<button type="button" class="tool" id="btn-rating"><span>Доска героев</span></button>') +
       '<button type="button" class="tool" id="btn-map"><span>' + (LANG === 'he' ? 'מַפָּה' : 'Карта') + '</span></button>' +
+      '<button type="button" class="tool" id="btn-balloons"><span>' + (LANG === 'he' ? '🎈 בָּלוֹנִים' : '🎈 Шарики') + '</span></button>' +
       '<button type="button" class="tool" id="btn-album"><span>' + (LANG === 'he' ? 'אַלְבּוֹם הַמִּפְלַצּוֹנִים' : 'Альбом монстриков') + '</span></button>' +
       tr('<button type="button" class="tool" id="btn-who"><span>Другой игрок</span></button></div>') +
       '<p class="hint" id="idle-note" hidden></p>' +
@@ -2062,6 +2064,19 @@
     $('btn-album').addEventListener('click', function () { Voice.stop(); renderAlbum(); });
     $('btn-map').addEventListener('click', function () { Voice.stop(); renderMap(); });
     $('btn-who').addEventListener('click', function () { Voice.stop(); renderWho(); });
+    /* the balloon glade: three games a day from the start screen, so it does not take the place of the paths */
+    $('btn-balloons').addEventListener('click', function () {
+      Voice.stop(); Sfx.unlock();
+      var d = today();
+      if ((d.b | 0) >= BALLOONS_A_DAY) {
+        var note = $('idle-note');
+        note.textContent = LANG === 'he' ? 'לְהַיּוֹם נִגְמְרוּ הַבָּלוֹנִים. מָחָר יִהְיוּ חֲדָשִׁים!' : 'На сегодня шарики закончились. Завтра будут новые!';
+        note.hidden = false; Voice.say(note.textContent);
+        return;
+      }
+      d.b = (d.b | 0) + 1; save();
+      runBalloons().then(function () { if (S.phase === 'start') renderStart(); });
+    });
     Array.prototype.forEach.call(panel.querySelectorAll('.level'), function (b) {
       b.addEventListener('click', function () {
         chosenLevel = +b.getAttribute('data-level');
@@ -3604,6 +3619,7 @@
       (S.found || S.mount ? '<button type="button" class="tool" id="btn-hero" aria-label="' + esc(S.mount ? tr('Оседлать: ') + tr(S.mount.name) : tr('Примерить: ') + tr(S.found.name)) + '">' +
         ico(S.mount ? 'paw' : 'hanger') + '<span>' + tr(S.mount ? S.mount.name : S.found.name) + '</span></button>' : '') +
       (easier ? '<button type="button" class="tool" id="btn-easier" aria-label="' + esc(easierLine(S.level)) + '">' + ico('down') + '<span>' + (S.level - 1) + '</span></button>' : '') +
+      (won && S.errors === 0 && ST > 2 && !S.flags.bonus ? '<button type="button" class="tool" id="btn-bonus"><span>' + (LANG === 'he' ? '🎈 בּוֹנוּס: בָּלוֹנִים' : '🎈 Бонус: шарики') + '</span></button>' : '') +
       '<button type="button" class="tool" id="btn-levels" aria-label="' + esc(tr('Выбрать уровень')) + '">' + ico('stairs') + '<span dir="ltr">1 2 3 4 5</span></button></div>' +
       '</section>';
     Array.prototype.forEach.call(panel.querySelectorAll('.road'), function (b) {
@@ -3626,6 +3642,11 @@
     }
     if (S.found || S.mount) $('btn-hero').addEventListener('click', function () { renderHero(); });
     $('btn-levels').addEventListener('click', toStart);
+    /* a path without a single mistake brings a bonus game of balloons (2.30) */
+    if ($('btn-bonus')) $('btn-bonus').addEventListener('click', function () {
+      Voice.stop(); S.flags.bonus = 1;
+      runBalloons().then(function () { if (S.phase === 'won') renderEnd(); });
+    });
     if ($('btn-easier')) $('btn-easier').addEventListener('click', function () { chosenLevel = S.level - 1; startGame(); });
     var rl = restLine(S.dayPaths), mine = run;
     if (rl) wait(5200).then(function () { if (mine === run && (S.phase === 'won' || S.phase === 'lost')) Voice.say(rl); });
@@ -3880,6 +3901,8 @@
         '<div class="tile"><b>' + nikudPct() + '%</b><span>נִקּוּד נִלְמַד (אַ, אִ, אֶ, אוֹ, אוּ)</span></div>' : '') +
       '<div class="tile"><b>' + answered + tr('</b><span>решено заданий</span></div>') +
       '<div class="tile"><b>' + P.wands + tr('</b><span>палочек-выручалочек в запасе</span></div>') +
+      '<div class="tile"><b>' + ((P.balloons && P.balloons.p) | 0) + '</b><span>' + (LANG === 'he' ? 'בָּלוֹנִים נִפְצְצוּ, מִשְׂחָקִים: ' : 'шариков лопнуто, игр: ') + ((P.balloons && P.balloons.g) | 0) +
+        (LANG === 'he' ? ', הַחְטָאוֹת: ' : ', промахов: ') + ((P.balloons && P.balloons.m) | 0) + '</span></div>' +
       '<div class="tile"><b>' + (Hero.Paint.rigOn && P.rig ? P.rig.owned.length - RIG_START.length : P.items.length + (P.hero.wardrobe || []).length) + tr('</b><span>вещей найдено') +
       ((Hero.Paint.rigOn && P.rig ? (P.rig.lost || []).length : P.lost.length) ? tr(', потеряно ') + (Hero.Paint.rigOn && P.rig ? (P.rig.lost || []).length : P.lost.length) : '') + tr(', животных ') + P.mounts.length + tr(' из ') + Hero.MOUNTS.length + '</span></div>' +
       '<div class="tile"><b>' + P.clean + ' / ' + CLEAN_FOR_MOUNT + tr('</b><span>хороших троп подряд до животного; без единой ошибки ') + P.perfect + tr(' из ') + CLEAN_FOR_RARE + '</span></div>' +
@@ -3929,6 +3952,9 @@
       '<section><h3>' + (LANG === 'he' ? 'על המשחק' : 'О программе') + '</h3>' +
       '<p>' + (LANG === 'he' ? 'השביל המכושף — גרסה ' : 'Заколдованная тропинка — версия ') + GAME_VERSION + '.</p>' +
       '<p class="row"><label><input type="checkbox" id="paint-on"' + (Hero.Paint.rigOn ? ' checked' : '') + '> ' + tr('Рисованный герой (если планшет тормозит, выключите — будет простой герой)') + '</label></p>' +
+      '<p class="row"><label><input type="checkbox" id="dodge-on"' + (balloonDodge() ? ' checked' : '') + '> ' +
+        (LANG === 'he' ? 'בָּלוֹנִים: הַבָּלוֹנִים הַלֹּא נְכוֹנִים בּוֹרְחִים מֵהָעַכְבָּר עוֹד לִפְנֵי הַלְּחִיצָה (לְמַחְשֵׁב, קָשֶׁה יוֹתֵר)'
+          : 'Шарики: неверные шарики уворачиваются от мышки ещё до нажатия (для компьютера, сложнее)') + '</label></p>' +
       '<p>' + (LANG === 'he' ? 'יוצרים: ' : 'Авторы разработки: ') + '<b dir="ltr">' + AUTHORS.replace(', ', LANG === 'he' ? ' · ' : ' и ') + '</b></p>' +
       '<form class="gate contact" id="contact-form"><label for="contact-text">' + (LANG === 'he' ? 'כתבו לנו: שאלות, רעיונות, תקלות' : 'Написать авторам: вопросы, идеи, ошибки') + '</label>' +
       '<textarea id="contact-text" rows="3" maxlength="2000"></textarea>' +
@@ -3961,6 +3987,7 @@
         var t = $('parents-body').querySelector('.kid-tab.is-on'); if (t) t.focus(); parents.scrollTop = 0;
       });
     });
+    if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('paint-on')) $('paint-on').addEventListener('change', function () { Hero.Paint.setRig(this.checked); if (!this.checked) Hero.Paint.set(false); });
     onSend($('pin-form'), function (e) {
       e.preventDefault();
@@ -4258,7 +4285,7 @@
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {
     var to = LANG === 'he' ? 'ru' : 'he', btn = this;
-    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster';
+    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons';
     if (!mid || Date.now() - langArmed < 3000) { langArmed = 0; setLang(to); return; }
     /* in the middle of a path the switch asks once more: the path starts over */
     langArmed = Date.now();
@@ -4279,7 +4306,8 @@
     /* younger children walk shorter paths (2.27) */
     S.total = ST === 1 ? 6 : ST <= 3 ? 8 : BASE;
     /* most paths have one monster somewhere in the middle; the youngest meet none */
-    S.flags.mAt = ST > 2 && Math.random() < 0.85 ? 3 + Math.floor(Math.random() * (S.total < BASE ? 4 : 5)) : -1;
+    S.flags.mAt = ST > 2 ? (Math.random() < 0.85 ? 3 + Math.floor(Math.random() * (S.total < BASE ? 4 : 5)) : -1)
+      : (Math.random() < 0.8 ? 2 + Math.floor(Math.random() * (S.total - 3)) : -1); /* the youngest meet balloons instead (2.30) */
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
     newTask();
@@ -4484,8 +4512,91 @@
     if (m.mode === 'copy') return 'Напиши ' + signText(m) + ' по образцу';
     return 'Напиши ' + (m.digit ? 'цифру' : 'букву') + ', которую услышал' + (tr.girl() ? 'а' : '');
   }
+  /* ---------- pop the balloon (2.30) ----------
+     What is on the balloons depends on the stage: colours at 3, digits 1–5 and the first four letters at 4,
+     any known letter or digit at 5 (with look-alike decoys), examples with the asked answer or letters from 6. */
+  var BALLOONS_A_DAY = 3;
+  var B_COLORS = [
+    ['#e8524a', 'красные', 'הָאֲדֻמִּים'], ['#3d7be0', 'синие', 'הַכְּחֻלִּים'], ['#f4c430', 'жёлтые', 'הַצְּהֻבִּים'],
+    ['#3fae5a', 'зелёные', 'הַיְּרֻקִּים'], ['#f28c28', 'оранжевые', 'הַכְּתֻמִּים'], ['#9b59d0', 'фиолетовые', 'הַסְּגֻלִּים']];
+  /* letters and digits that are easy to mix up */
+  var B_LOOK = {
+    ru: { 'Б': 'ВЬ', 'В': 'БР', 'Р': 'ВЯ', 'Ш': 'ЩЖ', 'Щ': 'ШЦ', 'П': 'НЛ', 'Н': 'ПИ', 'И': 'НЙ', 'Й': 'И', 'Е': 'ЁЗ', 'Ё': 'Е', 'З': 'ЭЕ', 'Э': 'З',
+      'О': 'СЮ', 'С': 'ОЕ', 'Ц': 'ЩЧ', 'Л': 'ДП', 'Д': 'Л', 'Ж': 'ШХ', 'Т': 'ГП', 'Г': 'Т', 'М': 'ЛН', 'Х': 'Ж', 'Ч': 'У', 'У': 'Ч', 'К': 'Ж', 'А': 'ДЛ', 'Я': 'Р', 'Ф': 'Р', 'Ю': 'О' },
+    he: { 'ב': 'כפ', 'כ': 'בנ', 'ד': 'רך', 'ר': 'ד', 'ה': 'חת', 'ח': 'הת', 'ת': 'ח', 'ו': 'זן', 'ז': 'ו', 'ס': 'ם', 'ם': 'ס', 'ע': 'צ', 'צ': 'ע',
+      'נ': 'גכ', 'ג': 'נ', 'מ': 'טנ', 'ט': 'מ', 'ש': 'ע', 'א': 'ת', 'ל': 'ק', 'י': 'ו', 'ק': 'ל', 'פ': 'כ' },
+    d: { '6': '9', '9': '6', '3': '8', '8': '3', '1': '7', '7': '1', '2': '5', '5': '2', '0': '8', '4': '1' } };
+  function pickOf(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function balloonLetters(level) {
+    var out = [];
+    plan(level).letters.forEach(function (l) { var b = l.replace(/[\u0591-\u05C7]/g, ''); if (out.indexOf(b) < 0) out.push(b); });
+    return out;
+  }
+  function heLetterName(ch) { var N = LogicHe.NAME || {}; return N[ch] || N[ch + '\u05C1'] || N[ch + '\u05BC'] || ch; }
+  function balloonGame() {
+    var he = LANG === 'he', pop = he ? (tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ') : 'Лопни', lvl = clamp(P.level, 1, LEVELS);
+    if (ST === 1) {
+      var c = pickOf(B_COLORS);
+      return { title: (he ? pop + ' אֶת הַבָּלוֹנִים ' + c[2] : pop + ' ' + c[1] + ' шарики') + ' <i class="bl-swatch" style="background:' + c[0] + '"></i>',
+        say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!' : pop + ' все ' + c[1] + ' шарики!',
+        make: function (ok) { return { color: ok ? c[0] : pickOf(B_COLORS.filter(function (x) { return x !== c; }))[0] }; } };
+    }
+    if (ST >= 4 && Math.random() < 0.5) {
+      /* examples: pop the ones that make the asked number */
+      var mx = Math.min(20, plan(lvl).max), n = 3 + Math.floor(Math.random() * (mx - 2));
+      var ex = function (want) {
+        if (want >= 2 && (Math.random() < 0.55 || want >= mx)) { var a = 1 + Math.floor(Math.random() * (want - 1)); return a + '+' + (want - a); }
+        var b = 1 + Math.floor(Math.random() * Math.max(1, Math.min(9, mx - want))); return (want + b) + '−' + b;
+      };
+      var other = function () { var w, k = 0; do { w = Math.random() < 0.6 ? n + pickOf([-2, -1, 1, 2]) : 1 + Math.floor(Math.random() * mx); k++; } while ((w === n || w < 1 || w > mx) && k < 30); return w === n ? n + 1 : w; };
+      return { title: he ? pop + ' בָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם <b>' + n + '</b>' : pop + ' шарики, где получается <b>' + n + '</b>',
+        say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם ' + n + '!' : pop + ' все шарики, где получается ' + n + '!',
+        make: function (ok) { return { label: ex(ok ? n : other()) }; } };
+    }
+    var digit = Math.random() < (ST === 2 ? 0.5 : 0.4), set;
+    if (digit) set = ST === 2 ? ['1', '2', '3', '4', '5'] : '0123456789'.split('');
+    else set = ST === 2 ? balloonLetters(1).slice(0, 4) : balloonLetters(lvl);
+    var ch = pickOf(set), others = set.filter(function (x) { return x !== ch; });
+    var look = ((digit ? B_LOOK.d : B_LOOK[he ? 'he' : 'ru'])[ch] || '').split('').filter(function (x) { return x !== ch; });
+    var name = he ? (digit ? 'הַסִּפְרָה ' + ch : 'הָאוֹת ' + heLetterName(ch)) : (digit ? 'цифрой ' + ch : 'буквой ' + ruLetter(ch));
+    return { title: he ? pop + ' בָּלוֹנִים עִם ' + (digit ? 'הַסִּפְרָה' : 'הָאוֹת') + ' <b>' + ch + '</b>' : pop + ' шарики с ' + (digit ? 'цифрой' : 'буквой') + ' <b>' + ch + '</b>',
+      say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + name + '!' : pop + ' все шарики с ' + name + '!',
+      make: function (ok) {
+        if (ok) return { label: ch };
+        var pool = ST >= 3 && look.length && Math.random() < 0.5 ? look : others;
+        return { label: pickOf(pool.length ? pool : others) };
+      } };
+  }
+  function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
+  function runBalloons() {
+    var gm = balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
+    setPhase('balloons');
+    return Balloons.open({ title: gm.title, say: gm.say, make: gm.make,
+      goal: ST === 1 ? 6 : ST === 2 ? 8 : 10, secs: ST <= 2 ? 75 : 60,
+      max: [0, 4, 5, 6, 7, 7][ST], rise: [0, 9, 8, 7, 6, 6][ST], share: [0, 0.5, 0.42, 0.36, 0.32, 0.32][ST],
+      dodge: balloonDodge(), reduce: reduceMotion,
+      muted: function () { return muted; }, voice: function (t) { Voice.say(t); }, praise: function () { return pick('right'); },
+      doneText: function (n) {
+        return he ? (n ? (g ? 'פּוֹצַצְתְּ ' : 'פּוֹצַצְתָּ ') + n + ' בָּלוֹנִים!' : 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!')
+          : (n ? 'Лопнуто шариков: ' + n + '!' : 'Ничего, в другой раз получится!');
+      },
+      nextLabel: he ? 'הָלְאָה' : 'Дальше', closeLabel: he ? 'סְגִירָה' : 'Закрыть'
+    }).then(function (r) {
+      var b = P.balloons && typeof P.balloons === 'object' ? P.balloons : (P.balloons = { g: 0, p: 0, m: 0 });
+      if (r.popped >= 3) b.g = (b.g | 0) + 1;
+      b.p = (b.p | 0) + r.popped; b.m = (b.m | 0) + r.missed;
+      save();
+      if (S.phase === 'balloons') setPhase(back);
+      return r;
+    });
+  }
   function meetMonster(mine) {
     if (mine !== run) return;
+    if (ST <= 2) { /* the youngest pop balloons instead of writing to a monster (2.30) */
+      S.flags.met = 1;
+      runBalloons().then(function () { if (mine === run) backToPath(); });
+      return;
+    }
     S.flags.met = 1;
     var k = pickSign();
     S.monster = { type: pickMonster(), ch: k.ch, digit: k.digit, set: k.set, tries: 0,

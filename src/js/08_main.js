@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.28';
+  var GAME_VERSION = '2.29';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -1970,6 +1970,7 @@
       tr('<button type="submit" class="go">Играть</button></form>') +
       (note ? '<p class="hint">' + note + '</p>' : '') + storeNote() +
       (DB.parents.length > 1 ? tr('<button type="button" class="tool" id="btn-family"><span>Другая семья</span></button>') : '') +
+      (!tiles ? '<button type="button" class="tool" id="btn-cloudkids"><span>' + tr('Родителям: загрузить детей из облака') + '</span></button>' : '') +
       (!DB.players.length && ZLS.oldPlayers && ZLS.oldPlayers() ? '<button type="button" class="tool" id="btn-oldsave"><span>' +
         (LANG === 'he' ? 'לְהַעֲבִיר שַׂחְקָנִים מֵהַגִּרְסָה הַקּוֹדֶמֶת (' : 'Перенести игроков из прежней версии (') + ZLS.oldPlayers() + ')</span></button>' : '') +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
@@ -1983,6 +1984,7 @@
       });
     });
     if ($('btn-family')) $('btn-family').addEventListener('click', function () { renderFamily(); });
+    if ($('btn-cloudkids')) $('btn-cloudkids').addEventListener('click', function () { openParents(); });
     if ($('btn-oldsave')) $('btn-oldsave').addEventListener('click', function () { if (ZLS.takeOld()) location.reload(); });
     onSend($('new-player'), function (e) {
       e.preventDefault();
@@ -2285,7 +2287,271 @@
     $('btn-back').addEventListener('click', function () { renderStart(); });
     updateBar(); updateSound();
   }
+
+  /* ---------- the common rating and the cloud (2.29) ----------
+     A parent signs in with e-mail and password (Supabase, the game's own project). The family's children are copied
+     to the cloud after every path; a child shows up in the common rating only if the parent ticks it.
+     Everybody sees only the rating name, the hero, the stage, the experience and the rank. */
+  var CLOUD = { url: (window.TROPINKA_CLOUD_URL || 'https://xylhyphdrbcwyllojfav.supabase.co'), key: (window.TROPINKA_CLOUD_KEY || 'sb_publishable_q6f9sumI1OcbYSm24YIUBw_8dgWM7F7') };
+  var cloudNote = '', cloudSynced = 0, cloudBusy = false;
+  function cloudSlot() { return 'zl-cloud:' + (DB.parent || '-'); }
+  function cloudSess() { try { return JSON.parse(ZLS.getItem(cloudSlot()) || 'null'); } catch (e) { return null; } }
+  function cloudKeep(v) { try { if (v) ZLS.setItem(cloudSlot(), JSON.stringify(v)); else ZLS.removeItem(cloudSlot()); } catch (e) {} }
+  function net(path, o) {
+    o = o || {};
+    if (typeof fetch !== 'function') return Promise.reject(new Error('offline'));
+    var h = { apikey: CLOUD.key, 'Content-Type': 'application/json' };
+    if (o.token) h.Authorization = 'Bearer ' + o.token;
+    Object.keys(o.headers || {}).forEach(function (k) { h[k] = o.headers[k]; });
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : 0;
+    return fetch(CLOUD.url + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined, signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        clearTimeout(timer);
+        return r.text().then(function (t) {
+          var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+          if (!r.ok) {
+            var er = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status));
+            er.status = r.status; er.code = j && (j.code || j.error_code); throw er;
+          }
+          return j;
+        });
+      }, function (e) { clearTimeout(timer); var er = new Error('offline'); er.code = 'offline'; throw er; });
+  }
+  function sessFrom(j) {
+    return { at: j.access_token, rt: j.refresh_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000,
+      uid: j.user && j.user.id, email: j.user && j.user.email };
+  }
+  /* a fresh session, or null when the family is not signed in */
+  function cloudToken() {
+    var v = cloudSess();
+    if (!v) return Promise.resolve(null);
+    if (v.exp > Date.now()) return Promise.resolve(v);
+    return net('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: v.rt } })
+      .then(function (j) { var n = sessFrom(j); n.email = n.email || v.email; cloudKeep(n); return n; },
+        function (e) { if (e.status === 400 || e.status === 401) cloudKeep(null); throw e; });
+  }
+  function cloudSignIn(email, pass, create) {
+    return net(create ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pass } })
+      .then(function (j) {
+        if (!j || !j.access_token) { var e = new Error('confirm'); e.code = 'confirm'; throw e; }
+        var v = sessFrom(j); cloudKeep(v); return v;
+      });
+  }
+  function cloudOut() {
+    var v = cloudSess();
+    cloudKeep(null);
+    if (v) net('/auth/v1/logout', { method: 'POST', token: v.at }).catch(function () {});
+  }
+  function cloudWhy(e) {
+    var m = String((e && e.message) || ''), c = e && e.code;
+    if (c === 'offline') return tr('Нет связи с интернетом.');
+    if (c === 'confirm') return tr('Мы отправили письмо: подтвердите адрес и потом войдите.');
+    if (/invalid login|invalid_credentials/i.test(m + c)) return tr('Неверная почта или пароль.');
+    if (/already registered|user_already_exists/i.test(m + c)) return tr('Такой аккаунт уже есть. Нажмите «Войти».');
+    if (/password/i.test(m)) return tr('Пароль должен быть не короче 6 знаков.');
+    if (/email/i.test(m)) return tr('Проверьте адрес почты.');
+    if (e && (e.status === 404 || c === 'PGRST205' || c === '42P01')) return tr('Сервер рейтинга ещё не настроен.');
+    return tr('Не получилось: ') + m;
+  }
+  function rateName(q) { return String(q.rateName || q.name).trim().slice(0, 20); }
+  function kidRow(q, v) {
+    var d = clean(DB.data[q.id]), xp = xpOf(d);
+    return { family: v.uid, local_id: q.id, name: rateName(q), face: d.hero || {}, stage: stageOf(q), xp: xp, rank: rankOf(xp).n,
+      stars: d.stars | 0, public: !!q.share };
+  }
+  function pushKid(q, v) {
+    var up = { method: 'POST', token: v.at, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } };
+    up.body = kidRow(q, v);
+    return net('/rest/v1/tropinka_kids?on_conflict=family,local_id', up).catch(function (e) {
+      if (e.code !== '23505' || !q.share) throw e;
+      /* the name is taken in the common rating: keep the child, but out of the rating */
+      q.share = false; store();
+      cloudNote = tr('Имя «') + rateName(q) + tr('» в общем рейтинге уже занято. Придумайте другое имя для рейтинга и включите снова.');
+      up.body = kidRow(q, v);
+      return net('/rest/v1/tropinka_kids?on_conflict=family,local_id', up);
+    });
+  }
+  /* copy the family to the cloud: the whole save, then a row per child */
+  function cloudPushNow() {
+    return cloudToken().then(function (v) {
+      if (!v) return false;
+      var kids = kidsOf(), data = {};
+      kids.forEach(function (q) { data[q.id] = DB.data[q.id] || null; });
+      return net('/rest/v1/tropinka_saves?on_conflict=family', { method: 'POST', token: v.at,
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: { family: v.uid, data: { players: kids, data: data, at: Date.now() }, version: GAME_VERSION } })
+        .then(function () { return Promise.all(kids.map(function (q) { return pushKid(q, v); })); })
+        .then(function () {
+          var keep = kids.map(function (q) { return '"' + String(q.id).replace(/["\\,()]/g, '') + '"'; }).join(',');
+          return net('/rest/v1/tropinka_kids?family=eq.' + v.uid + (keep ? '&local_id=not.in.(' + encodeURIComponent(keep) + ')' : ''),
+            { method: 'DELETE', token: v.at, headers: { Prefer: 'return=minimal' } });
+        })
+        .then(function () { cloudSynced = Date.now(); return true; });
+    });
+  }
+  var pushTimer = 0;
+  function cloudPush() {
+    clearTimeout(pushTimer);
+    if (!cloudSess()) return;
+    pushTimer = setTimeout(function () { cloudPushNow().catch(function () {}); }, 3000);
+  }
+  /* bring children from the cloud: new ones are added, a child who has more experience in the cloud is taken from there */
+  function cloudPull() {
+    return cloudToken().then(function (v) {
+      if (!v) return 0;
+      return net('/rest/v1/tropinka_saves?select=data&family=eq.' + v.uid, { token: v.at }).then(function (rows) {
+        var c = rows && rows[0] && rows[0].data, got = 0;
+        if (!c || !Array.isArray(c.players)) return 0;
+        c.players.forEach(function (cq) {
+          if (!cq || !cq.id || !cq.name) return;
+          var cd = c.data && c.data[cq.id], lq = kidRec(cq.id);
+          if (!cd) return;
+          if (!lq) {
+            var nq = JSON.parse(JSON.stringify(cq)); nq.parent = DB.parent || nq.parent;
+            DB.players.push(nq); DB.data[cq.id] = cd; got++;
+          } else if (xpOf(clean(cd)) > xpOf(clean(DB.data[cq.id]))) {
+            ['name', 'born', 'stage', 'share', 'rateName'].forEach(function (k) { if (cq[k] !== undefined) lq[k] = cq[k]; });
+            DB.data[cq.id] = cd; got++;
+            if (cq.id === DB.current) { P = clean(cd); setStage(); }
+          }
+        });
+        if (got) store();
+        return got;
+      });
+    });
+  }
+  /* the parents' menu: the family account */
+  function cloudHtml() {
+    var v = cloudSess(), kids = kidsOf();
+    var out = '<section class="cloudbox" id="cloudbox"><h3>' + tr('Общий рейтинг и облако') + '</h3>';
+    if (!v) {
+      return out + '<p>' + tr('Аккаунт семьи хранит прогресс детей в облаке (можно играть на другом планшете или компьютере) и включает общий рейтинг. Детям аккаунт не нужен, его заводит родитель.') + '</p>' +
+        '<form class="gate" id="cloud-form" autocomplete="on">' +
+        '<label for="cloud-mail">' + tr('Почта родителя:') + '</label><input id="cloud-mail" type="email" autocomplete="username" maxlength="120" dir="ltr">' +
+        '<label for="cloud-pass">' + tr('Пароль (не короче 6 знаков):') + '</label><input id="cloud-pass" type="password" autocomplete="current-password" maxlength="72" dir="ltr">' +
+        '<p class="row"><button type="submit" class="tool" id="cloud-in"><span>' + tr('Войти') + '</span></button>' +
+        '<button type="button" class="tool" id="cloud-new"><span>' + tr('Создать аккаунт') + '</span></button></p></form>' +
+        '<p id="cloud-msg" role="status">' + esc(cloudNote) + '</p></section>';
+    }
+    out += '<p>' + tr('Вы вошли как ') + '<b dir="ltr">' + esc(v.email || '') + '</b>. ' + tr('Прогресс детей сохраняется в облако после каждой тропы.') + '</p>';
+    out += '<p>' + tr('Кого показывать в общем рейтинге. Там видны только имя для рейтинга, герой и звание. Лучше выбрать прозвище, а не полное имя.') + '</p>';
+    out += '<ul class="cloudkids">' + kids.map(function (q) {
+      return '<li><label><input type="checkbox" data-share="' + esc(q.id) + '"' + (q.share ? ' checked' : '') + '> <b>' + esc(q.name) + '</b></label> ' +
+        '<input type="text" maxlength="20" data-rname="' + esc(q.id) + '" value="' + esc(q.rateName || '') + '" placeholder="' + esc(q.name) + '" aria-label="' + tr('Имя в рейтинге: ') + esc(q.name) + '"></li>';
+    }).join('') + '</ul>';
+    out += '<p class="row"><button type="button" class="tool" id="cloud-sync"><span>' + tr('Сохранить в облако сейчас') + '</span></button>' +
+      '<button type="button" class="tool" id="cloud-pull"><span>' + tr('Загрузить детей из облака') + '</span></button>' +
+      '<button type="button" class="tool" id="cloud-out"><span>' + tr('Выйти из аккаунта') + '</span></button></p>';
+    return out + '<p id="cloud-msg" role="status">' + esc(cloudNote || (cloudSynced ? tr('Сохранено в облако в ') + new Date(cloudSynced).toTimeString().slice(0, 5) + '.' : '')) + '</p></section>';
+  }
+  function wireCloud() {
+    var box = $('cloudbox'); if (!box) return;
+    function say(t) { cloudNote = t; var m = $('cloud-msg'); if (m) m.textContent = t; }
+    function again() { renderParents(); var b = $('cloudbox'); if (b) b.scrollIntoView({ block: 'nearest' }); }
+    function go(create) {
+      if (cloudBusy) return;
+      var mail = $('cloud-mail').value.trim(), pass = $('cloud-pass').value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { say(tr('Проверьте адрес почты.')); return; }
+      if (pass.length < 6) { say(tr('Пароль должен быть не короче 6 знаков.')); return; }
+      cloudBusy = true; say(tr('Подключаюсь…'));
+      cloudSignIn(mail, pass, create)
+        .then(function () { return cloudPull(); })
+        .then(function (n) { return cloudPushNow().then(function () { return n; }); })
+        .then(function (n) { cloudBusy = false; cloudNote = n ? tr('Готово. Из облака загружено детей: ') + n + '.' : tr('Готово, прогресс сохранён в облако.'); again(); },
+          function (e) { cloudBusy = false; say(cloudWhy(e)); });
+    }
+    if ($('cloud-form')) {
+      onSend($('cloud-form'), function (e) { e.preventDefault(); go(false); });
+      $('cloud-new').addEventListener('click', function () { go(true); });
+      return;
+    }
+    function sync(msg) {
+      if (cloudBusy) return;
+      cloudBusy = true; say(tr('Сохраняю…')); cloudNote = '';
+      cloudPushNow().then(function () { cloudBusy = false; if (!cloudNote) cloudNote = msg || tr('Сохранено в облако.'); again(); },
+        function (e) { cloudBusy = false; say(cloudWhy(e)); });
+    }
+    Array.prototype.forEach.call(box.querySelectorAll('[data-share]'), function (c) {
+      c.addEventListener('change', function () { var q = kidRec(c.getAttribute('data-share')); if (!q) return; q.share = c.checked; store(); sync(); });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-rname]'), function (c) {
+      c.addEventListener('change', function () {
+        var q = kidRec(c.getAttribute('data-rname')); if (!q) return;
+        var t = c.value.replace(/\s+/g, ' ').trim().slice(0, 20);
+        if (t) q.rateName = t; else delete q.rateName;
+        store(); sync();
+      });
+    });
+    $('cloud-sync').addEventListener('click', function () { sync(); });
+    $('cloud-pull').addEventListener('click', function () {
+      if (cloudBusy) return;
+      cloudBusy = true; say(tr('Загружаю…'));
+      cloudPull().then(function (n) { cloudBusy = false; cloudNote = n ? tr('Из облака загружено детей: ') + n + '.' : tr('В облаке нет ничего новее, чем здесь.'); again(); },
+        function (e) { cloudBusy = false; say(cloudWhy(e)); });
+    });
+    $('cloud-out').addEventListener('click', function () { cloudOut(); cloudNote = tr('Вы вышли из аккаунта. Дети и их прогресс остались на этом устройстве.'); again(); });
+  }
+  /* the board of heroes, tab «All players»: children of the same stage */
+  var boardTab = 'family', worldStage = 0;
+  function boardTabs() {
+    return '<div class="kid-tabs board-tabs" role="tablist">' +
+      ['family', 'world'].map(function (t) {
+        var on = boardTab === t;
+        return '<button type="button" role="tab" class="tool kid-tab' + (on ? ' is-on' : '') + '" aria-selected="' + on + '" data-btab="' + t + '"><span>' +
+          (t === 'family' ? tr('Наша семья') : tr('Все игроки')) + '</span></button>';
+      }).join('') + '</div>';
+  }
+  function wireBoardTabs() {
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-btab]'), function (b) {
+      b.addEventListener('click', function () { boardTab = b.getAttribute('data-btab'); renderRating(); });
+    });
+  }
+  function renderWorld() {
+    setPhase('rating');
+    var me = kidRec(DB.current);
+    if (!worldStage) worldStage = me ? Math.min(4, stageOf(me)) : 4;
+    var sts = '';
+    for (var i = 1; i <= 4; i++) sts += '<button type="button" class="tool' + (worldStage === i ? ' is-on' : '') + '" aria-pressed="' + (worldStage === i) + '" data-wstage="' + i + '"><span>' + tr(STAGE_NAME[i]) + '</span></button>';
+    panel.innerHTML = '<section class="intro is-start">' + tr('<h1>Доска <span>героев</span></h1>') + boardTabs() +
+      '<div class="row agerow wstages">' + sts + '</div>' +
+      '<div id="world-list"><p class="hint">' + tr('Загружаю…') + '</p></div>' +
+      '<p class="hint">' + (worldStage <= 2 ? tr('Малыши не соревнуются: здесь видны их звания, без мест.') : tr('Дети соревнуются со сверстниками той же ступени.')) + '</p>' +
+      (cloudSess() ? '' : '<p class="hint">' + tr('Чтобы ваш ребёнок появился здесь, родитель входит в аккаунт в меню родителей и включает его в общий рейтинг.') + '</p>') +
+      tr('<button type="button" class="go" id="btn-back">Назад</button>') + '</section>';
+    wireBoardTabs();
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-wstage]'), function (b) {
+      b.addEventListener('click', function () { worldStage = +b.getAttribute('data-wstage'); renderWorld(); });
+    });
+    $('btn-back').addEventListener('click', function () { renderStart(); });
+    updateBar(); updateSound();
+    var asked = worldStage, mine = {};
+    kidsOf().forEach(function (q) { if (q.share) mine[rateName(q).toLowerCase()] = q; });
+    var stageQ = worldStage === 4 ? 'in.(4,5)' : 'eq.' + worldStage;
+    net('/rest/v1/tropinka_board?select=id,name,face,stage,xp,rank,stars&stage=' + stageQ + '&order=xp.desc,updated_at.asc&limit=30')
+      .then(function (list) {
+        if (asked !== worldStage || boardTab !== 'world' || !$('world-list')) return;
+        list = Array.isArray(list) ? list : [];
+        var places = worldStage > 2;
+        if (!places) list.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+        $('world-list').innerHTML = list.length ? '<div class="board">' + list.map(function (k, n) {
+          var r = RANKS[Math.max(0, Math.min(RANKS.length, k.rank | 0) - 1)] || RANKS[0], my = !!mine[String(k.name).toLowerCase()];
+          return '<div class="card' + (my ? ' is-me' : '') + '">' + (places ? '<div class="rank">' + (n + 1) + '</div>' : '') +
+            '<canvas class="face" width="180" height="150" data-w="' + n + '" role="img" aria-label="' + esc(k.name) + '"></canvas>' +
+            '<b>' + esc(k.name) + '</b>' +
+            '<div class="rank-line"><span class="rank-ico">' + r.icon + '</span>' + tr(r.name) + '</div>' +
+            '<div class="sc"><span>' + tr('опыт ') + (k.xp | 0) + '</span><span>★ ' + (k.stars | 0) + '</span></div></div>';
+        }).join('') + '</div>' : '<p class="hint">' + tr('Здесь пока никого нет — стань первым!') + '</p>';
+        Array.prototype.forEach.call($('world-list').querySelectorAll('canvas.face'), function (c) {
+          try { Hero.paint(c, Hero.fix(list[+c.getAttribute('data-w')].face), 'full'); } catch (e) {}
+        });
+      }, function (e) {
+        if (!$('world-list')) return;
+        $('world-list').innerHTML = '<p class="hint">' + (e.code === 'offline' ? tr('Нет связи с интернетом. Общий рейтинг появится, когда интернет вернётся.') : esc(cloudWhy(e))) + '</p>';
+      });
+  }
   function renderRating() {
+    if (boardTab === 'world') return renderWorld();
     setPhase('rating');
     var kids = kidsOf().map(function (q) {
       var d = clean(DB.data[q.id]);
@@ -2294,7 +2560,7 @@
     }).sort(function (a, b) { return b.score - a.score; });
     panel.innerHTML =
       '<section class="intro is-start">' +
-      tr('<h1>Доска <span>героев</span></h1>') +
+      tr('<h1>Доска <span>героев</span></h1>') + boardTabs() +
       '<div class="board">' + kids.map(function (k, i) {
         var m = k.d.hero && k.d.hero.mount ? Hero.byMount(k.d.hero.mount) : null;
         return '<div class="card' + (k.name === playerName() ? ' is-me' : '') + '">' +
@@ -2309,12 +2575,13 @@
           '</div>';
       }).join('') + '</div>' +
       tr('<p class="hint">Опыт даётся за верные ответы, пройденные тропы, находки в сундуке и встречи с монстриками. За ошибки опыт не убавляется.</p>') +
-      tr('<p class="hint">Пока список показывает героев этой семьи на этом планшете. Общий рейтинг для всех появится, когда у игры будет сервер.</p>') +
+      (cloudSess() ? '' : tr('<p class="hint">Здесь герои этой семьи на этом устройстве. Общий рейтинг — на вкладке «Все игроки».</p>')) +
       tr('<button type="button" class="go" id="btn-back">Назад</button>') +
       '</section>';
     Array.prototype.forEach.call(panel.querySelectorAll('canvas.face'), function (c) {
       Hero.paint(c, kids[+c.getAttribute('data-i')].d.hero, 'full');
     });
+    wireBoardTabs();
     $('btn-back').addEventListener('click', function () { renderStart(); });
     updateBar(); updateSound();
   }
@@ -3658,7 +3925,7 @@
       tr('<button type="submit" class="tool"><span>Сменить код</span></button></form>') +
       tr('<p><button type="button" class="tool" id="btn-newfam"><span>Добавить профиль родителя</span></button></p>') +
       '<p id="fam-msg" role="status"></p></section>' +
-      backupHtml() +
+      cloudHtml() + backupHtml() +
       '<section><h3>' + (LANG === 'he' ? 'על המשחק' : 'О программе') + '</h3>' +
       '<p>' + (LANG === 'he' ? 'השביל המכושף — גרסה ' : 'Заколдованная тропинка — версия ') + GAME_VERSION + '.</p>' +
       '<p class="row"><label><input type="checkbox" id="paint-on"' + (Hero.Paint.rigOn ? ' checked' : '') + '> ' + tr('Рисованный герой (если планшет тормозит, выключите — будет простой герой)') + '</label></p>' +
@@ -3716,6 +3983,7 @@
     }
     newGate();
     wireBackup();
+    wireCloud();
     onSend($('contact-form'), function (e) {
       e.preventDefault();
       var body = ($('contact-text').value || '').trim() + '\n\n— ' + (LANG === 'he' ? 'השביל המכושף' : 'Заколдованная тропинка') + ' ' + GAME_VERSION;
@@ -4398,6 +4666,7 @@
       P.journey.push({ k: (woods.kind || 'forest').charAt(0), l: S.level, w: won ? 1 : 0, l2: LANG });
       if (P.journey.length > 400) P.journey.shift();
       save();
+      cloudPush();
       if (S.bossDue) { S.bossDue = false; meetBoss(mine); return; }
       endOfPath(won, mine);
     });
@@ -4549,4 +4818,7 @@
     });
   }
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+  if (cloudSess()) setTimeout(function () {
+    cloudPull().then(function (n) { if (n && (S.phase === 'who' || S.phase === 'start' || S.phase === 'rating')) (DB.current ? renderStart : renderWho)(); cloudPush(); }, function () {});
+  }, 1500);
 })();

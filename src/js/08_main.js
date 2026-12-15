@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.30';
+  var GAME_VERSION = '2.31';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -162,8 +162,8 @@
      A parent may fix the stage by hand; players from before 2.27 have no age and play as first graders. */
   var STAGE_NAME = ['', 'Малыш (3 года)', 'Дошкольник (4 года)', 'Подготовишка (5 лет)', '1-й класс (6–7 лет)', '2-й класс (8 лет и старше)'];
   var STAGE_ABOUT = ['',
-    'Счёт до 4 на картинках, 3 варианта ответа, тропа из 6 заданий. Тропу нельзя проиграть, лес темнеет только до заката, монстриков нет. Тени, цвета и сортировка появятся в следующих версиях.',
-    'Примеры до 5 на картинках и первые 4 буквы (первая буква слова), тропа из 8 заданий. Тропу нельзя проиграть, лес темнеет только до заката, монстриков нет.',
+    'Тени, такая же картинка, цвета, формы, где больше и где меньше, фигура такого же цвета или формы, немного счёта до 4. 3 варианта ответа, тропа из 6 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
+    'Примеры до 5 на картинках, первые 4 буквы, больше и меньше до 8, что дальше в узоре, что лишнее, фигуры по цвету и форме, тени. Тропа из 8 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
     'Уровни как у первоклассника, но тропа короче (8 заданий, не больше 12 с ошибками), лес темнеет меньше, все задания озвучиваются сами.',
     'Обычная игра: 5 уровней.',
     'Пока как 1-й класс; задания для 2-го класса появятся позже.'];
@@ -235,7 +235,7 @@
     if (!nx) return tr('самое высокое звание!');
     return LANG === 'he' ? 'עוֹד ' + (nx.xp - xp) + ' עַד «' + tr(nx.name) + '»' : 'до звания «' + nx.name + '» ещё ' + (nx.xp - xp);
   }
-  function troubleKeys() { return Object.keys(P.stats).filter(function (k) { return P.stats[k] && P.stats[k].w > 0; }); }
+  function troubleKeys() { return Object.keys(P.stats).filter(function (k) { return P.stats[k] && P.stats[k].w > 0 && k.indexOf('look:') !== 0; }); }
   /* lifetime count of [right, wrong] answers per example and per letter, for the parents' page */
   function tally(key, ok) {
     var t = P.tally[key] || (P.tally[key] = [0, 0]);
@@ -246,7 +246,7 @@
   /* Learning progress, 0..100%, per letter and per group of examples (sums or minuends in bands of five). */
   var GAIN = 25, LOSS = 3, STREAK_LOSS = 5;
   function bandOf(n) { return n <= 5 ? 0 : Math.ceil(n / 5) - 1; }
-  function progKey(t) { return t.kind === 'letter' ? t.stat : t.op + bandOf(t.op === '+' ? t.a + t.b : t.a); }
+  function progKey(t) { return t.kind === 'letter' || t.kind === 'look' ? t.stat : t.op + bandOf(t.op === '+' ? t.a + t.b : t.a); }
   function learn(key, ok) {
     var g = P.prog[key] || (P.prog[key] = { p: 0, r: 0, w: 0 }), before = g.p;
     if (ok) { g.r++; g.w = 0; if (g.r % 3 === 0) g.p += GAIN; }
@@ -2041,7 +2041,7 @@
       tiles += '<button type="button" class="level" id="level-' + l + '" data-level="' + l + '"' + (open ? '' : ' disabled') +
         ' aria-pressed="' + (l === chosenLevel) + tr('" aria-label="Уровень ') + l + tr(', примеры до ') + levelMax(l) +
         tr(', буквы: ') + tr(TEACHES[l - 1]) + (open ? tr(', пройдено троп ') + n + tr(' из ') + FORESTS : tr(', пока закрыт')) + '">' +
-        '<b>' + l + tr('</b><span>до ') + levelMax(l) + '</span><span class="teach">' + tr(ST === 1 ? 'считаем картинки' : TEACHES[l - 1]) + '</span>' +
+        '<b>' + l + tr('</b><span>до ') + levelMax(l) + '</span><span class="teach">' + tr(ST === 1 ? 'тени, цвета, формы' : TEACHES[l - 1]) + '</span>' +
         '<i>' + (open ? stars : tr('закрыт')) + '</i></button>';
     }
     panel.innerHTML =
@@ -3167,6 +3167,7 @@
 
   /* ---------- after a mistake: count it out, or put the two letters side by side ---------- */
   function explainHtml(t, chosen) {
+    if (t.kind === 'look') return '';
     if (t.kind === 'math') {
       if (t.form === 'cmp' || (t.op === '+' ? t.a + t.b : t.a) > 20) return '';
       var v = { a: t.a, b: t.b, op: t.op, thing: t.thing || THINGS[Math.floor(Math.random() * THINGS.length)],
@@ -3240,7 +3241,8 @@
   function emo(e) { return WORD_PIC[e] ? '<img class="wpic" src="' + WORD_PIC[e] + '" alt="" draggable="false">' : e; }
   function renderTask() {
     var t = S.task, prompt, q;
-    if (t.kind === 'math') {
+    if (t.kind === 'look') { prompt = t.prompt || ''; q = t.q; }
+    else if (t.kind === 'math') {
       if (t.visual) {
         /* after mistakes the sum is shown as things to count, with the written example under it */
         /* the picture reads left to right like the written example, in Hebrew too: first a, then b */
@@ -3279,7 +3281,7 @@
       '<div class="answers" id="answers">' +
       t.options.map(function (o, i) {
         var gone = S.gone.indexOf(o) >= 0;
-        return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
+        return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
           (gone ? ' disabled' : '') + '>' + (t.labels && t.labels[o] ? t.labels[o] : t.sub === 'read' ? emo(o) : o) + '</button>';
       }).join('') +
       '</div>' +
@@ -3516,6 +3518,7 @@
   }
 
   function statLabel(k) {
+    if (k.indexOf('look:') === 0) return lookName(k.slice(5));
     if (k === 'read') return tr('чтение слов');
     if (k === 'sound') return tr('звуки в словах');
     if (k === 'syll') return tr('слоги в словах');
@@ -3771,6 +3774,15 @@
 
   /* ---------- parents' page: alphabet progress and maths statistics ---------- */
   function bandLabel(b) { return b === 0 ? tr('в пределах 5') : tr('от ') + (b * 5 + 1) + tr(' до ') + (b * 5 + 5); }
+  /* how the youngest do on shadows, colours, shapes and the rest: learned %, right and wrong answers (2.31) */
+  function lookHtml() {
+    var rows = Object.keys(LOOK_NAME).filter(function (k) { return P.tally['look:' + k]; }).map(function (k) {
+      var g = P.prog['look:' + k] || { p: 0 }, tl = P.tally['look:' + k];
+      return '<li>' + lookName(k) + ': <b>' + Math.round(g.p) + '%</b> · ' + (LANG === 'he' ? 'נָכוֹן ' : 'верно ') + tl[0] + ', ' + (LANG === 'he' ? 'טָעוּת ' : 'ошибок ') + tl[1] + '</li>';
+    });
+    if (!rows.length) return '';
+    return '<p class="hint">' + (LANG === 'he' ? 'מְשִׂימוֹת לַקְּטַנִּים (נִלְמַד, נָכוֹן, טָעוּת):' : 'Задания для малышей (освоено, верно, ошибок):') + '</p><ul class="hardlist">' + rows.join('') + '</ul>';
+  }
   /* age and stage of the child on view: the parent may change the age or fix the stage by hand (2.27) */
   function ageHtml() {
     var q = kidRec(viewKid || DB.current);
@@ -3788,7 +3800,7 @@
       '<p>' + tr(STAGE_ABOUT[st]) + '</p>' +
       '<p class="hint">' + tr('Возраст:') + '</p><div class="row agerow">' + ages + '</div>' +
       '<p class="hint">' + tr('Ступень:') + '</p><div class="row agerow">' + sts + '</div>' +
-      '<p class="hint">' + tr('Возраст задаёт только начало. Дальше уровни открываются по успехам ребёнка, как и раньше.') + '</p></section>';
+      '<p class="hint">' + tr('Возраст задаёт только начало. Дальше уровни открываются по успехам ребёнка, как и раньше.') + '</p>' + lookHtml() + '</section>';
   }
   /* each child has own statistics; the parent switches between them with the name tabs on top */
   var viewKid = '';
@@ -4131,6 +4143,7 @@
   function low(t) { return t.word.toLowerCase(); }
   function isPair(t) { return t.sub === 'syllable' || t.sub === 'nikud'; }
   function taskSpeech(t) {
+    if (t.kind === 'look') return t.q;
     if (LANG === 'he') {
       if (t.kind === 'math') return t.form ? mathAsk(t) : (t.visual ? storySpeech(t) : 'כַּמָּה זֶה ' + t.a + opWord(t) + t.b + '?');
       if (t.sub === 'read') return 'קִרְאוּ אֶת הַמִּלָּה וּמִצְאוּ אֶת הַתְּמוּנָה הַמַּתְאִימָה.';
@@ -4156,6 +4169,7 @@
     return LANG === 'he' ? ' כְּמוֹ בַּמִּלָּה ' + a + '.' : ' Как в слове ' + a.toLowerCase() + '.';
   }
   function rightSpeech(t, praise) {
+    if (t.kind === 'look') return praise + ' ' + t.ok;
     if (LANG === 'he') {
       if (t.kind === 'math') return praise + ' ' + mathWords(t) + '.';
       if (t.sub === 'read') return praise + ' זוֹ הַמִּלָּה ' + t.word + '.';
@@ -4175,6 +4189,7 @@
       (Math.random() < 0.3 ? soundOf(t) : '');
   }
   function wrongSpeech(t) {
+    if (t.kind === 'look') return t.no;
     if (LANG === 'he') {
       if (t.kind === 'math') return 'הַתְּשׁוּבָה הַנְּכוֹנָה: ' + t.answer + '. ' + mathWords(t) + '.';
       if (t.sub === 'read') return 'כָּתוּב כָּאן: ' + t.word + '.';
@@ -4190,6 +4205,7 @@
     return 'Правильный ответ: буква ' + ruLetter(t.answer) + '. Слово ' + low(t) + '.' + soundOf(t);
   }
   function rightText(t, praise) {
+    if (t.kind === 'look') return praise + ' ' + t.ok;
     if (LANG === 'he') {
       if (t.kind === 'math') return praise + ' ' + ltr(mathFull(t));
       if (t.sub === 'read') return praise + ' ' + t.word;
@@ -4210,6 +4226,7 @@
   /* the answer line and the story line after it: a full stop between them, so "ШАР В пещере" reads as two sentences */
   function glue(a, b) { return b && !/[.!?…:]\s*$/.test(a) ? a + '.' + b : a + b; }
   function wrongText(t) {
+    if (t.kind === 'look') return t.no;
     if (LANG === 'he') {
       if (t.kind === 'math') return 'הַתְּשׁוּבָה הַנְּכוֹנָה: ' + ltr(mathFull(t));
       if (t.sub === 'read') return 'כָּתוּב כָּאן: ' + t.word;
@@ -4327,10 +4344,110 @@
     t.mate = (t.op === '+' ? GIVERS : TAKERS)[Math.floor(Math.random() * 3)];
     return t;
   }
+  /* ---------- tasks for the youngest (2.31): shadows, the same picture, colours, shapes, more or less,
+     a shape of the same colour or form; at 4 also patterns and the odd one out ---------- */
+  var L_COLORS = [['#e8524a', 'красный', 'הָאָדֹם'], ['#3d7be0', 'синий', 'הַכָּחֹל'], ['#f4c430', 'жёлтый', 'הַצָּהֹב'],
+    ['#3fae5a', 'зелёный', 'הַיָּרֹק'], ['#f28c28', 'оранжевый', 'הַכָּתֹם'], ['#9b59d0', 'фиолетовый', 'הַסָּגֹל']];
+  var L_SHAPES = [['circle', 'круг', 'הָעִגּוּל'], ['square', 'квадрат', 'הָרִבּוּעַ'], ['triangle', 'треугольник', 'הַמְּשֻׁלָּשׁ'],
+    ['star', 'звезда', 'הַכּוֹכָב'], ['heart', 'сердечко', 'הַלֵּב']];
+  /* pictures with a shape that is easy to tell by its shadow */
+  var L_PICS = '🐸 🌳 🐊 🐍 🐢 🦖 🍐 🦜 🦚 🚌 🍍 🦈 🦆 🐌 🐘 🦉 🐶 ✈️ 🚀 🐱 🐴 🦁 🦒 🐄 🐳 🐐 🐧 🐝 🦋 🍌 🍎 🎈 ⭐ ❤️ ☂️ 🍄 🎸 🚲 🏠 ⛵ 🦔 🐭 🦊 🦓 🐬 🐫 🦅 🐷 🐑 🦘 🔑 ✂️ 🥄 🐓 🕷️ 🚂 ⚓ 🎩 🪑 👑'.split(' ');
+  var LOOK_NAME = { shadow: ['тени', 'צְלָלִים'], same: ['такая же картинка', 'אוֹתָהּ תְּמוּנָה'], color: ['цвета', 'צְבָעִים'],
+    shape: ['формы', 'צוּרוֹת'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
+    mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'] };
+  function lookName(sub) { var n = LOOK_NAME[sub]; return n ? n[LANG === 'he' ? 1 : 0] : sub; }
+  function shapeSvg(sh, col) {
+    var d = { circle: '<circle cx="24" cy="24" r="19"/>', square: '<rect x="6" y="6" width="36" height="36" rx="3"/>',
+      triangle: '<path d="M24 4 L44 42 H4 Z"/>',
+      star: '<path d="M24 3l6.2 13.3 14.6 1.7-10.8 9.9 2.9 14.4L24 35.1 11.1 42.3 14 27.9 3.2 18l14.6-1.7z"/>',
+      heart: '<path d="M24 43C10 33 3 25 3 16a10 10 0 0 1 21-4 10 10 0 0 1 21 4c0 9-7 17-21 27z"/>' }[sh];
+    return '<svg class="lshape" viewBox="0 0 48 48" aria-hidden="true"><g fill="' + col + '" stroke="rgba(0,0,0,.28)" stroke-width="1.5">' + d + '</g></svg>';
+  }
+  function shuffled(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function lookTask(sub) {
+    var he = LANG === 'he', n3 = ST === 1 ? 3 : 4, t = { kind: 'look', sub: sub, stat: 'look:' + sub, labels: {}, key: sub + ':' + Math.random() };
+    function say(ru, hebrew) { return he ? hebrew : ru; }
+    if (sub === 'shadow' || sub === 'same') {
+      var ps = shuffled(L_PICS.filter(function (e) { return WORD_PIC[e]; })).slice(0, n3), a = ps[0];
+      t.answer = a; t.key = sub + ':' + a; ps.forEach(function (e) { t.labels[e] = emo(e); }); t.options = shuffled(ps);
+      t.prompt = '<span class="pic is-big' + (sub === 'shadow' ? ' is-shadow' : '') + '" aria-hidden="true">' + emo(a) + '</span>';
+      t.q = sub === 'shadow' ? say('Чья это тень?', 'שֶׁל מִי הַצֵּל הַזֶּה?') : say('Найди такую же картинку', 'מִצְאוּ אֶת אוֹתָהּ תְּמוּנָה');
+      t.ok = sub === 'shadow' ? say('Это его тень!', 'זֶה הַצֵּל שֶׁלּוֹ!') : say('Картинка такая же!', 'אוֹתָהּ תְּמוּנָה!');
+      t.no = sub === 'shadow' ? say('Смотри, вот чья это тень.', 'הִנֵּה שֶׁל מִי הַצֵּל.') : say('Смотри, вот такая же картинка.', 'הִנֵּה הַתְּמוּנָה הַזֵּהָה.');
+    } else if (sub === 'color') {
+      var cs = shuffled(L_COLORS).slice(0, n3), c = cs[0];
+      cs.forEach(function (x) { t.labels[x[0]] = shapeSvg('circle', x[0]); });
+      t.answer = c[0]; t.key = 'color:' + c[0]; t.options = shuffled(cs.map(function (x) { return x[0]; }));
+      t.q = say('Где ' + c[1] + ' кружок?', 'אֵיפֹה הָעִגּוּל ' + c[2] + '?');
+      t.ok = say('Это ' + c[1] + ' кружок!', 'זֶה הָעִגּוּל ' + c[2] + '!');
+      t.no = say('Вот ' + c[1] + ' кружок.', 'הִנֵּה הָעִגּוּל ' + c[2] + '.');
+    } else if (sub === 'shape') {
+      var ss = shuffled(L_SHAPES).slice(0, n3), s0 = ss[0], col = shuffled(L_COLORS)[0][0];
+      ss.forEach(function (x) { t.labels[x[0]] = shapeSvg(x[0], col); });
+      t.answer = s0[0]; t.key = 'shape:' + s0[0]; t.options = shuffled(ss.map(function (x) { return x[0]; }));
+      t.q = say('Где ' + s0[1] + '?', 'אֵיפֹה ' + s0[2] + '?');
+      t.ok = say('Это ' + s0[1] + '!', 'זֶה ' + s0[2] + '!');
+      t.no = say('Вот ' + s0[1] + '.', 'הִנֵּה ' + s0[2] + '.');
+    } else if (sub === 'mcolor' || sub === 'mshape') {
+      var sh = shuffled(L_SHAPES), co = shuffled(L_COLORS), v = function (a, b) { return sh[a][0] + '|' + co[b][0]; };
+      /* the sample is shape 0 in colour 0; one option matches only by colour (or only by shape), the others do not */
+      var list = sub === 'mcolor' ? [v(1, 0), v(0, 1), v(2, 2), v(3, 1)] : [v(0, 1), v(1, 0), v(2, 2), v(3, 0)];
+      list = list.slice(0, n3);
+      list.forEach(function (x) { var q = x.split('|'); t.labels[x] = shapeSvg(q[0], q[1]); });
+      t.answer = list[0]; t.key = sub + ':' + v(0, 0); t.options = shuffled(list);
+      t.prompt = '<span class="pic is-big" aria-hidden="true">' + shapeSvg(sh[0][0], co[0][0]) + '</span>';
+      t.q = sub === 'mcolor' ? say('Найди фигуру такого же цвета', 'מִצְאוּ צוּרָה בְּאוֹתוֹ צֶבַע') : say('Найди такую же фигуру', 'מִצְאוּ אֶת אוֹתָהּ צוּרָה');
+      t.ok = sub === 'mcolor' ? say('Цвет такой же!', 'אוֹתוֹ צֶבַע!') : say('Фигура такая же!', 'אוֹתָהּ צוּרָה!');
+      t.no = sub === 'mcolor' ? say('Смотри, вот фигура такого же цвета.', 'הִנֵּה צוּרָה בְּאוֹתוֹ צֶבַע.') : say('Смотри, вот такая же фигура.', 'הִנֵּה אוֹתָהּ צוּרָה.');
+    } else if (sub === 'more') {
+      var top = ST === 1 ? 5 : 8, gap = ST === 1 ? 2 : 1, x, y, th = THINGS[Math.floor(Math.random() * THINGS.length)];
+      do { x = 1 + Math.floor(Math.random() * top); y = 1 + Math.floor(Math.random() * top); } while (Math.abs(x - y) < gap);
+      var less = Math.random() < 0.4, grp = function (k) { var h = ''; for (var i = 0; i < k; i++) h += emo(th.e); return '<span class="lgrp">' + h + '</span>'; };
+      t.labels.L = grp(x); t.labels.R = grp(y); t.options = ['L', 'R'];
+      var big = x > y ? 'L' : 'R'; t.answer = less ? (big === 'L' ? 'R' : 'L') : big;
+      var mine = t.answer === 'L' ? x : y, other = t.answer === 'L' ? y : x;
+      t.stat = 'look:more'; t.key = 'more:' + x + ':' + y;
+      t.q = less ? say('Где меньше?', 'אֵיפֹה יֵשׁ פָּחוֹת?') : say('Где больше?', 'אֵיפֹה יֵשׁ יוֹתֵר?');
+      t.ok = say('Здесь ' + mine + ', а там ' + other + '.', 'כָּאן ' + mine + ' וְשָׁם ' + other + '.');
+      t.no = say('Смотри: здесь ' + mine + ', а там ' + other + '.', 'תִּרְאוּ: כָּאן ' + mine + ' וְשָׁם ' + other + '.');
+    } else if (sub === 'next') {
+      var byColor = Math.random() < 0.5, pc = shuffled(L_COLORS), psh = shuffled(L_SHAPES), kinds = ['AB', 'AB', 'AAB', 'ABB'];
+      var kind = kinds[Math.floor(Math.random() * kinds.length)], unit = kind.split(''), seq = [], k;
+      for (k = 0; k < 6; k++) seq.push(unit[k % unit.length]);
+      var want = unit[6 % unit.length];
+      var item = function (L) { var i = { A: 0, B: 1, C: 2 }[L]; return byColor ? ['circle', pc[i][0]] : [psh[i][0], pc[3][0]]; };
+      t.prompt = '<span class="lrow" dir="ltr" aria-hidden="true">' + seq.map(function (L) { var it = item(L); return shapeSvg(it[0], it[1]); }).join('') +
+        '<span class="slot" id="slot">?</span></span>';
+      ['A', 'B', 'C'].forEach(function (L) { var it = item(L); t.labels[L] = shapeSvg(it[0], it[1]); });
+      t.answer = want; t.options = shuffled(['A', 'B', 'C']); t.key = 'next:' + kind + byColor;
+      t.q = say('Что дальше?', 'מָה בָּא אַחַר כָּךְ?');
+      t.ok = say('Узор продолжается!', 'הַדֻּגְמָה מַמְשִׁיכָה!');
+      t.no = say('Смотри, вот что дальше.', 'הִנֵּה מָה בָּא אַחַר כָּךְ.');
+    } else { /* odd one out: three of one shape and one other, or three of one colour and one other */
+      var os = shuffled(L_SHAPES), oc = shuffled(L_COLORS), byShape = Math.random() < 0.5, vals = [];
+      for (var j = 0; j < 3; j++) vals.push(byShape ? os[0][0] + '|' + oc[j][0] : os[j][0] + '|' + oc[0][0]);
+      var odd = byShape ? os[1][0] + '|' + oc[3][0] : os[3][0] + '|' + oc[1][0];
+      vals.push(odd);
+      vals.forEach(function (x) { var q = x.split('|'); t.labels[x] = shapeSvg(q[0], q[1]); });
+      t.answer = odd; t.options = shuffled(vals); t.key = 'odd:' + odd;
+      t.q = say('Что лишнее?', 'מָה לֹא שַׁיָּךְ?');
+      t.ok = say('Эта фигура не такая, как другие!', 'הַצּוּרָה הַזֹּאת שׁוֹנָה מֵהָאֲחֵרוֹת!');
+      t.no = say('Смотри, вот лишняя фигура.', 'הִנֵּה הַצּוּרָה שֶׁלֹּא שַׁיֶּכֶת.');
+    }
+    t.fill = t.answer;
+    return t;
+  }
+  /* a kind of task that did not come in the last two */
+  function lookPick(list) {
+    var lastSubs = S.recent.slice(-2).map(function (k) { return String(k).split(':')[0]; });
+    var fresh = list.filter(function (x) { return lastSubs.indexOf(x) < 0; });
+    return (fresh.length ? fresh : list)[Math.floor(Math.random() * (fresh.length ? fresh : list).length)];
+  }
   function littleTask() {
-    var n = S.kinds.length, kind = 'math';
-    if (ST === 2) kind = n >= 2 && S.kinds[n - 1] === S.kinds[n - 2] ? (S.kinds[n - 1] === 'math' ? 'letter' : 'math') : Math.random() < 0.5 ? 'math' : 'letter';
-    var t = kind === 'letter' ? Logic.letterTask(plan(1), S.recent, Math.random) : null;
+    var r = Math.random(), t = null;
+    if (ST === 1) t = r < 0.15 ? littleMath() : lookTask(lookPick(['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape']));
+    else t = r < 0.2 ? littleMath() : r < 0.4 ? Logic.letterTask(plan(1), S.recent, Math.random)
+      : lookTask(lookPick(['more', 'next', 'odd', 'mcolor', 'mshape', 'shadow', 'shape']));
     t = t || littleMath();
     if (ST === 1 && t.options.length > 3) {
       var keep = [t.answer].concat(t.options.filter(function (o) { return o !== t.answer; }).slice(0, 2));
@@ -4363,6 +4480,7 @@
   }
   function fillSlot(v) {
     var s = $('slot');
+    if (s && S.task && S.task.kind === 'look') { if (S.task.labels[v]) { s.innerHTML = S.task.labels[v]; s.classList.add('is-filled'); } return; }
     if (s) { s.textContent = v; s.classList.add('is-filled'); }
   }
   function answer(btn) {
@@ -4568,8 +4686,28 @@
       } };
   }
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
-  function runBalloons() {
+  /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
+  function balloonPrize(res) {
+    if (!res.full) return null;
+    var it = award();
+    if (!it) return null;
+    var rig = Hero.Paint.rigOn && P.rig;
+    if (rig) Hero.Paint.useEq(P.rig.eq);
+    P.balloons.items = (P.balloons.items | 0) + 1;
+    save();
+    var name = tr(it.name);
+    return { html: '<div class="bl-prize"><canvas width="200" height="250"></canvas><b>' + esc(name) + '</b></div>',
+      say: (LANG === 'he' ? 'וְהִנֵּה פְּרָס: ' : 'А вот и подарок: ') + name + '!',
+      paint: function (card) {
+        var pc = card.querySelector('canvas'), hh = JSON.parse(JSON.stringify(P.hero)), foc = 'full';
+        if (rig && it.slot) { hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id; }
+        var tries = 0;
+        (function again() { Hero.paint(pc, hh, foc); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
+      } };
+  }
+  function runBalloons(prize) {
     var gm = balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
+    if (!P.balloons || typeof P.balloons !== 'object') P.balloons = { g: 0, p: 0, m: 0 };
     setPhase('balloons');
     return Balloons.open({ title: gm.title, say: gm.say, make: gm.make,
       goal: ST === 1 ? 6 : ST === 2 ? 8 : 10, secs: ST <= 2 ? 75 : 60,
@@ -4580,7 +4718,8 @@
         return he ? (n ? (g ? 'פּוֹצַצְתְּ ' : 'פּוֹצַצְתָּ ') + n + ' בָּלוֹנִים!' : 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!')
           : (n ? 'Лопнуто шариков: ' + n + '!' : 'Ничего, в другой раз получится!');
       },
-      nextLabel: he ? 'הָלְאָה' : 'Дальше', closeLabel: he ? 'סְגִירָה' : 'Закрыть'
+      nextLabel: he ? 'הָלְאָה' : 'Дальше', closeLabel: he ? 'סְגִירָה' : 'Закрыть',
+      reward: prize ? balloonPrize : null
     }).then(function (r) {
       var b = P.balloons && typeof P.balloons === 'object' ? P.balloons : (P.balloons = { g: 0, p: 0, m: 0 });
       if (r.popped >= 3) b.g = (b.g | 0) + 1;
@@ -4594,7 +4733,7 @@
     if (mine !== run) return;
     if (ST <= 2) { /* the youngest pop balloons instead of writing to a monster (2.30) */
       S.flags.met = 1;
-      runBalloons().then(function () { if (mine === run) backToPath(); });
+      runBalloons(true).then(function () { if (mine === run) backToPath(); });
       return;
     }
     S.flags.met = 1;

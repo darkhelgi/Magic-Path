@@ -34,3 +34,5 @@
 .bl-end p { margin: 0; }
 .bl-big { font-size: 4rem; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .balloon.is-boing .bl-skin, .balloon.is-boing .bl-label { animation: none; } }
+.bl-prize { display: flex; flex-direction: column; align-items: center; }
+.bl-prize canvas { width: 150px; height: 188px; }

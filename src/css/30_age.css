@@ -7,3 +7,13 @@
 .agerow { display: flex; flex-wrap: wrap; gap: .4em; justify-content: flex-start; }
 .agebox .tool.is-on { background: rgba(255, 211, 77, .35); box-shadow: 0 0 0 2px #ffd34d inset; }
 body.is-soft .answer { min-height: clamp(110px, 21vh, 170px); font-size: 1.2em; }
+/* tasks for the youngest (2.31): shadows, shapes, groups to compare, patterns */
+.is-shadow .wpic { filter: brightness(0) opacity(.75); }
+.pic .lshape { width: 1em; height: 1em; display: block; }
+.answer.is-look .lshape { width: 1.9em; height: 1.9em; display: block; margin: auto; }
+.answer.is-look .lgrp { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em; max-width: 4.6em; margin: auto; }
+.answer.is-look .lgrp .wpic { height: 1em; max-width: 1.1em; }
+.lrow { display: inline-flex; gap: .35rem; align-items: center; flex-wrap: wrap; justify-content: center; }
+.lrow .lshape { width: clamp(2.4rem, 7vh, 3.4rem); height: clamp(2.4rem, 7vh, 3.4rem); }
+.lrow .slot { display: inline-flex; align-items: center; justify-content: center; min-width: clamp(2.4rem, 7vh, 3.4rem); height: clamp(2.4rem, 7vh, 3.4rem); font-size: 2rem; }
+.answer.is-look { font-size: clamp(2.2rem, 6vh, 3.2rem) !important; }

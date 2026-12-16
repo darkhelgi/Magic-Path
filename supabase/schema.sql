@@ -99,3 +99,118 @@ revoke all on function public.tropinka_place(uuid) from public;
 grant execute on function public.tropinka_place(uuid) to anon, authenticated;
 revoke all on function public.tropinka_delete_me() from public, anon;
 grant execute on function public.tropinka_delete_me() to authenticated;
+
+-- ===== Анонимная статистика для авторов (с версии 2.33) =====
+-- Игра присылает по каждому ребёнку случайный номер (никак не связан с именем, семьёй или устройством)
+-- и по дням: сколько троп пройдено, сколько ответов (верных и неверных), сколько секунд ушло на задания.
+-- Плюс ступень, язык и версия игры. Ни имён, ни героев, ни почты. Родитель может выключить отправку.
+-- Читать таблицу напрямую не может никто: только сводку через tropinka_admin_stats и только админ.
+create table if not exists public.tropinka_stats (
+  kid        uuid not null,
+  day        date not null,
+  stage      smallint not null check (stage between 1 and 5),
+  lang       text not null check (lang in ('ru', 'he')),
+  ver        text not null default '' check (char_length(ver) <= 16),
+  paths      integer not null default 0 check (paths between 0 and 500),
+  answers    integer not null default 0 check (answers between 0 and 10000),
+  rights     integer not null default 0 check (rights between 0 and 10000),
+  secs       integer not null default 0 check (secs between 0 and 86400),
+  updated_at timestamptz not null default now(),
+  primary key (kid, day)
+);
+create index if not exists tropinka_stats_day on public.tropinka_stats (day);
+alter table public.tropinka_stats enable row level security;
+revoke all on public.tropinka_stats from anon, authenticated;
+
+-- Кто видит админку: почта аккаунта (того же входа, что у семей в игре). Добавляется вручную:
+--   insert into public.tropinka_admins (email) values ('почта@пример.ru') on conflict do nothing;
+create table if not exists public.tropinka_admins (email text primary key check (email = lower(btrim(email))));
+alter table public.tropinka_admins enable row level security;
+revoke all on public.tropinka_admins from anon, authenticated;
+
+-- Игра присылает до 12 детей за раз, по каждому дни за последний месяц. Повторная отправка того же дня
+-- не удваивает цифры: берётся большее из старого и нового.
+create or replace function public.tropinka_stat(p jsonb) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  if jsonb_typeof(p) <> 'array' or jsonb_array_length(p) > 12 then raise exception 'bad stats'; end if;
+  insert into public.tropinka_stats as s (kid, day, stage, lang, ver, paths, answers, rights, secs)
+  select (r->>'kid')::uuid, d.key::date,
+         least(greatest(coalesce((r->>'stage')::int, 4), 1), 5),
+         case when r->>'lang' = 'he' then 'he' else 'ru' end,
+         left(coalesce(r->>'ver', ''), 16),
+         least(greatest(coalesce((d.value->>'n')::int, 0), 0), 500),
+         least(greatest(coalesce((d.value->>'a')::int, 0), 0), 10000),
+         least(greatest(coalesce((d.value->>'r')::int, 0), 0), 10000),
+         least(greatest(coalesce((d.value->>'s')::int, 0), 0), 86400)
+  from jsonb_array_elements(p) r, jsonb_each(case when jsonb_typeof(r->'days') = 'object' then r->'days' else '{}'::jsonb end) d
+  where d.key ~ '^\d{4}-\d{2}-\d{2}$' and d.key::date between current_date - 40 and current_date + 1
+  on conflict (kid, day) do update set
+    stage = excluded.stage, lang = excluded.lang, ver = excluded.ver,
+    paths = greatest(s.paths, excluded.paths), answers = greatest(s.answers, excluded.answers),
+    rights = greatest(s.rights, excluded.rights), secs = greatest(s.secs, excluded.secs), updated_at = now();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+create or replace function public.tropinka_is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.tropinka_admins a join auth.users u on lower(u.email) = a.email where u.id = auth.uid());
+$$;
+
+-- Сводка для админки за дни [d_from, d_to]. Только средние и суммы, ни одного номера ребёнка.
+create or replace function public.tropinka_admin_stats(d_from date, d_to date) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare res jsonb;
+begin
+  if not public.tropinka_is_admin() then raise exception 'not admin' using errcode = '42501'; end if;
+  if d_to < d_from or d_to - d_from > 400 then raise exception 'bad range'; end if;
+  with
+  s as (select * from public.tropinka_stats where day between d_from and d_to and (paths > 0 or answers > 0)),
+  firsts as (select kid, min(day) as first_day from public.tropinka_stats where paths > 0 or answers > 0 group by kid),
+  last_row as (select distinct on (kid) kid, stage, lang, ver from s order by kid, day desc),
+  per_kid as (select kid, count(*) as days, sum(secs) as secs, sum(paths) as paths from s group by kid),
+  series as (select g::date as day from generate_series(d_from, d_to, interval '1 day') g)
+  select jsonb_build_object(
+    'from', d_from, 'to', d_to,
+    'players_all', (select count(*) from firsts),
+    'players', (select count(*) from per_kid),
+    'new', (select count(*) from firsts where first_day between d_from and d_to),
+    'active_day', (select count(*) from s where day = d_to),
+    'active_7', (select count(distinct kid) from s where day > d_to - 7),
+    'active_30', (select count(distinct kid) from s where day > d_to - 30),
+    'player_days', (select count(*) from s),
+    'avg_min', (select round(avg(secs) / 60.0, 1) from s),
+    'median_min', (select round((percentile_cont(0.5) within group (order by secs) / 60.0)::numeric, 1) from s),
+    'avg_paths', (select round(avg(paths), 2) from s),
+    'avg_answers', (select round(avg(answers), 1) from s),
+    'accuracy', (select round(100.0 * sum(rights) / nullif(sum(answers), 0)) from s),
+    'avg_days', (select round(avg(days), 1) from per_kid),
+    'paths_total', (select coalesce(sum(paths), 0) from s),
+    'hours_total', (select round(coalesce(sum(secs), 0) / 3600.0, 1) from s),
+    'families_cloud', (select count(*) from public.tropinka_saves),
+    'kids_cloud', (select count(*) from public.tropinka_kids),
+    'kids_rating', (select count(*) from public.tropinka_kids where public),
+    'daily', (select coalesce(jsonb_agg(jsonb_build_object('day', x.day, 'players', x.players, 'paths', x.paths,
+                'avg_min', x.avg_min, 'avg_paths', x.avg_paths) order by x.day), '[]'::jsonb) from (
+              select series.day, count(s.kid) players, coalesce(sum(s.paths), 0) paths,
+                     round(avg(s.secs) / 60.0, 1) avg_min, round(avg(s.paths), 2) avg_paths
+              from series left join s on s.day = series.day group by series.day) x),
+    'by_stage', (select coalesce(jsonb_agg(jsonb_build_object('stage', x.stage, 'players', x.players, 'avg_min', x.avg_min,
+                'avg_paths', x.avg_paths, 'accuracy', x.accuracy) order by x.stage), '[]'::jsonb) from (
+              select stage, count(distinct kid) players, round(avg(secs) / 60.0, 1) avg_min, round(avg(paths), 2) avg_paths,
+                     round(100.0 * sum(rights) / nullif(sum(answers), 0)) accuracy
+              from s group by stage) x),
+    'by_lang', (select coalesce(jsonb_object_agg(lang, n), '{}'::jsonb) from (select lang, count(*) n from last_row group by lang) x),
+    'by_ver', (select coalesce(jsonb_object_agg(ver, n), '{}'::jsonb) from (select ver, count(*) n from last_row group by ver) x)
+  ) into res;
+  return res;
+end $$;
+
+revoke all on function public.tropinka_stat(jsonb) from public;
+grant execute on function public.tropinka_stat(jsonb) to anon, authenticated;
+revoke all on function public.tropinka_is_admin() from public, anon;
+grant execute on function public.tropinka_is_admin() to authenticated;
+revoke all on function public.tropinka_admin_stats(date, date) from public, anon;
+grant execute on function public.tropinka_admin_stats(date, date) to authenticated;

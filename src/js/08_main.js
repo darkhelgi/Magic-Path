@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.32';
+  var GAME_VERSION = '2.33';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2439,6 +2439,41 @@
     });
   }
   /* the parents' menu: the family account */
+  /* ---------- anonymous usage statistics for the authors ----------
+     Every child gets a random number that says nothing about them. Per day the game sends how many paths were
+     walked, how many answers were given and how many seconds went to tasks, plus the stage, the language and
+     the version. No names, no heroes, no family, no e-mail. Parents can switch it off. */
+  var STATS_DAYS = 30;
+  function statsOn() { try { return ZLS.getItem('zl-stats') !== '0'; } catch (e) { return true; } }
+  function randomId() {
+    var b = new Uint8Array(16), i;
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b); else for (i = 0; i < 16; i++) b[i] = Math.random() * 256 | 0;
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function statsRow(q) {
+    var d = q.id === DB.current && P ? P : DB.data[q.id], days = {}, any = false, from = dayKey(Date.now() - STATS_DAYS * 864e5);
+    if (!d || !d.days) return null;
+    Object.keys(d.days).forEach(function (k) {
+      var x = d.days[k];
+      if (!x || k < from || !/^\d{4}-\d\d-\d\d$/.test(k) || !((x.n | 0) || (x.r | 0) || (x.w | 0))) return;
+      days[k] = { n: x.n | 0, a: (x.r | 0) + (x.w | 0), r: x.r | 0, s: Math.round((+x.ms || 0) / 1000) };
+      any = true;
+    });
+    if (!any) return null;
+    if (!q.sid) { q.sid = randomId(); store(); }
+    return { kid: q.sid, stage: stageOf(q), lang: d.lang === 'he' ? 'he' : 'ru', ver: GAME_VERSION, days: days };
+  }
+  /* all: every child on this device (once a day at start, catches up days played offline); otherwise the one playing */
+  function statsSend(all) {
+    if (!statsOn() || !CLOUD.url) return;
+    if (all) { try { if (ZLS.getItem('zl-stats-at') === dayKey()) return; } catch (e) {} }
+    var rows = (all ? DB.players : DB.players.filter(function (q) { return q.id === DB.current; })).map(statsRow).filter(Boolean).slice(0, 12);
+    if (!rows.length) return;
+    net('/rest/v1/rpc/tropinka_stat', { method: 'POST', body: { p: rows } })
+      .then(function () { if (all) try { ZLS.setItem('zl-stats-at', dayKey()); } catch (e) {} }, function () {});
+  }
   function cloudHtml() {
     var v = cloudSess(), kids = kidsOf();
     var out = '<section class="cloudbox" id="cloudbox"><h3>' + tr('Общий рейтинг и облако') + '</h3>';
@@ -3970,6 +4005,9 @@
       '<p class="row"><label><input type="checkbox" id="dodge-on"' + (balloonDodge() ? ' checked' : '') + '> ' +
         (LANG === 'he' ? 'בָּלוֹנִים: הַבָּלוֹנִים הַלֹּא נְכוֹנִים בּוֹרְחִים מֵהָעַכְבָּר עוֹד לִפְנֵי הַלְּחִיצָה (לְמַחְשֵׁב, קָשֶׁה יוֹתֵר)'
           : 'Шарики: неверные шарики уворачиваются от мышки ещё до нажатия (для компьютера, сложнее)') + '</label></p>' +
+      '<p class="row"><label><input type="checkbox" id="stats-on"' + (statsOn() ? ' checked' : '') + '> ' +
+        (LANG === 'he' ? 'לִשְׁלוֹחַ לַיּוֹצְרִים סְטָטִיסְטִיקָה אֲנוֹנִימִית: כַּמָּה שְׁבִילִים וּדְקוֹת בַּיּוֹם, בְּלִי שֵׁמוֹת (עוֹזֵר לְשַׁפֵּר אֶת הַמִּשְׂחָק)'
+          : 'Отправлять авторам анонимную статистику: сколько троп и минут в день, без имён (помогает делать игру лучше)') + '</label></p>' +
       '<p>' + (LANG === 'he' ? 'יוצרים: ' : 'Авторы разработки: ') + '<b dir="ltr">' + AUTHORS.replace(', ', LANG === 'he' ? ' · ' : ' и ') + '</b></p>' +
       '<form class="gate contact" id="contact-form"><label for="contact-text">' + (LANG === 'he' ? 'כתבו לנו: שאלות, רעיונות, תקלות' : 'Написать авторам: вопросы, идеи, ошибки') + '</label>' +
       '<textarea id="contact-text" rows="3" maxlength="2000"></textarea>' +
@@ -4002,6 +4040,7 @@
         var t = $('parents-body').querySelector('.kid-tab.is-on'); if (t) t.focus(); parents.scrollTop = 0;
       });
     });
+    if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('paint-on')) $('paint-on').addEventListener('change', function () { Hero.Paint.setRig(this.checked); if (!this.checked) Hero.Paint.set(false); });
     onSend($('pin-form'), function (e) {
@@ -5004,6 +5043,7 @@
       if (P.journey.length > 400) P.journey.shift();
       save();
       cloudPush();
+      setTimeout(function () { statsSend(false); }, 1500);
       if (S.bossDue) { S.bossDue = false; meetBoss(mine); return; }
       endOfPath(won, mine);
     });
@@ -5155,6 +5195,7 @@
     });
   }
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+  setTimeout(function () { statsSend(true); }, 5000);
   if (cloudSess()) setTimeout(function () {
     cloudPull().then(function (n) { if (n && (S.phase === 'who' || S.phase === 'start' || S.phase === 'rating')) (DB.current ? renderStart : renderWho)(); cloudPush(); }, function () {});
   }, 1500);

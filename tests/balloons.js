@@ -1,13 +1,18 @@
 // "Pop the balloon" (2.30): opens the game from the start screen for a child of the given age,
 // pops the right balloons, taps a wrong one and checks that it bounced instead of popping.
 // node tests/balloons.js dist/index.html ru 3 shots/bl [path]
-// With "path" a 3–4-year-old walks the path until the balloons come instead of a monster; a full set brings a thing (2.31).
+// With "path" the child walks the path until the balloons come (2.34: a rare surprise at any age, forced here with
+// window.TROPINKA_BALLOONS_P = 1); a full set brings a thing only sometimes. "said" lists what the narrator spoke.
 const { chromium } = require('playwright');
 (async () => {
   const [file, lang, age, out, mode] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.addInitScript(() => {
+    window.TROPINKA_BALLOONS_P = 1; window.__said = [];
+    try { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { window.__said.push(u.text); return sp(u); }; } catch (e) {}
+  });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
   await p.fill('#new-name', lang === 'he' ? 'כפיר' : 'Кфир'); await p.click('#new-player .go'); await p.waitForTimeout(500);
@@ -55,8 +60,9 @@ const { chromium } = require('playwright');
   await p.screenshot({ path: out + '-end.png' });
   const endText = await p.textContent('.bl-end').catch(() => null);
   const prize = !!(await p.$('.bl-prize canvas'));
+  const said = await p.evaluate(() => window.__said.slice());
   await p.click('.bl-next'); await p.waitForTimeout(800);
   const after = await p.evaluate(() => ({ box: !!document.querySelector('.bl-box'), phase: document.getElementById('app').getAttribute('data-phase') }));
-  console.log(JSON.stringify({ errs, title, bounced, clicks, endText, prize, after }));
+  console.log(JSON.stringify({ errs, title, bounced, clicks, endText, prize, after, said }));
   await b.close();
 })();

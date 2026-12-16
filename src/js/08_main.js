@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.33';
+  var GAME_VERSION = '2.34';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -4365,8 +4365,11 @@
     /* younger children walk shorter paths (2.27) */
     S.total = ST === 1 ? 6 : ST <= 3 ? 8 : BASE;
     /* most paths have one monster somewhere in the middle; the youngest meet none */
-    S.flags.mAt = ST > 2 ? (Math.random() < 0.85 ? 3 + Math.floor(Math.random() * (S.total < BASE ? 4 : 5)) : -1)
-      : (Math.random() < 0.8 ? 2 + Math.floor(Math.random() * (S.total - 3)) : -1); /* the youngest meet balloons instead (2.30) */
+    S.flags.mAt = ST > 2 ? (Math.random() < 0.85 ? 3 + Math.floor(Math.random() * (S.total < BASE ? 4 : 5)) : -1) : -1;
+    /* 2.34: now and then balloons wait on the path, at any age, never at the monster's step */
+    var bp = typeof window.TROPINKA_BALLOONS_P === 'number' ? window.TROPINKA_BALLOONS_P : PATH_BALLOONS[ST];
+    S.flags.bAt = -1;
+    if (Math.random() < bp) { do { S.flags.bAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.bAt === S.flags.mAt); }
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
     newTask();
@@ -4695,11 +4698,15 @@
     updateBar();
     flow.then(function () {
       if (mine !== run) return;
-      if (S.pendingFind) { var pf = S.pendingFind; S.pendingFind = null; return readFind(pf, mine).then(function () { if (mine !== run) return; if (S.done >= S.total) return finish(mine); if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine); newTask(); }); }
-      if (S.done >= S.total) return finish(mine);
-      if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine);
-      newTask();
+      if (S.pendingFind) { var pf = S.pendingFind; S.pendingFind = null; return readFind(pf, mine).then(function () { if (mine !== run) return; nextStep(mine); }); }
+      nextStep(mine);
     });
+  }
+  function nextStep(mine) {
+    if (S.done >= S.total) return finish(mine);
+    if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine);
+    if (S.flags.bAt === S.done && !S.flags.bl) return meetBalloons(mine);
+    newTask();
   }
   /* ---------- a monster on the trail: write a letter or a digit to scare it off ---------- */
   function pickMonster() {
@@ -4761,8 +4768,11 @@
      any known letter or digit at 5 (with look-alike decoys), examples with the asked answer or letters from 6. */
   var BALLOONS_A_DAY = 3;
   var B_COLORS = [
-    ['#e8524a', 'красные', 'הָאֲדֻמִּים'], ['#3d7be0', 'синие', 'הַכְּחֻלִּים'], ['#f4c430', 'жёлтые', 'הַצְּהֻבִּים'],
-    ['#3fae5a', 'зелёные', 'הַיְּרֻקִּים'], ['#f28c28', 'оранжевые', 'הַכְּתֻמִּים'], ['#9b59d0', 'фиолетовые', 'הַסְּגֻלִּים']];
+    ['#e8524a', 'красные', 'הָאֲדֻמִּים', 'красный', 'אָדֹם'], ['#3d7be0', 'синие', 'הַכְּחֻלִּים', 'синий', 'כָּחֹל'],
+    ['#f4c430', 'жёлтые', 'הַצְּהֻבִּים', 'жёлтый', 'צָהֹב'], ['#3fae5a', 'зелёные', 'הַיְּרֻקִּים', 'зелёный', 'יָרֹק'],
+    ['#f28c28', 'оранжевые', 'הַכְּתֻמִּים', 'оранжевый', 'כָּתֹם'], ['#9b59d0', 'фиолетовые', 'הַסְּגֻלִּים', 'фиолетовый', 'סָגֹל']];
+  /* 2.34: balloons on the path are a rare surprise, not a stop on every path, and a full set brings a thing only sometimes */
+  var PATH_BALLOONS = [0, 0.4, 0.4, 0.3, 0.3, 0.3], BALLOON_PRIZE = 0.35;
   /* letters and digits that are easy to mix up */
   var B_LOOK = {
     ru: { 'Б': 'ВЬ', 'В': 'БР', 'Р': 'ВЯ', 'Ш': 'ЩЖ', 'Щ': 'ШЦ', 'П': 'НЛ', 'Н': 'ПИ', 'И': 'НЙ', 'Й': 'И', 'Е': 'ЁЗ', 'Ё': 'Е', 'З': 'ЭЕ', 'Э': 'З',
@@ -4783,19 +4793,21 @@
       var c = pickOf(B_COLORS);
       return { title: (he ? pop + ' אֶת הַבָּלוֹנִים ' + c[2] : pop + ' ' + c[1] + ' шарики') + ' <i class="bl-swatch" style="background:' + c[0] + '"></i>',
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!' : pop + ' все ' + c[1] + ' шарики!',
-        make: function (ok) { return { color: ok ? c[0] : pickOf(B_COLORS.filter(function (x) { return x !== c; }))[0] }; } };
+        make: function (ok) { return ok ? { color: c[0], say: he ? c[4] : c[3] } : { color: pickOf(B_COLORS.filter(function (x) { return x !== c; }))[0] }; } };
     }
     if (ST >= 4 && Math.random() < 0.5) {
       /* examples: pop the ones that make the asked number */
       var mx = Math.min(20, plan(lvl).max), n = 3 + Math.floor(Math.random() * (mx - 2));
       var ex = function (want) {
-        if (want >= 2 && (Math.random() < 0.55 || want >= mx)) { var a = 1 + Math.floor(Math.random() * (want - 1)); return a + '+' + (want - a); }
-        var b = 1 + Math.floor(Math.random() * Math.max(1, Math.min(9, mx - want))); return (want + b) + '−' + b;
+        if (want >= 2 && (Math.random() < 0.55 || want >= mx)) { var a = 1 + Math.floor(Math.random() * (want - 1)); return [a, '+', want - a]; }
+        var b = 1 + Math.floor(Math.random() * Math.max(1, Math.min(9, mx - want))); return [want + b, '−', b];
       };
+      /* a popped example is read out with its answer: "3 плюс 4 — 7" */
+      var exSay = function (e) { return e[0] + (he ? (e[1] === '+' ? ' וְעוֹד ' : ' פָּחוֹת ') : (e[1] === '+' ? ' плюс ' : ' минус ')) + e[2] + (he ? ' שָׁוֶה ' : ' равно ') + n; };
       var other = function () { var w, k = 0; do { w = Math.random() < 0.6 ? n + pickOf([-2, -1, 1, 2]) : 1 + Math.floor(Math.random() * mx); k++; } while ((w === n || w < 1 || w > mx) && k < 30); return w === n ? n + 1 : w; };
       return { title: he ? pop + ' בָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם <b>' + n + '</b>' : pop + ' шарики, где получается <b>' + n + '</b>',
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם ' + n + '!' : pop + ' все шарики, где получается ' + n + '!',
-        make: function (ok) { return { label: ex(ok ? n : other()) }; } };
+        make: function (ok) { var e = ex(ok ? n : other()); return ok ? { label: e.join(''), say: exSay(e) } : { label: e.join('') }; } };
     }
     var digit = Math.random() < (ST === 2 ? 0.5 : 0.4), set;
     if (digit) set = ST === 2 ? ['1', '2', '3', '4', '5'] : '0123456789'.split('');
@@ -4803,10 +4815,11 @@
     var ch = pickOf(set), others = set.filter(function (x) { return x !== ch; });
     var look = ((digit ? B_LOOK.d : B_LOOK[he ? 'he' : 'ru'])[ch] || '').split('').filter(function (x) { return x !== ch; });
     var name = he ? (digit ? 'הַסִּפְרָה ' + ch : 'הָאוֹת ' + heLetterName(ch)) : (digit ? 'цифрой ' + ch : 'буквой ' + ruLetter(ch));
+    var spoken = digit ? ch : (he ? heLetterName(ch) : ruLetter(ch));
     return { title: he ? pop + ' בָּלוֹנִים עִם ' + (digit ? 'הַסִּפְרָה' : 'הָאוֹת') + ' <b>' + ch + '</b>' : pop + ' шарики с ' + (digit ? 'цифрой' : 'буквой') + ' <b>' + ch + '</b>',
       say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + name + '!' : pop + ' все шарики с ' + name + '!',
       make: function (ok) {
-        if (ok) return { label: ch };
+        if (ok) return { label: ch, say: spoken };
         var pool = ST >= 3 && look.length && Math.random() < 0.5 ? look : others;
         return { label: pickOf(pool.length ? pool : others) };
       } };
@@ -4814,7 +4827,7 @@
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
   /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
   function balloonPrize(res) {
-    if (!res.full) return null;
+    if (!res.full || Math.random() >= BALLOON_PRIZE) return null;
     var it = award();
     if (!it) return null;
     var rig = Hero.Paint.rigOn && P.rig;
@@ -4855,13 +4868,14 @@
       return r;
     });
   }
+  /* balloons on the path (2.30; since 2.34 a rare surprise at any age): a full set may bring a thing for the hero */
+  function meetBalloons(mine) {
+    if (mine !== run) return;
+    S.flags.bl = 1;
+    runBalloons(true).then(function () { if (mine === run) newTask(); });
+  }
   function meetMonster(mine) {
     if (mine !== run) return;
-    if (ST <= 2) { /* the youngest pop balloons instead of writing to a monster (2.30) */
-      S.flags.met = 1;
-      runBalloons(true).then(function () { if (mine === run) backToPath(); });
-      return;
-    }
     S.flags.met = 1;
     var k = pickSign();
     S.monster = { type: pickMonster(), ch: k.ch, digit: k.digit, set: k.set, tries: 0,

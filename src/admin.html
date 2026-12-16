@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Заколдованная тропинка — статистика</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f4; --surface-1: #ffffff; --line: #e4e4e0; --grid: #ececea;
+    --text-primary: #191919; --text-secondary: #666666; --series-1: #257de0; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111; --surface-1: #191919; --line: #2c2c2c; --grid: #262626;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --series-1: #338ced; --bad: #eb6263;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text-primary); }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .sub { color: var(--text-secondary); margin: 0 0 20px; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  form.login { max-width: 360px; display: grid; gap: 10px; }
+  input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-1); color: var(--text-primary); }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+  button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+  button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .bar .sp { flex: 1; }
+  .err { color: var(--bad); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .tile b { display: block; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .tile span { color: var(--text-secondary); font-size: 13px; }
+  .tile small { display: block; color: var(--text-secondary); font-size: 12px; margin-top: 4px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .ax { fill: var(--text-secondary); font-size: 10px; }
+  .chart .gl { stroke: var(--grid); stroke-width: 1; }
+  .chart .base { stroke: var(--line); stroke-width: 1; }
+  .chart rect.m { fill: var(--series-1); }
+  .chart rect.hit { fill: transparent; }
+  .chart g.on rect.m { opacity: .75; }
+  .note { color: var(--text-secondary); font-size: 13px; margin: 8px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 13px; }
+  details summary { cursor: pointer; color: var(--text-secondary); }
+  #tip { position: fixed; pointer-events: none; background: var(--text-primary); color: var(--surface-1); padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; z-index: 9; white-space: nowrap; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Заколдованная тропинка — статистика</h1>
+  <p class="sub">Анонимные данные: только номера без имён и средние значения. Дни считаются по часам устройства ребёнка.</p>
+
+  <section class="card" id="login-box" hidden>
+    <h2>Вход для администратора</h2>
+    <form class="login" id="login">
+      <input type="email" id="email" placeholder="Почта" autocomplete="username" required>
+      <input type="password" id="pass" placeholder="Пароль" autocomplete="current-password" required>
+      <button class="primary" type="submit">Войти</button>
+      <p class="note">Тот же аккаунт, что в игре: Родителям → Облако.</p>
+      <p class="err" id="login-err" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="bar">
+      <span>Период:</span>
+      <button type="button" data-days="7">7 дней</button>
+      <button type="button" data-days="30" aria-pressed="true">30 дней</button>
+      <button type="button" data-days="90">90 дней</button>
+      <span class="sp"></span>
+      <span class="note" id="who"></span>
+      <button type="button" id="out">Выйти</button>
+    </div>
+    <p class="err" id="dash-err" role="alert"></p>
+    <div class="tiles" id="tiles"></div>
+    <div class="charts">
+      <div class="card chart"><h2>Игроков в день</h2><div id="c-players"></div></div>
+      <div class="card chart"><h2>Минут на задания: в среднем на ребёнка</h2><div id="c-min"></div></div>
+      <div class="card chart"><h2>Троп: в среднем на ребёнка</h2><div id="c-paths"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>По возрасту (ступени)</h2><div id="t-stage"></div></div>
+      <div class="card"><h2>Язык и версия игры</h2><div id="t-lang"></div></div>
+    </div>
+    <div class="card"><details><summary>Таблица по дням</summary><div id="t-days"></div></details></div>
+  </section>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+(function () {
+  'use strict';
+  var URL_ = window.TROPINKA_CLOUD_URL || 'https://xylhyphdrbcwyllojfav.supabase.co';
+  var KEY = window.TROPINKA_CLOUD_KEY || 'sb_publishable_q6f9sumI1OcbYSm24YIUBw_8dgWM7F7';
+  var SLOT = 'tropinka-admin';
+  var STAGES = { 1: '3 года', 2: '4 года', 3: '5 лет', 4: '6–7 лет', 5: '8+ лет' };
+  var days = 30;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function num(v, d) { if (v === null || v === undefined) return '—'; return (+v).toLocaleString('ru-RU', { maximumFractionDigits: d === undefined ? 1 : d }); }
+  function iso(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function pl(n, a, b, c) { n = Math.abs(n) | 0; var m = n % 10, mm = n % 100; return n + ' ' + (m === 1 && mm !== 11 ? a : m >= 2 && m <= 4 && (mm < 12 || mm > 14) ? b : c); }
+  function short(k) { return k.slice(8, 10) + '.' + k.slice(5, 7); }
+
+  function sess() { try { return JSON.parse(localStorage.getItem(SLOT) || 'null'); } catch (e) { return null; } }
+  function keep(v) { try { if (v) localStorage.setItem(SLOT, JSON.stringify(v)); else localStorage.removeItem(SLOT); } catch (e) {} }
+  function net(path, o) {
+    o = o || {};
+    var h = { apikey: KEY, 'Content-Type': 'application/json' };
+    if (o.token) h.Authorization = 'Bearer ' + o.token;
+    return fetch(URL_ + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+          if (!r.ok) { var er = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status)); er.status = r.status; er.code = j && (j.code || j.error_code); throw er; }
+          return j;
+        });
+      });
+  }
+  function from(j) { return { at: j.access_token, rt: j.refresh_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000, email: j.user && j.user.email }; }
+  function token() {
+    var v = sess();
+    if (!v) return Promise.resolve(null);
+    if (v.exp > Date.now()) return Promise.resolve(v);
+    return net('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: v.rt } })
+      .then(function (j) { var n = from(j); keep(n); return n; }, function () { keep(null); return null; });
+  }
+  function why(e) {
+    if (e.code === '42501' || /not admin/.test(e.message)) return 'У этого аккаунта нет доступа к статистике.';
+    if (e.code === 'invalid_credentials' || /Invalid login/i.test(e.message)) return 'Неверная почта или пароль.';
+    if (e.status === 404 || e.code === 'PGRST202') return 'На сервере ещё нет функций статистики: выполните обновлённый schema.sql.';
+    if (e instanceof TypeError) return 'Нет связи с сервером.';
+    return 'Ошибка: ' + e.message;
+  }
+
+  function showLogin(msg) { $('dash').hidden = true; $('login-box').hidden = false; $('login-err').textContent = msg || ''; }
+  $('login').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('login-err').textContent = 'Вхожу…';
+    net('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: $('email').value.trim(), password: $('pass').value } })
+      .then(function (j) { keep(from(j)); $('pass').value = ''; load(); }, function (er) { $('login-err').textContent = why(er); });
+  });
+  $('out').addEventListener('click', function () {
+    var v = sess(); keep(null);
+    if (v) net('/auth/v1/logout', { method: 'POST', token: v.at }).catch(function () {});
+    showLogin('');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-days]'), function (b) {
+    b.addEventListener('click', function () {
+      days = +b.getAttribute('data-days');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-days]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      load();
+    });
+  });
+
+  function load() {
+    token().then(function (v) {
+      if (!v) return showLogin('');
+      var to = iso(Date.now()), fr = iso(Date.now() - (days - 1) * 864e5);
+      $('dash-err').textContent = 'Загружаю…';
+      return net('/rest/v1/rpc/tropinka_admin_stats', { method: 'POST', token: v.at, body: { d_from: fr, d_to: to } }).then(function (s) {
+        $('login-box').hidden = true; $('dash').hidden = false; $('dash-err').textContent = '';
+        $('who').textContent = v.email || '';
+        render(s);
+      }, function (er) {
+        if (er.status === 401) { keep(null); return showLogin('Войдите снова.'); }
+        if (er.code === '42501' || /not admin/.test(er.message)) { keep(null); return showLogin(why(er)); }
+        $('login-box').hidden = true; $('dash').hidden = false; $('dash-err').textContent = why(er);
+      });
+    }).catch(function (er) { showLogin(why(er)); });
+  }
+
+  function tile(val, label, note) { return '<div class="tile"><b>' + val + '</b><span>' + esc(label) + '</span>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>'; }
+  function render(s) {
+    $('tiles').innerHTML =
+      tile(num(s.players_all, 0), 'игроков всего', 'хоть раз играли с версии 2.33') +
+      tile(num(s.players, 0), 'играли за период', 'новых: ' + num(s.new, 0)) +
+      tile(num(s.active_day, 0) + ' / ' + num(s.active_7, 0) + ' / ' + num(s.active_30, 0), 'сегодня / 7 дней / 30 дней') +
+      tile(num(s.avg_min), 'минут на задания в день', 'медиана ' + num(s.median_min) + ' мин; на ребёнка в день игры') +
+      tile(num(s.avg_paths, 2), 'троп в день', 'на ребёнка в день игры; всего ' + num(s.paths_total, 0)) +
+      tile(num(s.avg_answers), 'ответов в день', 'верных ' + (s.accuracy == null ? '—' : s.accuracy + '%')) +
+      tile(num(s.avg_days), 'дней игры за период', 'в среднем на ребёнка') +
+      tile(num(s.families_cloud, 0), 'семей в облаке', 'детей в облаке ' + num(s.kids_cloud, 0) + ', в рейтинге ' + num(s.kids_rating, 0));
+    var d = s.daily || [];
+    bars($('c-players'), d, 'players', function (x) { return pl(x.players, 'игрок', 'игрока', 'игроков') + ', ' + pl(x.paths, 'тропа', 'тропы', 'троп'); }, 0);
+    bars($('c-min'), d, 'avg_min', function (x) { return x.avg_min == null ? 'никто не играл' : num(x.avg_min) + ' мин на ребёнка'; }, 1);
+    bars($('c-paths'), d, 'avg_paths', function (x) { return x.avg_paths == null ? 'никто не играл' : num(x.avg_paths, 2) + ' троп на ребёнка'; }, 2);
+
+    var st = s.by_stage || [];
+    $('t-stage').innerHTML = st.length ? '<table><thead><tr><th>Возраст</th><th>Детей</th><th>Мин/день</th><th>Троп/день</th><th>Верных</th></tr></thead><tbody>' +
+      st.map(function (r) { return '<tr><td>' + esc(STAGES[r.stage] || r.stage) + '</td><td>' + num(r.players, 0) + '</td><td>' + num(r.avg_min) + '</td><td>' + num(r.avg_paths, 2) + '</td><td>' + (r.accuracy == null ? '—' : r.accuracy + '%') + '</td></tr>'; }).join('') +
+      '</tbody></table>' : '<p class="note">Пока нет данных.</p>';
+    function kv(o, name) {
+      var ks = Object.keys(o || {}).sort(function (a, b) { return o[b] - o[a]; });
+      return ks.map(function (k) { return '<tr><td>' + esc(name(k)) + '</td><td>' + num(o[k], 0) + '</td></tr>'; }).join('');
+    }
+    var langs = kv(s.by_lang, function (k) { return k === 'he' ? 'Иврит' : 'Русский'; }), vers = kv(s.by_ver, function (k) { return 'Версия ' + (k || '?'); });
+    $('t-lang').innerHTML = langs ? '<table><thead><tr><th>Язык / версия</th><th>Детей</th></tr></thead><tbody>' + langs + vers + '</tbody></table>' : '<p class="note">Пока нет данных.</p>';
+
+    $('t-days').innerHTML = '<table><thead><tr><th>День</th><th>Игроков</th><th>Троп всего</th><th>Мин на ребёнка</th><th>Троп на ребёнка</th></tr></thead><tbody>' +
+      d.slice().reverse().map(function (x) { return '<tr><td>' + short(x.day) + '</td><td>' + num(x.players, 0) + '</td><td>' + num(x.paths, 0) + '</td><td>' + num(x.avg_min) + '</td><td>' + num(x.avg_paths, 2) + '</td></tr>'; }).join('') +
+      '</tbody></table>';
+  }
+
+  /* one series, one axis: thin bars anchored to the baseline, a recessive grid, a tooltip on hover or tap */
+  function nice(m) { if (m <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+  function bars(box, data, key, label, dec) {
+    var W = 360, H = 170, L = 30, R = 6, T = 8, B = 22, n = data.length || 1;
+    var top0 = Math.max.apply(null, data.map(function (x) { return +x[key] || 0; }).concat([0]));
+    var max = dec === 0 ? Math.max(4, Math.ceil(nice(top0) / 4) * 4) : nice(top0);
+    var pw = W - L - R, ph = H - T - B, step = pw / n, bw = Math.max(2, Math.min(28, step - 2));
+    var y = function (v) { return T + ph - (v / max) * ph; };
+    var g = '', i, t;
+    for (i = 0; i <= 4; i++) {
+      t = max * i / 4;
+      g += '<line class="' + (i ? 'gl' : 'base') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t) + '" y2="' + y(t) + '"/>' +
+        '<text class="ax" x="' + (L - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + num(t, dec) + '</text>';
+    }
+    var every = Math.ceil(n / 6);
+    data.forEach(function (x, k) {
+      var v = +x[key] || 0, cx = L + step * k + step / 2, top = y(v), h = T + ph - top;
+      var r = Math.min(4, bw / 2, h);
+      g += '<g data-i="' + k + '">';
+      if (h > 0) g += '<rect class="m" x="' + (cx - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' + h + '" rx="' + r + '"/>' +
+        (h > r ? '<rect class="m" x="' + (cx - bw / 2) + '" y="' + (top + h - r) + '" width="' + bw + '" height="' + r + '"/>' : '');
+      g += '<rect class="hit" x="' + (L + step * k) + '" y="' + T + '" width="' + step + '" height="' + ph + '"/></g>';
+      if ((n - 1 - k) % every === 0) g += '<text class="ax" x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle">' + short(x.day) + '</text>';
+    });
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(box.parentNode.querySelector('h2').textContent) + '">' + g + '</svg>';
+    var tip = $('tip');
+    Array.prototype.forEach.call(box.querySelectorAll('g[data-i]'), function (el) {
+      function show(e) {
+        var x = data[+el.getAttribute('data-i')];
+        el.classList.add('on');
+        tip.textContent = short(x.day) + ': ' + label(x);
+        tip.style.display = 'block';
+        var px = (e.touches ? e.touches[0].clientX : e.clientX), py = (e.touches ? e.touches[0].clientY : e.clientY);
+        tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, px + 12) + 'px';
+        tip.style.top = (py - 36) + 'px';
+      }
+      el.addEventListener('mousemove', show);
+      el.addEventListener('touchstart', show, { passive: true });
+      el.addEventListener('mouseleave', function () { el.classList.remove('on'); tip.style.display = 'none'; });
+    });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 """Собирает игру из src/ в один HTML-файл и (по желанию) в архивы для планшета и Windows.
 
-    python tools/build.py            -> dist/index.html
+    python tools/build.py            -> dist/index.html (+ dist/admin.html, статистика для авторов)
     python tools/build.py --zips     -> + dist/zakoldovannaya-tropinka-<версия>.zip
                                         + dist/zakoldovannaya-tropinka-<версия>-windows.zip
 
@@ -58,6 +58,9 @@ def main():
     with open(out, 'w', encoding='utf-8', newline='') as f:
         f.write(html)
     print('версия %s: %s (%d вставок, %.1f МБ)' % (ver, out, n, len(html.encode('utf-8')) / 1e6))
+    # админка со статистикой лежит рядом с игрой на GitHub Pages: .../admin.html
+    with open(os.path.join(DIST, 'admin.html'), 'w', encoding='utf-8', newline='') as f:
+        f.write(read(os.path.join(SRC, 'admin.html')))
     if '--zips' in sys.argv:
         for p in zips(html, ver):
             print('архив:', p)

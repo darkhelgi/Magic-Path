@@ -5,6 +5,8 @@
 
 **Играть:** https://darkhelgi.github.io/Magic-Path/ (после включения GitHub Pages, см. ниже)
 
+**Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
+
 Текущая версия: **2.32** (разложи по корзинкам: перетаскивание фигур по цвету и форме для 3–4 лет). Что менялось — в [docs/reports](docs/reports).
 
 ## Как устроен репозиторий
@@ -55,6 +57,7 @@ node tests/tasks.js src/js                                   # генераци�
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере
+node tests/stats_test.js dist/index.html dist/admin.html     # анонимная статистика и админка (нужен локальный PostgreSQL, база tropinka_test)
 ```
 
 Вместо пути к файлу ботам можно дать адрес, например `http://localhost:8000/`.

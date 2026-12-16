@@ -1,7 +1,8 @@
 /* "Pop the balloon" (2.30): a little window over the game. Balloons float up from the bottom; a balloon with
    the asked sign pops, any other one bounces away from the finger. On a computer with a mouse the wrong balloons
    may also dodge the pointer before the click (a switch in the parents' menu).
-   The game decides what is on the balloons: Balloons.open(o) asks o.make(ok) for each new balloon. */
+   The game decides what is on the balloons: Balloons.open(o) asks o.make(ok) for each new balloon.
+   2.34: a balloon may carry a word to say (it.say) — the narrator names the letter or digit of every popped balloon. */
 var Balloons = (function () {
   'use strict';
   var ac = null, quiet = function () { return false; };
@@ -45,7 +46,7 @@ var Balloons = (function () {
   }
   var PALETTE = ['#e8524a', '#3d7be0', '#f4c430', '#3fae5a', '#f28c28', '#9b59d0', '#f06ba8', '#22b3a8'];
 
-  /* o: { title, say, make(ok) -> {v, label, color}, goal, secs, max, rise (seconds to cross the field), share (of right balloons),
+  /* o: { title, say, make(ok) -> {v, label, color, say}, goal, secs, max, rise (seconds to cross the field), share (of right balloons),
           dodge, muted(), voice(text), praise() -> text, doneText(n) -> text, nextLabel, closeLabel, reduce } */
   function open(o) {
     quiet = o.muted || quiet;
@@ -83,7 +84,7 @@ var Balloons = (function () {
         el.style.width = (2 * R) + 'px'; el.style.height = (2.3 * R) + 'px';
         el.innerHTML = '<span class="bl-skin"></span>' + (it.label ? '<span class="bl-label" dir="ltr" style="font-size:' + Math.round(R * (String(it.label).length > 2 ? 0.55 : 0.95)) + 'px">' + it.label + '</span>' : '');
         field.appendChild(el);
-        list.push({ el: el, ok: ok, x: x, y: y0 == null ? H + R * 1.2 : y0, vx: 0, vy: 0, ph: Math.random() * 6.28, gone: false, boing: 0 });
+        list.push({ el: el, ok: ok, say: it.say || '', x: x, y: y0 == null ? H + R * 1.2 : y0, vx: 0, vy: 0, ph: Math.random() * 6.28, gone: false, boing: 0 });
       }
       function burst(b) {
         var col = getComputedStyle(b.el).getPropertyValue('--bc') || '#fff';
@@ -113,7 +114,9 @@ var Balloons = (function () {
           setTimeout(function () { if (best.el.parentNode) best.el.parentNode.removeChild(best.el); }, 180);
           speedK = Math.min(1.2, speedK * 1.03);
           sinceVoice++;
-          if (o.voice && o.praise && sinceVoice >= 3 && popped < o.goal) { sinceVoice = 0; o.voice(o.praise()); }
+          /* the narrator repeats the sign on the popped balloon; plain colour games get a word of praise now and then */
+          if (o.voice && best.say && popped < o.goal) o.voice(best.say);
+          else if (o.voice && o.praise && sinceVoice >= 3 && popped < o.goal) { sinceVoice = 0; o.voice(o.praise()); }
           if (popped >= o.goal) end(true);
         } else {
           /* a wrong balloon jumps away from the finger */

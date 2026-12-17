@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.34';
+  var GAME_VERSION = '2.35';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -41,7 +41,7 @@
 
   function fresh() {
     return { phase: 'start', level: 1, opened: 0, done: 0, total: BASE, errors: 0, right: 0, gloom: 0, streak: 0,
-      history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, found: null,
+      history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, found: null, redo: [],
       miss: 0, run: 0, mount: null };
   }
   var S = fresh();
@@ -49,7 +49,7 @@
 
   /* Kept on this device between games: trouble statistics, magic wands, stars. */
   function blank() {
-    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, tally: {}, prog: {}, wands: 0, stars: 0, level: 1, passed: {},
+    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, prog: {}, wands: 0, stars: 0, level: 1, passed: {},
       hero: Hero.fresh('girl'), items: [], lost: [], mounts: [], rig: null, wrongs: 0, clean: 0, perfect: 0, sinceMount: 99, rankSeen: 1 };
   }
   /* The hero, the things and the animals are shared; levels and statistics are kept per language.
@@ -58,9 +58,9 @@
     if (P.lang === LANG) return P;
     var b = P.bank[LANG] || {};
     function obj(v) { return v && typeof v === 'object' ? v : {}; }
-    P.bank[P.lang] = { stats: P.stats, tally: P.tally, prog: P.prog, level: P.level, passed: P.passed };
+    P.bank[P.lang] = { stats: P.stats, mix: P.mix, tally: P.tally, prog: P.prog, level: P.level, passed: P.passed };
     delete P.bank[LANG];
-    P.stats = obj(b.stats); P.tally = obj(b.tally); P.prog = obj(b.prog); P.passed = obj(b.passed);
+    P.stats = obj(b.stats); P.mix = obj(b.mix); P.tally = obj(b.tally); P.prog = obj(b.prog); P.passed = obj(b.passed);
     P.level = clamp(b.level | 0, 1, LEVELS);
     P.lang = LANG;
     return P;
@@ -73,7 +73,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'album', 'met', 'journey', 'balloons'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -236,6 +236,52 @@
     return LANG === 'he' ? 'עוֹד ' + (nx.xp - xp) + ' עַד «' + tr(nx.name) + '»' : 'до звания «' + nx.name + '» ещё ' + (nx.xp - xp);
   }
   function troubleKeys() { return Object.keys(P.stats).filter(function (k) { return P.stats[k] && P.stats[k].w > 0 && k.indexOf('look:') !== 0; }); }
+  /* 2.35: the more often something went wrong, the more often it comes back: a key with three mistakes is three times as likely as one with one */
+  function troubleList() {
+    var out = [];
+    troubleKeys().forEach(function (k) { for (var i = Math.min(3, P.stats[k].w); i > 0; i--) out.push(k); });
+    return out;
+  }
+  /* what the child picks instead of the right answer, per example, letter or syllable: P.mix[stat][picked] = times */
+  function canMix(t) { return t.kind === 'math' ? !t.form : (t.kind === 'letter' && t.answer === t.stat && !t.labels); }
+  function noteMix(t, picked) {
+    if (!canMix(t) || !picked || picked === t.answer) return;
+    var m = P.mix[t.stat] || (P.mix[t.stat] = {});
+    m[picked] = (m[picked] | 0) + 1;
+  }
+  function mixTop(stat) {
+    var m = P.mix[stat];
+    if (!m) return null;
+    return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; })[0] || null;
+  }
+  /* a returning task offers again the answer the child mixed it up with, so the two are told apart side by side */
+  function contrast(t) {
+    if (!t || !canMix(t) || !t.options) return t;
+    var c = mixTop(t.stat);
+    if (!c || c === t.answer || t.options.indexOf(c) >= 0) return t;
+    if (t.kind === 'math' && !(+c >= 0 && +c <= plan(S.level).max)) return t;
+    if (t.kind === 'letter' && !!Logic.isSyl(c) !== !!Logic.isSyl(t.answer)) return t;
+    var spots = [];
+    t.options.forEach(function (o, i) { if (o !== t.answer) spots.push(i); });
+    if (spots.length) t.options[spots[Math.floor(Math.random() * spots.length)]] = c;
+    return t;
+  }
+  /* 2.35: a mistake comes back on the same path after two or three other tasks (letters in another word) */
+  function queueRedo(t) {
+    if (ST <= 2 || !t.stat || (t.kind !== 'math' && t.kind !== 'letter')) return;
+    if (S.redo.some(function (x) { return x.stat === t.stat; }) || S.redo.length >= 4) return;
+    S.redo.push({ stat: t.stat, at: S.done + 2 + (Math.random() < 0.5 ? 1 : 0) });
+  }
+  function takeRedo() {
+    for (var i = 0; i < S.redo.length; i++) {
+      if (S.redo[i].at > S.done) continue;
+      var stat = S.redo.splice(i, 1)[0].stat, pl = plan(S.level);
+      var t = /\d/.test(stat) ? LogicRu.mathFromKey(stat, pl.max, Math.random) : Logic.letterFor(stat, pl, S.recent, Math.random);
+      if (t) { t.redo = true; return t; }
+      i--;
+    }
+    return null;
+  }
   /* lifetime count of [right, wrong] answers per example and per letter, for the parents' page */
   function tally(key, ok) {
     var t = P.tally[key] || (P.tally[key] = [0, 0]);
@@ -308,7 +354,7 @@
     var s = P.stats[key];
     if (!s) return;
     s.r++;
-    if (s.r >= 3) delete P.stats[key];
+    if (s.r >= 3) { delete P.stats[key]; delete P.mix[key]; }
     save();
   }
 
@@ -3935,7 +3981,10 @@
       }).join('');
     }
     var keys = troubleKeys().sort(function (a, b) { return P.stats[b].w - P.stats[a].w; });
-    var hard = keys.slice(0, 8).map(function (k) { return '<li>' + statLabel(k) + tr(' · ошибок: ') + P.stats[k].w + '</li>'; });
+    var hard = keys.slice(0, 8).map(function (k) {
+      var c = mixTop(k), mx = !c ? '' : /\d/.test(k) ? tr(' · отвечает ') + esc(c) : tr(' · путает с ') + esc(c);
+      return '<li>' + statLabel(k) + tr(' · ошибок: ') + P.stats[k].w + mx + '</li>';
+    });
     if (keys.length > 8) hard.push(tr('<li>и ещё ') + (keys.length - 8) + '</li>');
     $('parents-body').innerHTML =
       (kids.length > 1 ? '<div class="kid-tabs" role="tablist" aria-label="' + tr('Чья статистика') + '">' + kids.map(function (q) {
@@ -3960,7 +4009,7 @@
       weekHtml() + repeatHtml() + speedHtml() +
       tr('<section><h3>Стоит повторить</h3>') +
       (hard.length ? '<ul class="hardlist">' + hard.join('') + '</ul>' : tr('<p>Сейчас трудных заданий нет.</p>')) +
-      tr('<p>Пример или буква попадает сюда после ошибки и уходит после трёх верных ответов подряд. В игре такие задания встречаются чаще.</p></section>') +
+      tr('<p>Пример или буква попадает сюда после ошибки и уходит после трёх верных ответов подряд. Ошибка возвращается на той же тропе через два-три задания, а потом чаще других, и чем больше ошибок, тем чаще. Если ребёнок путает букву или ответ, в повторе среди вариантов снова будет то, с чем он путает.</p></section>') +
       tr('<section><h3>Буквы: освоены на ') + Math.round(sum / Logic.ORDER.length) + '%</h3>' +
       tr('<p>Буквы идут не по алфавиту, а в порядке букваря Жуковой: от частых и простых в произношении к редким. ') +
       tr('На уровне ') + P.level + tr(' в игре первые ') + plan(P.level).letters.length + tr(' из ') + Logic.ORDER.length + '.</p>' +
@@ -4074,8 +4123,8 @@
     onSend($('reset-form'), function (e) {
       e.preventDefault();
       if (parseInt($('reset-answer').value, 10) === ga + gb) {
-        if (!viewKid || viewKid === DB.current) { P.stats = {}; P.tally = {}; P.prog = {}; save(); }
-        else { var d = clean(DB.data[viewKid]); d.stats = {}; d.tally = {}; d.prog = {}; DB.data[viewKid] = d; store(); }
+        if (!viewKid || viewKid === DB.current) { P.stats = {}; P.mix = {}; P.tally = {}; P.prog = {}; save(); }
+        else { var d = clean(DB.data[viewKid]); d.stats = {}; d.mix = {}; d.tally = {}; d.prog = {}; DB.data[viewKid] = d; store(); }
         renderParents(tr('Статистика сброшена.'));
       } else {
         newGate();
@@ -4586,8 +4635,10 @@
   }
   function newTask() {
     if (ST <= 2) { S.task = littleTask(); return showTask(); }
-    S.task = Logic.nextTask(plan(S.level), S.recent, S.kinds, Math.random, troubleKeys().concat(dueKeys()), S.lastStats);
-    if (S.task.kind === 'letter' && S.level >= 3 && Math.random() < 0.25) S.task = readTask(plan(S.level)) || S.task;
+    var back = takeRedo();
+    S.task = contrast(back || Logic.nextTask(plan(S.level), S.recent, S.kinds, Math.random, troubleList().concat(dueKeys()), S.lastStats));
+    if (back) { /* the returning task stays as it is */ }
+    else if (S.task.kind === 'letter' && S.level >= 3 && Math.random() < 0.25) S.task = readTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && Math.random() < 0.15) S.task = soundTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && S.level >= 2 && Math.random() < 0.12) S.task = syllTask() || S.task;
     /* two counting mistakes in a row switch on pictures; two right answers in a row switch them off */
@@ -4668,7 +4719,9 @@
       S.errors++; S.history.push(0); S.streak = 0; S.run = 0; if (ST > 2) S.miss++;
       if (t.kind === 'math') { S.mathRun = 0; S.mathMiss = (S.mathMiss || 0) + 1; if (S.mathMiss >= 2) S.mathHelp = 1; }
       P.wrongs++;
+      noteMix(t, btn.getAttribute('data-v'));
       var longer = noteWrong(t.stat), dropped = null;
+      queueRedo(t);
       if (ST > 2 && S.miss > 0 && S.miss % MISS_LOSE === 0) dropped = loseItem();
       if (S.miss === MISS_FLICKER) extra = tr(' Фонарик замигал — будь внимательнее!');
       if (dropped) extra = tr(' Ой! Герой потерял вещь ') + scene().loc + ': ' + tr(dropped.name) +

@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.35';
+  var GAME_VERSION = '2.36';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -1772,7 +1772,7 @@
          so a big monster at the end of the path still fits the picture */
       var HERO_ZOOM = 1.5, MON_ZOOM = 1.25;
       var hs0 = clamp(H / 158, 1, 2.7), hs = hs0 * HERO_ZOOM * (P.hero.mount ? 0.76 : 1);
-      x = Math.max(x, (P.hero.mount ? (P.hero.mount === 'dragon' ? 92 : 66) : 20) * hs);   /* the bigger hero (and a horse's tail) must not leave the picture on the left */
+      x = Math.max(x, (P.hero.mount ? (P.hero.mount === 'dragon' || P.hero.mount === 'coach' ? 92 : 66) : 20) * hs);   /* the bigger hero (and a horse's tail) must not leave the picture on the left */
       var lamp = cave ? (0.32 + 0.68 * (1 - k)) : 0;
       var lit = flicker() ? 0.3 + 0.7 * Math.abs(Math.sin(time * 7.5) * Math.sin(time * 2.3)) : 1;
       if (cave) {

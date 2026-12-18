@@ -1627,7 +1627,11 @@ var Hero = (function () {
       for (q = 0; q < n; q++) Paint.pic('r2_mount_' + id + '_f' + q + '_f');
       var ph = moving ? ((((walk / (2 * Math.PI)) % 1) + 1) % 1) * n : 0, fi = Math.floor(ph) % n, fu = ph - Math.floor(ph);
       var tag = EQ.outfit && Paint.meta('r2_' + g + '_ride_' + EQ.outfit) ? EQ.outfit : 'base';
-      var K = { anim: 'r2_mount_' + id + '_f' + fi, sad: 'r2_mount_' + id + '_saddle', ride: 'r2_' + g + '_ride_' + tag, head: 'r2_' + g + '_' + headKey };
+      var K = { anim: 'r2_mount_' + id + '_f' + fi, ride: 'r2_' + g + '_ride_' + tag, head: 'r2_' + g + '_' + headKey };
+      /* an animal has a saddle; the coach has a driver's bench in its picture, and a front layer (the near side of the box,
+         the dashboard and the near front wheel) that covers the driver's legs */
+      if (MM.saddle) K.sad = 'r2_mount_' + id + '_saddle';
+      if (MM.front) K.front = 'r2_mount_' + id + '_front' + fi;
       if (eyeK) { K.eye = 'r2_' + g + '_' + eyeK; K.mouth = 'r2_' + g + '_' + mouthK; }
       var L = {};
       for (var kk in K) {
@@ -1643,10 +1647,12 @@ var Hero = (function () {
       cx.save(); cx.translate(0.6, 0.2); cx.scale(S2, S2); cx.translate(-256, -GROUND); cx.imageSmoothingQuality = 'high';
       cx.fillStyle = 'rgba(0,0,0,.22)'; cx.beginPath();
       cx.ellipse(PV[0] + (L.anim.m.ox + L.anim.m.w / 2 - s0[0]) / k, GROUND - 6, L.anim.m.w * 0.42 / k, 34, 0, 0, Math.PI * 2); cx.fill();
-      cx.save(); cx.translate(PV[0], GROUND); cx.scale(1 / k, 1 / k); cx.translate(-s0[0], -MM.ground);
+      function mountSpace() { cx.save(); cx.translate(PV[0], GROUND); cx.scale(1 / k, 1 / k); cx.translate(-s0[0], -MM.ground); }
+      mountSpace();
       cx.drawImage(L.anim.im, L.anim.m.ox, L.anim.m.oy);
-      cx.save(); cx.translate(st[0], st[1]); cx.rotate(st[2]); cx.drawImage(L.sad.im, MM.saddle[0] + L.sad.m.ox, MM.saddle[1] + L.sad.m.oy); cx.restore();
+      if (L.sad) { cx.save(); cx.translate(st[0], st[1]); cx.rotate(st[2]); cx.drawImage(L.sad.im, MM.saddle[0] + L.sad.m.ox, MM.saddle[1] + L.sad.m.oy); cx.restore(); }
       cx.restore();
+      cx.save();
       var dx = (st[0] - s0[0]) / k, dy = GROUND + (st[1] - MM.ground + MM.sit) / k - PV[1] + (moving ? 0 : Math.sin(time * 2) * 1.2);
       cx.translate(dx, dy);
       cx.translate(PV[0], PV[1]); cx.rotate(st[2]); cx.translate(-PV[0], -PV[1]);
@@ -1656,6 +1662,8 @@ var Hero = (function () {
         if (!L[z]) return; cx.save(); cx.translate(thr[0], thr[1]); if (headA) cx.rotate(headA); cx.translate(-thr[0], -thr[1]);
         cx.drawImage(L[z].im, L[z].m.ox, L[z].m.oy); cx.restore();
       });
+      cx.restore();
+      if (L.front) { mountSpace(); cx.drawImage(L.front.im, L.front.m.ox, L.front.m.oy); cx.restore(); }
       cx.restore();
       return true;
     }
@@ -2447,7 +2455,8 @@ var Hero = (function () {
     cx.clearRect(0, 0, w, ht);
     var s, ox, oy, m = h && h.mount ? byMount(h.mount) : null;
     var mounted = !!(m && focus === 'full');
-    var tall = mounted ? 92 : 78, wide = mounted ? m.wide : 54;
+    var paintedCoach = mounted && m.id === 'coach' && Paint.rigOn && Paint.meta('r2_mount_coach');
+    var tall = mounted ? 92 : 78, wide = mounted ? (paintedCoach ? 166 : m.wide) : 54;
     /* close-ups for the builder: a crop centre (x, y in figure units) and how many units tall it is */
     var CROP = { bare: [0.6, -46.5, 27], hair: [0, -45, 33], eyes: [2.6, -47.6, 10], nose: [3.2, -44.7, 8.2], mouth: [2.2, -42.2, 10],
       rg_top: [1.2, -31.5, 22], rg_outerwear: [1.2, -30, 27], rg_bottom: [1.2, -15.5, 30], rg_shoes: [4, -3.2, 21], rg_hat: [0, -50, 17], rg_head: [3, -48, 19], rg_face: [2.6, -46, 12.5], rg_prop: [15, -21, 25], rg_backpack: [-2.5, -28, 34], rg_outfit: [1.2, -29, 40] };
@@ -2458,7 +2467,7 @@ var Hero = (function () {
     else if (focus === 'bust') { s = ht / 34; ox = w / 2; oy = ht * 0.38 + 48 * s; }
     else {
       s = Math.min((ht - 10) / tall, (w - 8) / wide);
-      oy = ht - 5 - 4.5 * s; ox = w / 2 - (mounted ? (m.id === 'coach' ? 6 : 3) * s : 0);
+      oy = ht - 5 - 4.5 * s; ox = w / 2 - (mounted ? (paintedCoach ? 17 : m.id === 'coach' ? 6 : 3) * s : 0);
     }
     cx.save(); cx.translate(ox, oy); cx.scale(s, s);
     BARE = focus === 'bare';

@@ -483,17 +483,13 @@
     /* my voice first (2.39): each sentence that is recorded, whole or in pieces, is played from the recording,
        the others are read by the synthesizer as before */
     function one(text) {
-      if (typeof MyVoice === 'undefined' || !MyVoice.on() || !MyVoice.count(LANG)) {
-        if (typeof MyVoice !== 'undefined') sentences(text).forEach(function (q) { MyVoice.heard(LANG, q); });
-        return synthOne(text);
-      }
+      if (typeof MyVoice === 'undefined' || !MyVoice.on() || !MyVoice.count(LANG)) return synthOne(text);
       var parts = sentences(text), plans = parts.map(function (q) { return MyVoice.plan(LANG, q); }), my = turn, said = false;
-      if (!plans.some(Boolean)) { parts.forEach(function (q) { MyVoice.heard(LANG, q); }); return synthOne(text); }
+      if (!plans.some(Boolean)) return synthOne(text);
       return parts.reduce(function (pr, q, i) {
         return pr.then(function (ok) {
           said = said || ok;
           if (my !== turn) return false;
-          if (!plans[i]) MyVoice.heard(LANG, q);
           var go = function () {
             if (my !== turn) return false;
             if (!plans[i]) return synthOne(q);
@@ -3767,16 +3763,19 @@
   }
 
   /* ---------- moving the whole family's progress to another device or into the installed app ---------- */
-  /* my voice (2.39): the parent reads the narrator's phrases aloud and the game plays them */
+  /* my voice (2.39): the narrator plays the parent's recordings; they are made on the recorder page, not in the game */
   function voiceHtml() {
-    var he = LANG === 'he', n = MyVoice.count(LANG);
-    return '<section class="voicebox"><h3>' + (he ? 'הַקּוֹל שֶׁלִּי' : 'Мой голос') + '</h3><p>' +
-      (he ? 'אֶפְשָׁר לְהַקְלִיט בַּקּוֹל שֶׁלָּכֶם אֶת מָה שֶׁהַמְּסַפֵּר אוֹמֵר: מְשִׂימוֹת, שְׁבָחִים, מִסְפָּרִים, אוֹתִיּוֹת וּמִלִּים. הַמִּשְׂחָק יַשְׁמִיעַ אֶת הַהַקְלָטָה, וּמָה שֶׁלֹּא הֻקְלַט יַקְרִיא הַקּוֹל הַמְּמֻחְשָׁב. הַהַקְלָטוֹת נִשְׁמָרוֹת בַּמַּכְשִׁיר הַזֶּה; לְמַכְשִׁיר אַחֵר מַעֲבִירִים אוֹתָן בְּקֹבֶץ.'
-        : 'Можно записать своим голосом то, что говорит рассказчик: задания, похвалу, числа, буквы и слова. Игра включит запись, а что не записано, прочитает синтезатор. Записи хранятся на этом устройстве; на другое их переносят файлом.') +
-      '</p><p>' + (he ? 'הֻקְלְטוּ: ' : 'Записано фраз: ') + '<b>' + n + '</b>' + (he ? ' (עִבְרִית)' : ' (русский)') + '</p>' +
-      '<p class="row"><button type="button" class="tool" id="btn-myvoice"><span>' + (he ? '🎙 הַקְלָטַת הַקּוֹל' : '🎙 Записать голос') + '</span></button></p>' +
+    var he = LANG === 'he', n = MyVoice.count(LANG), ld = MyVoice.loadedCount();
+    return '<section class="voicebox"><h3>' + (he ? 'קוֹל הַמְּסַפֵּר' : 'Голос рассказчика') + '</h3><p>' +
+      (he ? 'הַמְּסַפֵּר מְדַבֵּר בְּקוֹל מֻקְלָט, וּמָה שֶׁלֹּא הֻקְלַט מַקְרִיא הַקּוֹל הַמְּמֻחְשָׁב. מַקְלִיטִים בְּדַף נִפְרָד (recorder.html) וְשׁוֹמְרִים לְקֹבֶץ zip.'
+        : 'Рассказчик говорит записанным голосом, а что не записано, читает синтезатор. Голос записывают на отдельной странице (recorder.html) и сохраняют в zip-файл.') +
+      '</p><p>' + (he ? 'מְשָׁפְטִים מֻקְלָטִים: ' : 'Записано фраз: ') + '<b>' + n + '</b>' +
+      (ld ? (he ? ' (מֵהֶם נִטְעֲנוּ מִקֹּבֶץ: ' : ' (из них загружено из файла: ') + ld + ')' : '') + '</p>' +
+      '<p class="row"><button type="button" class="tool" id="btn-voice-load"><span>' + (he ? 'טְעִינַת קוֹל מִקֹּבֶץ' : 'Загрузить голос из файла') + '</span></button>' +
+      (ld ? '<button type="button" class="tool" id="btn-voice-drop"><span>' + (he ? 'הֲסָרַת הַקּוֹל שֶׁנִּטְעַן' : 'Убрать загруженный голос') + '</span></button>' : '') +
+      '<input type="file" id="voice-file" accept=".zip,application/zip" hidden></p><p id="voice-msg" role="status"></p>' +
       '<p class="row"><label><input type="checkbox" id="myvoice-on"' + (MyVoice.on() ? ' checked' : '') + '> ' +
-      (he ? 'הַמְּסַפֵּר מְדַבֵּר בַּקּוֹל שֶׁלִּי' : 'Рассказчик говорит моим голосом') + '</label></p></section>';
+      (he ? 'הַמְּסַפֵּר מְדַבֵּר בַּקּוֹל הַמֻּקְלָט' : 'Рассказчик говорит записанным голосом') + '</label></p></section>';
   }
   function backupHtml() {
     var he = LANG === 'he';
@@ -4131,10 +4130,13 @@
       });
     });
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
-    if ($('btn-myvoice')) $('btn-myvoice').addEventListener('click', function () {
-      Voice.stop();
-      MyVoice.ready().then(function () { MyVoice.open({ lang: LANG, lines: voiceLines(), onClose: function () { renderParents(); } }); });
+    if ($('btn-voice-load')) $('btn-voice-load').addEventListener('click', function () { $('voice-file').click(); });
+    if ($('voice-file')) $('voice-file').addEventListener('change', function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      MyVoice.importZip(f).then(function (n) { renderParents(); $('voice-msg').textContent = (LANG === 'he' ? 'נִטְעֲנוּ: ' : 'Загружено фраз: ') + n; },
+        function () { $('voice-msg').textContent = LANG === 'he' ? 'לֹא הִצְלַחְנוּ לִקְרֹא אֶת הַקֹּבֶץ.' : 'Не получилось прочитать файл.'; });
     });
+    if ($('btn-voice-drop')) $('btn-voice-drop').addEventListener('click', function () { MyVoice.dropLoaded().then(function () { renderParents(); }); });
     if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('paint-on')) $('paint-on').addEventListener('change', function () { Hero.Paint.setRig(this.checked); if (!this.checked) Hero.Paint.set(false); });
@@ -4571,6 +4573,10 @@
       'עַכְשָׁו זֶה שֶׁלָּךְ.', 'עַכְשָׁו זֶה שֶׁלְּךָ.', 'הַמְּצִיאָה הִתְחַבְּאָה. אוּלַי נִפְגֹּשׁ אוֹתָהּ שׁוּב.', 'זוֹ מִלָּה אַחֶרֶת. נַסּוּ שׁוּב.',
       'לֹא לְכָאן, נַסּוּ סַל אַחֵר.', 'הַמִּפְלֶצֶת הַגְּדוֹלָה נִבְהֲלָה וּבָרְחָה!', 'הַמִּפְלֶצֶת הַגְּדוֹלָה הָלְכָה, אֲבָל הִבְטִיחָה לַחֲזֹר.']
   };
+
+  /* the phrase list for tools/voice_lines.js, which writes it into the recorder page */
+  window.__tropinkaVoiceLines = voiceLines;
+  MyVoice.ready();
 
   function rightText(t, praise) {
     if (t.kind === 'look') return praise + ' ' + t.ok;

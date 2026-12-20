@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Запись голоса — Заколдованная тропинка</title>
+<style>@@INLINE css/10_fonts.css@@</style>
+<style>@@INLINE css/20_main.css@@</style>
+<style>@@INLINE css/60_myvoice.css@@</style>
+</head>
+<body class="mv">
+<main class="sheet-in rec-page">
+  <header class="sheet-head">
+    <div><h2 id="t-title">Запись голоса</h2><p id="t-sub"></p></div>
+    <div class="row"><button type="button" class="tool" id="lang-ru">Русский</button><button type="button" class="tool" id="lang-he">עברית</button></div>
+  </header>
+  <p class="mv-tally" id="tally"></p>
+  <div class="row mv-opts">
+    <select class="mv-sec" id="sec"></select>
+    <label class="mv-chk"><input type="checkbox" id="only"> <span id="only-t"></span></label>
+    <label class="mv-chk"><input type="checkbox" id="auto"> <span id="auto-t"></span></label>
+  </div>
+  <section class="mv-card">
+    <p class="mv-pos" id="pos"></p>
+    <p class="mv-text" id="text" dir="auto"></p>
+    <p class="mv-hint" id="hint"></p>
+    <div class="mv-meter" id="meter"><i></i></div>
+    <div class="row mv-ctl"><button type="button" class="tool" id="prev"></button><button type="button" class="tool mv-rec" id="rec"></button><button type="button" class="tool" id="next"></button></div>
+    <div class="takes" id="takes"></div>
+    <p class="mv-msg" id="msg" role="status"></p>
+  </section>
+  <div class="mv-list" id="list"></div>
+  <section class="mv-io">
+    <p class="hint" id="how"></p>
+    <p class="hint" id="keys"></p>
+    <div class="row"><button type="button" class="tool" id="save"></button><button type="button" class="tool" id="load"></button><input type="file" id="file" accept=".zip,application/zip" hidden></div>
+  </section>
+</main>
+<script type="application/json" id="voice-lines">@@INLINE voice/lines.json@@</script>
+<script>@@INLINE js/077_myvoice.js@@</script>
+<script>@@INLINE js/rec.js@@</script>
+</body>
+</html>

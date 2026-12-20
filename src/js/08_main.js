@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.37';
+  var GAME_VERSION = '2.38';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -480,7 +480,32 @@
       return String(text).replace(/כ\u05BC?[\u05B8\u05B9\u05C7]ל הַכָּבוֹד/g, 'כל הכבוד')
         .replace(/([\u05B0-\u05C7]*)כ(\u05BC?)[\u05B8\u05C7]ל(?=$|[\s\u05BE.,!?:;])/g, '$1כ$2וֹל');
     }
+    /* my voice first (2.38): each sentence that is recorded, whole or in pieces, is played from the recording,
+       the others are read by the synthesizer as before */
     function one(text) {
+      if (typeof MyVoice === 'undefined' || !MyVoice.on() || !MyVoice.count(LANG)) {
+        if (typeof MyVoice !== 'undefined') sentences(text).forEach(function (q) { MyVoice.heard(LANG, q); });
+        return synthOne(text);
+      }
+      var parts = sentences(text), plans = parts.map(function (q) { return MyVoice.plan(LANG, q); }), my = turn, said = false;
+      if (!plans.some(Boolean)) { parts.forEach(function (q) { MyVoice.heard(LANG, q); }); return synthOne(text); }
+      return parts.reduce(function (pr, q, i) {
+        return pr.then(function (ok) {
+          said = said || ok;
+          if (my !== turn) return false;
+          if (!plans[i]) MyVoice.heard(LANG, q);
+          var go = function () {
+            if (my !== turn) return false;
+            if (!plans[i]) return synthOne(q);
+            try { if (synth) synth.cancel(); } catch (e) {}
+            return MyVoice.play(plans[i]);
+          };
+          return i ? new Promise(function (r) { setTimeout(r, 250); }).then(go) : go();
+        });
+      }, Promise.resolve(false)).then(function (ok) { return said || ok; });
+    }
+    function synthOne(text) {
+      try { if (typeof MyVoice !== 'undefined') MyVoice.stop(); } catch (e) {}
       if (LANG === 'he') text = heSpeech(text);
       var m = mode();
       if (m === 'browser') return browserSay(text);
@@ -508,11 +533,12 @@
       },
       stop: function () {
         turn++;
+        try { if (typeof MyVoice !== 'undefined') MyVoice.stop(); } catch (e) {}
         try { if (synth) synth.cancel(); } catch (e) {}
         try { if (claudeTts) claudeTts.stop(); } catch (e) {}
       },
       rescan: scan,
-      status: function () { return mode() !== 'none' ? 'ok' : (claudeChecked ? 'none' : 'pending'); },
+      status: function () { return mode() !== 'none' || (typeof MyVoice !== 'undefined' && MyVoice.on() && MyVoice.count(LANG)) ? 'ok' : (claudeChecked ? 'none' : 'pending'); },
       onChange: function (f) { listeners.push(f); }
     };
   })();
@@ -3741,6 +3767,17 @@
   }
 
   /* ---------- moving the whole family's progress to another device or into the installed app ---------- */
+  /* my voice (2.38): the parent reads the narrator's phrases aloud and the game plays them */
+  function voiceHtml() {
+    var he = LANG === 'he', n = MyVoice.count(LANG);
+    return '<section class="voicebox"><h3>' + (he ? 'הַקּוֹל שֶׁלִּי' : 'Мой голос') + '</h3><p>' +
+      (he ? 'אֶפְשָׁר לְהַקְלִיט בַּקּוֹל שֶׁלָּכֶם אֶת מָה שֶׁהַמְּסַפֵּר אוֹמֵר: מְשִׂימוֹת, שְׁבָחִים, מִסְפָּרִים, אוֹתִיּוֹת וּמִלִּים. הַמִּשְׂחָק יַשְׁמִיעַ אֶת הַהַקְלָטָה, וּמָה שֶׁלֹּא הֻקְלַט יַקְרִיא הַקּוֹל הַמְּמֻחְשָׁב. הַהַקְלָטוֹת נִשְׁמָרוֹת בַּמַּכְשִׁיר הַזֶּה; לְמַכְשִׁיר אַחֵר מַעֲבִירִים אוֹתָן בְּקֹבֶץ.'
+        : 'Можно записать своим голосом то, что говорит рассказчик: задания, похвалу, числа, буквы и слова. Игра включит запись, а что не записано, прочитает синтезатор. Записи хранятся на этом устройстве; на другое их переносят файлом.') +
+      '</p><p>' + (he ? 'הֻקְלְטוּ: ' : 'Записано фраз: ') + '<b>' + n + '</b>' + (he ? ' (עִבְרִית)' : ' (русский)') + '</p>' +
+      '<p class="row"><button type="button" class="tool" id="btn-myvoice"><span>' + (he ? '🎙 הַקְלָטַת הַקּוֹל' : '🎙 Записать голос') + '</span></button></p>' +
+      '<p class="row"><label><input type="checkbox" id="myvoice-on"' + (MyVoice.on() ? ' checked' : '') + '> ' +
+      (he ? 'הַמְּסַפֵּר מְדַבֵּר בַּקּוֹל שֶׁלִּי' : 'Рассказчик говорит моим голосом') + '</label></p></section>';
+  }
   function backupHtml() {
     var he = LANG === 'he';
     return '<section><h3>' + (he ? 'העברת ההתקדמות' : 'Перенос прогресса') + '</h3><p>' +
@@ -4047,7 +4084,7 @@
       tr('<button type="submit" class="tool"><span>Сменить код</span></button></form>') +
       tr('<p><button type="button" class="tool" id="btn-newfam"><span>Добавить профиль родителя</span></button></p>') +
       '<p id="fam-msg" role="status"></p></section>' +
-      cloudHtml() + backupHtml() +
+      voiceHtml() + cloudHtml() + backupHtml() +
       '<section><h3>' + (LANG === 'he' ? 'על המשחק' : 'О программе') + '</h3>' +
       '<p>' + (LANG === 'he' ? 'השביל המכושף — גרסה ' : 'Заколдованная тропинка — версия ') + GAME_VERSION + '.</p>' +
       '<p class="row"><label><input type="checkbox" id="paint-on"' + (Hero.Paint.rigOn ? ' checked' : '') + '> ' + tr('Рисованный герой (если планшет тормозит, выключите — будет простой герой)') + '</label></p>' +
@@ -4088,6 +4125,11 @@
         viewKid = b.getAttribute('data-kid'); renderParents();
         var t = $('parents-body').querySelector('.kid-tab.is-on'); if (t) t.focus(); parents.scrollTop = 0;
       });
+    });
+    if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
+    if ($('btn-myvoice')) $('btn-myvoice').addEventListener('click', function () {
+      Voice.stop();
+      MyVoice.ready().then(function () { MyVoice.open({ lang: LANG, lines: voiceLines(), onClose: function () { renderParents(); } }); });
     });
     if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
@@ -4295,6 +4337,230 @@
       '. Слово ' + low(t) + ' начинается со слога ' + t.answer.toLowerCase() + '.';
     return 'Правильный ответ: буква ' + ruLetter(t.answer) + '. Слово ' + low(t) + '.' + soundOf(t);
   }
+  /* ---------- my voice (2.38): every phrase the narrator says, for the parent to record ----------
+     Fixed sentences are recorded whole. Sentences of tasks are cut into pieces: what stays the same
+     ("Сколько будет", "плюс", "равно") and what changes (numbers, words, letters, syllables), so a
+     few hundred clips cover every task. The game joins the pieces back when it speaks. */
+  var RU_NUM = ['ноль', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять', 'одиннадцать', 'двенадцать',
+    'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать', 'двадцать'];
+  var HE_NUM_F = ['אֶפֶס', 'אַחַת', 'שְׁתַּיִם', 'שָׁלוֹשׁ', 'אַרְבַּע', 'חָמֵשׁ', 'שֵׁשׁ', 'שֶׁבַע', 'שְׁמוֹנֶה', 'תֵּשַׁע', 'עֶשֶׂר',
+    'אַחַת עֶשְׂרֵה', 'שְׁתֵּים עֶשְׂרֵה', 'שְׁלוֹשׁ עֶשְׂרֵה', 'אַרְבַּע עֶשְׂרֵה', 'חֲמֵשׁ עֶשְׂרֵה', 'שֵׁשׁ עֶשְׂרֵה', 'שְׁבַע עֶשְׂרֵה',
+    'שְׁמוֹנֶה עֶשְׂרֵה', 'תְּשַׁע עֶשְׂרֵה', 'עֶשְׂרִים'];
+  function numHint(n) {
+    var he = LANG === 'he', L = he ? HE_NUM_F : RU_NUM;
+    if (n <= 20) return L[n];
+    return he ? 'עֶשְׂרִים ' + (n % 10 ? 'וְ' + L[n % 10] : '') : 'двадцать ' + (n % 10 ? L[n % 10] : '');
+  }
+  function sentences(text) {
+    var out = [];
+    (Array.isArray(text) ? text : [text]).forEach(function (q) {
+      String(q || '').replace(/([.!?])\s+/g, '$1\n').split('\n').forEach(function (z) { z = z.trim(); if (z) out.push(z); });
+    });
+    return out;
+  }
+  function voiceLines() {
+    var he = LANG === 'he', N = MyVoice.norm, seen = {}, secs = [], bySec = {};
+    function add(sec, text, hint) {
+      var ss = sentences(String(text || '').replace(/[\u2066-\u2069]/g, ''));
+      if (ss.length > 1) { ss.forEach(function (z) { add(sec, z, hint); }); return; }
+      text = ss[0] || '';
+      var k = N(text);
+      if (!k || seen[k]) return;
+      seen[k] = 1;
+      if (!bySec[sec]) { bySec[sec] = []; secs.push(sec); }
+      bySec[sec].push({ text: text, hint: hint || '' });
+    }
+    function T(ru, hw) { return he ? hw : ru; }
+    var S_FIX = T('Похвала и ошибки', 'שְׁבָחִים וְטָעֻיּוֹת'), S_TALE = T('Сказка и подсказки', 'הַסִּפּוּר וְהָרְמָזִים'),
+      S_PART = T('Кусочки заданий', 'חֲלָקִים שֶׁל מְשִׂימוֹת'), S_NUM = T('Числа', 'מִסְפָּרִים'), S_LET = T('Буквы и звуки', 'אוֹתִיּוֹת וּצְלִילִים'),
+      S_SYL = T('Слоги', 'צֵרוּפִים'), S_WORD = T('Слова', 'מִלִּים'), S_LOOK = T('Задания для малышей', 'מְשִׂימוֹת לַקְּטַנִּים');
+    [S_FIX, S_TALE, S_PART, S_NUM, S_LET, S_SYL, S_WORD, S_LOOK].forEach(function (q) { bySec[q] = []; secs.push(q); });
+    var D = SAYS[LANG];
+    D.right.concat(D.wrong, D.win).forEach(function (s) { add(S_FIX, s); });
+    Object.keys(PLACE_SIGH[LANG]).forEach(function (k) { add(S_FIX, PLACE_SIGH[LANG][k]); });
+    Object.keys(SCENES).forEach(function (k) {
+      var q = SCENES[k];
+      ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
+    });
+    (VOICE_FIXED[LANG] || []).forEach(function (s) { sentences(s).forEach(function (z) { add(S_TALE, z); }); });
+    /* pieces of the task sentences: everything except the values that change from task to task */
+    var parts = {}, vals = {};
+    function cutInto(text, values) {
+      var vs = values.concat(String(text).match(/\d+/g) || []).map(function (v) { return N(v); }).filter(Boolean).sort(function (a, b) { return b.split(' ').length - a.split(' ').length; });
+      /* a comma, a colon or a dash is a natural pause: the pieces on either side are recorded apart */
+      var bits = [];
+      sentences(text).forEach(function (sn) { sn.split(/[,:;]\s|\s[—–]\s/).forEach(function (z) { if (z.trim()) bits.push([z, sn]); }); });
+      bits.forEach(function (bit) {
+        var w = N(bit[0]).split(' '), run = [], i = 0;
+        function flush() { if (run.length) { var p = run.join(' '); if (!parts[p]) parts[p] = bit[1]; run = []; } }
+        while (i < w.length) {
+          var hit = null;
+          for (var j = 0; j < vs.length && !hit; j++) {
+            var vw = vs[j].split(' ');
+            if (w.slice(i, i + vw.length).join(' ') === vs[j]) hit = vw.length;
+          }
+          if (hit) { flush(); vals[w.slice(i, i + hit).join(' ')] = 1; i += hit; } else { run.push(w[i]); i++; }
+        }
+        flush();
+      });
+    }
+    function valuesOf(t) {
+      var v = [];
+      /* a bare letter is never said (it is named: "бэ", "בֵּית"), and cutting it would cut the word "в" out of "в слове" */
+      ['a', 'b', 'res', 'x', 'y', 'answer', 'word', 'say', 'name', 'target'].forEach(function (k) {
+        if (t[k] != null && t[k] !== '' && (String(t[k]).length > 1 || /\d/.test(t[k]))) v.push(String(t[k]));
+      });
+      if (t.word) v.push(low(t));
+      if (t.answer && !he) { v.push(ruLetter(t.answer)); if (String(t.answer).length > 1) v.push(String(t.answer).toLowerCase()); }
+      if (t.target && !he) v.push(ruSound(t.target).replace(/^буквы /, ''));
+      var a = t.answer && Logic.anchor(t.answer); if (a) v.push(a);
+      return v;
+    }
+    var keepS = { level: S.level, recent: S.recent }, keepGirl = tr.girl, keepST = ST, keepLevel = P.level;
+    var thingNames = [];
+    try {
+      var RM = Hero.Paint.meta('rg_rig');
+      if (RM && RM.items) RM.items.forEach(function (it) { thingNames.push(rigName(it.id)); if (it.name) thingNames.push(tr(it.name)); });
+      if (RM && RM.props) RM.props.forEach(function (it) { if (it.name) thingNames.push(tr(it.name)); });
+      ['boy', 'girl'].forEach(function (g) { r2Outfits(g).forEach(function (o) { thingNames.push(tr(o.name)); }); });
+      (Hero.MOUNTS || []).forEach(function (m) { thingNames.push(tr(m.name)); });
+    } catch (e) {}
+    thingNames = thingNames.filter(Boolean);
+    try {
+     [false, true].forEach(function (girl) {
+      tr.girl = function () { return girl; };
+      /* little stories with things to count */
+      THINGS.forEach(function (th) {
+        [GIVERS, TAKERS].forEach(function (who, k) {
+          who.forEach(function (m) {
+            for (var a = 1; a <= 10; a++) {
+              var t = { op: k ? '−' : '+', a: a, b: Math.max(1, a - 1), thing: th, mate: m };
+              cutInto(storySpeech(t), [HE_NUM[a], HE_NUM[t.b], 'שְׁנֵי', 'אֶחָד']);
+            }
+          });
+        });
+      });
+      /* balloons: what to pop, and what a popped balloon says */
+      for (var st = 1; st <= 5; st++) {
+        ST = st;
+        for (var bl = 0; bl < 40; bl++) {
+          P.level = 1 + bl % 5;
+          var gm = null;
+          try { gm = balloonGame(); } catch (e) { gm = null; }
+          if (!gm) continue;
+          var bv = B_COLORS.reduce(function (a, c) { return a.concat([c[1], c[2], c[3], c[4]]); }, []);
+          var said = gm.make(true).say;
+          bv.push(String(said || ''));
+          cutInto([gm.say, said], bv.concat(Logic.ORDER.map(function (l) { return he ? heLetterName(l) : ruLetter(l); })));
+        }
+      }
+      ST = keepST; P.level = keepLevel;
+      cutInto([he ? (girl ? 'פּוֹצַצְתְּ 5 בָּלוֹנִים!' : 'פּוֹצַצְתָּ 5 בָּלוֹנִים!') : 'Лопнуто шариков: 5!'], []);
+      add(S_TALE, he ? 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!' : 'Ничего, в другой раз получится!');
+      /* the path: the chest ahead, the flickering lantern, a lost thing, a new rank, a gift */
+      [' Впереди показался сундук!', ' Остался один шаг до сундука!', ' Фонарик замигал — будь внимательнее!',
+        '. Шесть верных ответов подряд — и потеря найдётся на тропинке.', ' палочки-выручалочки. Каждая убирает один неверный ответ.'
+      ].forEach(function (q) { add(S_TALE, tr(q).replace(/^[.\s]+/, '')); });
+      Object.keys(SCENES).forEach(function (k) { add(S_TALE, tr(' Ой! Герой потерял вещь ') + tr(SCENES[k].loc)); });
+      add(S_TALE, tr('Зато в сундуке ')); add(S_TALE, tr('Новое звание: ')); add(S_TALE, he ? 'וְהִנֵּה פְּרָס:' : 'А вот и подарок:');
+      add(S_TALE, tr(' Вот это удача! В сундуке ездовое животное: ')); add(S_TALE, tr(' В сундуке нашлась новая вещь: '));
+      add(S_TALE, restLine(3)); add(S_TALE, restLine(5).replace(/\d+/, '5'));
+      for (var e = 2; e <= 5; e++) add(S_TALE, easierLine(e));
+      wandsGot(1); cutInto(wandsGot(3), []); add(S_TALE, wandsGot(1));
+      add(S_TALE, tr('Привет, ')); add(S_TALE, tr('! Идём в путь.').replace(/^[!\s]+/, ''));
+      for (var lv = 1; lv <= 5; lv++) {
+        S.level = lv;
+        for (var n = 0; n < 160; n++) {
+          S.recent = [];
+          var t = null;
+          try {
+            var r = n % 8;
+            t = r === 0 ? soundTask(plan(lv)) : r === 1 ? syllTask() : r === 2 ? readTask(plan(lv))
+              : Logic.nextTask(plan(lv), [], n % 2 ? ['math', 'math'] : ['letter', 'letter'], Math.random, [], null);
+            if (t && t.kind === 'math' && n % 3 === 0) reshape(t);
+          } catch (e) { t = null; }
+          if (!t) continue;
+          var v = valuesOf(t);
+          cutInto([taskSpeech(t), rightSpeech(t, ''), wrongSpeech(t), t.sub === 'sound' || t.sub === 'syll' ? hearSay(t, true) : ''], v);
+          if (t.sub === 'first' || t.sub === 'last') cutInto(soundOf(t), v);
+          if (t.kind === 'letter' && t.answer && t.stat) {
+            var pv = v.concat([String(t.answer), String(t.answer).toLowerCase()]);
+            [50, 100].forEach(function (pc) { try { var pn = progressNote(t, { p: pc }).spoken; if (!/undefined/.test(pn)) cutInto(pn, pv); } catch (e) {} });
+          }
+        }
+      }
+      /* monsters: what to write, and what is said while writing */
+      ['trace', 'copy', 'dictation'].forEach(function (mode) {
+        ['А', '7'].concat(Logic.ORDER).forEach(function (ch) {
+          var m = { ch: he ? ch.replace(/[\u0591-\u05C7]/g, '') : ch, digit: /\d/.test(ch), mode: mode };
+          var w = writeAsk(m), a = he ? w : w.charAt(0).toLowerCase() + w.slice(1);
+          cutInto([w, he ? 'הַמִּפְלֶצֶת רוֹעֶדֶת! עוֹד סִימָן: ' + w : 'Монстр дрожит! Ещё знак: ' + w,
+            tr('Ой! На тропинку выскочил монстрик. Чтобы прогнать его, ') + a,
+            he ? 'אוי! בסוף השביל מחכה מפלצת גדולה. כדי לפתוח את הרמה הבאה צריך שלושה סימני קסם. ראשון: ' + w
+              : 'Ой! В конце тропы ждёт большой монстр. Чтобы открыть новый уровень, нужны три волшебных знака. Первый: ' + a],
+          m.digit ? [m.ch] : [he ? heLetterName(m.ch) : ruLetter(m.ch)]);
+        });
+      });
+      ['Палочка-выручалочка убрала один неверный ответ.', 'Сколько тебе лет?', 'Почти! Попробуй ещё раз.', 'Посмотри внимательно.',
+        'Веди пальцем по точкам и не выходи за края буквы.', 'Веди пальцем прямо по точкам. Ещё разок!', 'Монстрик испугался волшебного знака и убежал!',
+        'Монстрик заскучал и ушёл. В следующий раз получится!', ' В сундуке золотая звезда.'].forEach(function (q) { add(S_TALE, tr(q)); });
+     });
+    } finally { S.level = keepS.level; S.recent = keepS.recent; tr.girl = keepGirl; ST = keepST; P.level = keepLevel; }
+    RANK_NAMES.forEach(function (r) { add(S_WORD, tr(r[0])); });
+    thingNames.forEach(function (n) { add(S_WORD, n); });
+    /* tasks for the youngest: shadows, colours, shapes */
+    var keepST = ST;
+    try {
+      ['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'next', 'odd', 'sort'].forEach(function (sub) {
+        for (var k = 0; k < 30; k++) {
+          var q = null;
+          try { ST = k % 2 ? 1 : 2; q = lookTask(sub); } catch (e) { q = null; }
+          if (q) [q.q, q.ok, q.no].forEach(function (s) { if (/\d/.test(s || '')) cutInto(s, []); else sentences(s).forEach(function (z) { add(S_LOOK, z); }); });
+        }
+      });
+    } finally { ST = keepST; }
+    (function () {
+      var keys = {}, L = 1;
+      Object.keys(seen).concat(Object.keys(parts), Object.keys(vals)).forEach(function (k) { keys[k] = 1; L = Math.max(L, k.split(' ').length); });
+      Object.keys(parts).sort(function (a, b) { return b.split(' ').length - a.split(' ').length; }).forEach(function (p) {
+        if (p.indexOf(' ') < 0) return;
+        delete keys[p];
+        if (MyVoice.covers(p, keys, L)) delete parts[p]; else keys[p] = 1;
+      });
+    })();
+    Object.keys(parts).forEach(function (p) { add(S_PART, p, N(parts[p]) === p ? '' : T('из фразы: ', 'מִתּוֹךְ: ') + parts[p]); });
+    var i;
+    for (i = 0; i <= 30; i++) add(S_NUM, String(i), numHint(i));
+    /* the bigger numbers come only in "how well a letter is known, in per cent": the synthesizer can keep them */
+    var S_NUM2 = T('Числа до 100 (звучат редко)', 'מִסְפָּרִים עַד 100 (נְדִירִים)');
+    bySec[S_NUM2] = []; secs.splice(secs.indexOf(S_NUM) + 1, 0, S_NUM2);
+    for (i = 31; i <= 100; i++) add(S_NUM2, String(i), he ? '' : '');
+    var letters = {}, words = {};
+    if (he) { Object.keys(LogicHe.NAME).forEach(function (k) { letters[N(LogicHe.NAME[k])] = LogicHe.NAME[k]; }); }
+    else Object.keys(RU_SAY).forEach(function (k) { letters[N(RU_SAY[k])] = RU_SAY[k]; });
+    Logic.WORDS.forEach(function (w) { var s = he ? String(w[0]) : String(w[0]).toLowerCase(); words[N(s)] = s; });
+    Object.keys(letters).forEach(function (k) { if (vals[k] || !he) add(S_LET, letters[k]); });
+    Object.keys(vals).sort().forEach(function (k) {
+      if (/^\d+$/.test(k) || letters[k] || words[k] || seen[k]) return;
+      if (he && HE_NUM.some(function (x) { return N(x) === k; })) { add(S_NUM, k); return; }
+      add(he || k.length > 3 ? S_WORD : S_SYL, k);
+    });
+    Object.keys(words).forEach(function (k) { add(S_WORD, words[k]); });
+    /* the names of finds read on the path */
+    ['p', 'o'].forEach(function (g) { Object.keys(READ_WORD[g]).forEach(function (k) { add(S_WORD, READ_WORD[g][k][he ? 1 : 0]); }); });
+    ['boy', 'girl'].forEach(function (g) { Object.keys(READ_WORD.hat[g]).forEach(function (k) { add(S_WORD, READ_WORD.hat[g][k][he ? 1 : 0]); }); });
+    return secs.filter(function (s) { return bySec[s].length; }).map(function (s) { return { sec: s, items: bySec[s] }; });
+  }
+  /* sentences the game says outside the tasks; the rest come from the lists above and from what was heard in play */
+  var VOICE_FIXED = {
+    ru: ['На сегодня шарики закончились. Завтра будут новые!', 'Что нашлось на тропинке? Найди его название.', 'Верно!', 'Теперь это твоё.',
+      'Находка спряталась. Может, она ещё встретится на тропинке.', 'Это другое слово. Попробуй ещё.', 'Не сюда, попробуй другую корзинку.',
+      'Большой монстр испугался и убежал!', 'Большой монстр ушёл, но обещал вернуться.'],
+    he: ['לְהַיּוֹם נִגְמְרוּ הַבָּלוֹנִים. מָחָר יִהְיוּ חֲדָשִׁים!', 'מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.', 'נָכוֹן!',
+      'עַכְשָׁו זֶה שֶׁלָּךְ.', 'עַכְשָׁו זֶה שֶׁלְּךָ.', 'הַמְּצִיאָה הִתְחַבְּאָה. אוּלַי נִפְגֹּשׁ אוֹתָהּ שׁוּב.', 'זוֹ מִלָּה אַחֶרֶת. נַסּוּ שׁוּב.',
+      'לֹא לְכָאן, נַסּוּ סַל אַחֵר.', 'הַמִּפְלֶצֶת הַגְּדוֹלָה נִבְהֲלָה וּבָרְחָה!', 'הַמִּפְלֶצֶת הַגְּדוֹלָה הָלְכָה, אֲבָל הִבְטִיחָה לַחֲזֹר.']
+  };
+
   function rightText(t, praise) {
     if (t.kind === 'look') return praise + ' ' + t.ok;
     if (LANG === 'he') {

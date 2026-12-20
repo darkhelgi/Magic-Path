@@ -3864,10 +3864,12 @@
       var g = P.prog['look:' + k] || { p: 0 }, tl = P.tally['look:' + k];
       return '<li>' + lookName(k) + ': <b>' + Math.round(g.p) + '%</b> · ' + (LANG === 'he' ? 'נָכוֹן ' : 'верно ') + tl[0] + ', ' + (LANG === 'he' ? 'טָעוּת ' : 'ошибок ') + tl[1] + '</li>';
     }
-    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && P.tally['look:' + k]; }).map(row);
-    /* the clock (2.38) is for the older ones, so it has its own line */
-    var clock = P.tally['look:clock'] ? '<p class="hint">' + (LANG === 'he' ? 'שָׁעוֹן (נִלְמַד, נָכוֹן, טָעוּת):' : 'Часы (освоено, верно, ошибок):') +
-      '</p><ul class="hardlist">' + row('clock') + '</ul>' : '';
+    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && k !== 'coins' && P.tally['look:' + k]; }).map(row);
+    /* the clock and the shekel coins (2.38) are for the older ones, so each has its own line */
+    var clock = (P.tally['look:clock'] ? '<p class="hint">' + (LANG === 'he' ? 'שָׁעוֹן (נִלְמַד, נָכוֹן, טָעוּת):' : 'Часы (освоено, верно, ошибок):') +
+      '</p><ul class="hardlist">' + row('clock') + '</ul>' : '') +
+      (P.tally['look:coins'] ? '<p class="hint">' + (LANG === 'he' ? 'מַטְבְּעוֹת שֶׁקֶל (נִלְמַד, נָכוֹן, טָעוּת):' : 'Монеты-шекели (освоено, верно, ошибок):') +
+      '</p><ul class="hardlist">' + row('coins') + '</ul>' : '');
     if (!rows.length) return clock;
     return '<p class="hint">' + (LANG === 'he' ? 'מְשִׂימוֹת לַקְּטַנִּים (נִלְמַד, נָכוֹן, טָעוּת):' : 'Задания для малышей (освоено, верно, ошибок):') + '</p><ul class="hardlist">' + rows.join('') + '</ul>' + clock;
   }
@@ -4452,7 +4454,10 @@
   var L_PICS = '🐸 🌳 🐊 🐍 🐢 🦖 🍐 🦜 🦚 🚌 🍍 🦈 🦆 🐌 🐘 🦉 🐶 ✈️ 🚀 🐱 🐴 🦁 🦒 🐄 🐳 🐐 🐧 🐝 🦋 🍌 🍎 🎈 ⭐ ❤️ ☂️ 🍄 🎸 🚲 🏠 ⛵ 🦔 🐭 🦊 🦓 🐬 🐫 🦅 🐷 🐑 🦘 🔑 ✂️ 🥄 🐓 🕷️ 🚂 ⚓ 🎩 🪑 👑'.split(' ');
   var LOOK_NAME = { shadow: ['тени', 'צְלָלִים'], same: ['такая же картинка', 'אוֹתָהּ תְּמוּנָה'], color: ['цвета', 'צְבָעִים'],
     shape: ['формы', 'צוּרוֹת'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
-    mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'] };
+    mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
+    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'] };
+  /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
+  function coinChance() { return typeof window.TROPINKA_COINS_P === 'number' ? window.TROPINKA_COINS_P : 0.15; }
   function lookName(sub) { var n = LOOK_NAME[sub]; return n ? n[LANG === 'he' ? 1 : 0] : sub; }
   function shapeSvg(sh, col) {
     var d = { circle: '<circle cx="24" cy="24" r="19"/>', square: '<rect x="6" y="6" width="36" height="36" rx="3"/>',
@@ -4465,6 +4470,10 @@
   function lookTask(sub) {
     var he = LANG === 'he', n3 = ST === 1 ? 3 : 4, t = { kind: 'look', sub: sub, stat: 'look:' + sub, labels: {}, key: sub + ':' + Math.random() };
     function say(ru, hebrew) { return he ? hebrew : ru; }
+    if (sub === 'coins') {
+      for (var ci = 0, ct; ci < 8; ci++) { ct = Coins.make(plan(S.level).max, LANG, Math.random); if (S.recent.indexOf(ct.key) < 0) break; }
+      return ct;
+    }
     if (sub === 'shadow' || sub === 'same') {
       var ps = shuffled(L_PICS.filter(function (e) { return WORD_PIC[e]; })).slice(0, n3), a = ps[0];
       t.answer = a; t.key = sub + ':' + a; ps.forEach(function (e) { t.labels[e] = emo(e); }); t.options = shuffled(ps);
@@ -4727,6 +4736,7 @@
     else if (S.task.kind === 'letter' && S.level >= 3 && Math.random() < 0.25) S.task = readTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && Math.random() < 0.15) S.task = soundTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && S.level >= 2 && Math.random() < 0.12) S.task = syllTask() || S.task;
+    else if (S.task.kind === 'math' && Math.random() < coinChance()) S.task = lookTask('coins');
     /* two counting mistakes in a row switch on pictures; two right answers in a row switch them off */
     var vt = S.task;
     if (vt.kind === 'math' && (S.mathHelp || 0) > 0 && (vt.op === '+' ? vt.a + vt.b : vt.a) <= 20) {

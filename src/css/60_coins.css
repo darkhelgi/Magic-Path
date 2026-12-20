@@ -1,0 +1,6 @@
+/* 2.38: shekel coins to count */
+.coins { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(6px, 1.4vw, 16px); max-width: min(100%, 760px); padding: .3rem; }
+.coins .coin { width: calc(clamp(3.6rem, 11vh, 6rem) * var(--k, 1)); height: calc(clamp(3.6rem, 11vh, 6rem) * var(--k, 1)); display: block;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+.answer.is-look .coin-ans { font-size: .8em; font-weight: 700; white-space: nowrap; }
+.answer.is-look .coin-ans small { font-size: .6em; opacity: .85; }

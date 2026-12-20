@@ -1,4 +1,4 @@
-/* My voice (2.38): a parent records the narrator's phrases in their own voice, right in the game.
+/* My voice (2.39): a parent records the narrator's phrases in their own voice, right in the game.
    Clips live in this device's IndexedDB (shared by every copy of the game opened in this browser) and move
    between devices as a zip: voice.json (what each file says) + one audio file per phrase.
    The narrator plays a sentence from clips when the whole sentence, or every piece of it, is recorded;

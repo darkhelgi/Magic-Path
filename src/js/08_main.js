@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.38';
+  var GAME_VERSION = '2.39';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -480,7 +480,7 @@
       return String(text).replace(/כ\u05BC?[\u05B8\u05B9\u05C7]ל הַכָּבוֹד/g, 'כל הכבוד')
         .replace(/([\u05B0-\u05C7]*)כ(\u05BC?)[\u05B8\u05C7]ל(?=$|[\s\u05BE.,!?:;])/g, '$1כ$2וֹל');
     }
-    /* my voice first (2.38): each sentence that is recorded, whole or in pieces, is played from the recording,
+    /* my voice first (2.39): each sentence that is recorded, whole or in pieces, is played from the recording,
        the others are read by the synthesizer as before */
     function one(text) {
       if (typeof MyVoice === 'undefined' || !MyVoice.on() || !MyVoice.count(LANG)) {
@@ -3767,7 +3767,7 @@
   }
 
   /* ---------- moving the whole family's progress to another device or into the installed app ---------- */
-  /* my voice (2.38): the parent reads the narrator's phrases aloud and the game plays them */
+  /* my voice (2.39): the parent reads the narrator's phrases aloud and the game plays them */
   function voiceHtml() {
     var he = LANG === 'he', n = MyVoice.count(LANG);
     return '<section class="voicebox"><h3>' + (he ? 'הַקּוֹל שֶׁלִּי' : 'Мой голос') + '</h3><p>' +
@@ -4341,7 +4341,7 @@
       '. Слово ' + low(t) + ' начинается со слога ' + t.answer.toLowerCase() + '.';
     return 'Правильный ответ: буква ' + ruLetter(t.answer) + '. Слово ' + low(t) + '.' + soundOf(t);
   }
-  /* ---------- my voice (2.38): every phrase the narrator says, for the parent to record ----------
+  /* ---------- my voice (2.39): every phrase the narrator says, for the parent to record ----------
      Fixed sentences are recorded whole. Sentences of tasks are cut into pieces: what stays the same
      ("Сколько будет", "плюс", "равно") and what changes (numbers, words, letters, syllables), so a
      few hundred clips cover every task. The game joins the pieces back when it speaks. */
@@ -4519,10 +4519,17 @@
         for (var k = 0; k < 30; k++) {
           var q = null;
           try { ST = k % 2 ? 1 : 2; q = lookTask(sub); } catch (e) { q = null; }
-          if (q) [q.q, q.ok, q.no].forEach(function (s) { if (/\d/.test(s || '')) cutInto(s, []); else sentences(s).forEach(function (z) { add(S_LOOK, z); }); });
+          if (q) [taskSpeech(q), q.ok, q.no].forEach(function (s) { if (/\d/.test(s || '')) cutInto(s, []); else sentences(s).forEach(function (z) { add(S_LOOK, z); }); });
         }
       });
-    } finally { ST = keepST; }
+      /* the clock (2.38): the hours are said in words ("три часа", "половина четвёртого") */
+      for (var c = 0; c < 200; c++) {
+        ST = 4 + c % 2; S.recent = [];
+        var ck = null;
+        try { ck = clockTask(); } catch (e) { ck = null; }
+        if (ck) cutInto([taskSpeech(ck), ck.ok, ck.no], [clockWords(ck.answer)].concat(ck.options.map(clockWords)));
+      }
+    } finally { ST = keepST; S.recent = keepS.recent; }
     (function () {
       var keys = {}, L = 1;
       Object.keys(seen).concat(Object.keys(parts), Object.keys(vals)).forEach(function (k) { keys[k] = 1; L = Math.max(L, k.split(' ').length); });

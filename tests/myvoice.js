@@ -1,4 +1,4 @@
-// My voice (2.38): opens the recorder from the parents' menu with a fake microphone, records phrases, saves and loads
+// My voice (2.39): opens the recorder from the parents' menu with a fake microphone, records phrases, saves and loads
 // the zip, then fills every phrase with a short tone and plays: the narrator must use the recordings, not the synthesizer.
 // node tests/myvoice.js dist/index.html ru [shots/myvoice] [said.txt]
 //   said.txt: sentences the game said in an earlier bot run (bot.js writes <out>-said.txt); prints those the list does not cover

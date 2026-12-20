@@ -1,4 +1,4 @@
-/* My voice (2.38): the recorder in the parents' menu */
+/* My voice (2.39): the recorder in the parents' menu */
 .mv .mv-tally { font-size: 1.1rem; color: var(--firefly); }
 .mv .mv-opts { justify-content: flex-start; align-items: center; }
 .mv .mv-sec { min-height: 44px; padding: 0 10px; border-radius: 12px; border: 2px solid rgba(180, 210, 198, .35); background: var(--moss); color: var(--stone); font: inherit; max-width: 100%; }

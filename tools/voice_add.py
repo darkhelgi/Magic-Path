@@ -1,7 +1,7 @@
 """Put cut clips from a long recording into src/voice/voice.zip.
 python tools/voice_add.py picks.json [voice.zip]
 picks.json: [{"text": "Правильно!", "game": "Правильно!", "src": "rec.m4a", "a": 12.3, "b": 13.4}, ...]
-Each clip is cut with 0.3 s around it, encoded to webm/opus; a clip with the same key replaces the old one.
+Each clip is cut with 0.3 s around it, cleaned of background noise ("clean": false skips it), encoded to webm/opus; a clip with the same key replaces the old one.
 The game finds the exact voice edges and loudness itself when it decodes a clip."""
 import json, os, re, subprocess, sys, tempfile, unicodedata, zipfile
 
@@ -38,6 +38,33 @@ def measure(path):
     seg = d[int(a * sr):int(b * sr)].astype(np.float64); rms = float(np.sqrt((seg ** 2).mean())) or peak / 4
     return round(a, 3), round(b, 3), round(min(12, 0.95 / peak, 0.14 / rms), 3)
 
+def clean(src, a, b, out):
+    """Cut [a, b] from src and take the background noise out: cut the rumble below 120 Hz, then
+    a spectral gate with the noise measured in the quietest frames around the phrase."""
+    import numpy as np
+    sr = 48000; c0 = max(0, a - 3)
+    r = subprocess.run(['ffmpeg', '-v', 'quiet', '-ss', '%.3f' % c0, '-t', '%.3f' % (b + 3 - c0), '-i', src, '-ac', '1', '-ar', str(sr),
+                        '-f', 'f32le', '-'], capture_output=True)
+    x = np.frombuffer(r.stdout, np.float32).astype(np.float64)
+    n, h = 1024, 256; win = np.hanning(n)
+    pad = np.concatenate([np.zeros(n), x, np.zeros(n)]); F = (len(pad) - n) // h
+    X = np.stack([np.fft.rfft(pad[i * h:i * h + n] * win) for i in range(F)])
+    P = np.abs(X) ** 2; f = np.fft.rfftfreq(n, 1 / sr)
+    band = (f > 150) & (f < 6000); e = P[:, band].sum(1)
+    quiet = e <= np.percentile(e, 25)
+    noise = P[quiet].mean(0)
+    G = np.sqrt(np.clip(1 - 2.5 * noise / (P + 1e-20), 0.05 ** 2, 1))
+    from numpy.lib.stride_tricks import sliding_window_view as sw
+    G = sw(np.pad(G, ((2, 2), (1, 1)), mode='edge'), (5, 3)).mean((2, 3))
+    G[:, f < 120] = 0; G[:, (f >= 120) & (f < 180)] *= 0.5
+    Y = X * G; y = np.zeros(len(pad)); ws = np.zeros(len(pad))
+    for i in range(F):
+        y[i * h:i * h + n] += np.fft.irfft(Y[i]) * win; ws[i * h:i * h + n] += win ** 2
+    y = (y / np.maximum(ws, 1e-6))[n:n + len(x)]
+    s0 = int((max(0, a - 0.3) - c0) * sr); s1 = int((b + 0.3 - c0) * sr)
+    raw = os.path.join(os.path.dirname(out), 'c.raw'); y[s0:s1].astype(np.float32).tofile(raw)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', raw, '-c:a', 'libopus', '-b:a', '64k', out], check=True)
+
 def slug(t): return re.sub(r'[^\w]+', '_', norm(t))[:40].strip('_')
 
 def main():
@@ -57,8 +84,9 @@ def main():
         lang = p.get('lang', 'ru'); key = norm(p.get('game') or p['text'])
         a = max(0, p['a'] - 0.3); dur = p['b'] + 0.3 - a
         out = os.path.join(tmp, 'c.webm')
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '%.3f' % a, '-t', '%.3f' % dur, '-i', p['src'], '-ac', '1', '-ar', '48000',
-                        '-c:a', 'libopus', '-b:a', '64k', out], check=True)
+        if p.get('clean', True): clean(p['src'], p['a'], p['b'], out)
+        else: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '%.3f' % a, '-t', '%.3f' % dur, '-i', p['src'], '-ac', '1', '-ar', '48000',
+                              '-c:a', 'libopus', '-b:a', '64k', out], check=True)
         if (lang, key) in clips: files.pop(clips[(lang, key)]['file'], None)
         n += 1
         name = '%s/%04d_%s.webm' % (lang, n, slug(p['text']))

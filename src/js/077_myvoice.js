@@ -188,8 +188,11 @@ var MyVoice = (function () {
     function loud(from) { var c = 0; for (var k = from; k < Math.min(n, from + win); k++) if (Math.abs(d[k]) > thr) c++; return c > win * 0.05; }
     for (i = 0; i < n; i += win) if (loud(i)) { s = i; break; }
     for (i = n - win; i > s; i -= win) if (loud(i)) { e = i + win; break; }
-    var pad = 0.07;
-    return { a: Math.max(0, s / sr - pad), b: Math.min(buf.duration, e / sr + pad), g: Math.min(4, 0.85 / peak), quiet: false };
+    var pad = 0.07, a = Math.max(0, s / sr - pad), b = Math.min(buf.duration, e / sr + pad), sq = 0, m = 0;
+    /* every phrase about equally loud: by the average loudness of the voice, without letting the peaks clip */
+    for (i = Math.floor(a * sr); i < Math.min(n, Math.ceil(b * sr)); i++) { sq += d[i] * d[i]; m++; }
+    var rms = Math.sqrt(sq / Math.max(1, m)) || peak / 4;
+    return { a: a, b: b, g: Math.min(4, 0.95 / peak, 0.14 / rms), quiet: false };
   }
   function buffer(c) {
     var k = id(c.lang, c.key);

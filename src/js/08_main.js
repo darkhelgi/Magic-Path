@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.37';
+  var GAME_VERSION = '2.38';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -3860,12 +3860,16 @@
   function bandLabel(b) { return b === 0 ? tr('в пределах 5') : tr('от ') + (b * 5 + 1) + tr(' до ') + (b * 5 + 5); }
   /* how the youngest do on shadows, colours, shapes and the rest: learned %, right and wrong answers (2.31) */
   function lookHtml() {
-    var rows = Object.keys(LOOK_NAME).filter(function (k) { return P.tally['look:' + k]; }).map(function (k) {
+    function row(k) {
       var g = P.prog['look:' + k] || { p: 0 }, tl = P.tally['look:' + k];
       return '<li>' + lookName(k) + ': <b>' + Math.round(g.p) + '%</b> · ' + (LANG === 'he' ? 'נָכוֹן ' : 'верно ') + tl[0] + ', ' + (LANG === 'he' ? 'טָעוּת ' : 'ошибок ') + tl[1] + '</li>';
-    });
-    if (!rows.length) return '';
-    return '<p class="hint">' + (LANG === 'he' ? 'מְשִׂימוֹת לַקְּטַנִּים (נִלְמַד, נָכוֹן, טָעוּת):' : 'Задания для малышей (освоено, верно, ошибок):') + '</p><ul class="hardlist">' + rows.join('') + '</ul>';
+    }
+    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && P.tally['look:' + k]; }).map(row);
+    /* the clock (2.38) is for the older ones, so it has its own line */
+    var clock = P.tally['look:clock'] ? '<p class="hint">' + (LANG === 'he' ? 'שָׁעוֹן (נִלְמַד, נָכוֹן, טָעוּת):' : 'Часы (освоено, верно, ошибок):') +
+      '</p><ul class="hardlist">' + row('clock') + '</ul>' : '';
+    if (!rows.length) return clock;
+    return '<p class="hint">' + (LANG === 'he' ? 'מְשִׂימוֹת לַקְּטַנִּים (נִלְמַד, נָכוֹן, טָעוּת):' : 'Задания для малышей (освоено, верно, ошибок):') + '</p><ul class="hardlist">' + rows.join('') + '</ul>' + clock;
   }
   /* age and stage of the child on view: the parent may change the age or fix the stage by hand (2.27) */
   function ageHtml() {
@@ -4234,7 +4238,7 @@
   function low(t) { return t.word.toLowerCase(); }
   function isPair(t) { return t.sub === 'syllable' || t.sub === 'nikud'; }
   function taskSpeech(t) {
-    if (t.kind === 'look') return t.q;
+    if (t.kind === 'look') return t.say || t.q;
     if (LANG === 'he') {
       if (t.kind === 'math') return t.form ? mathAsk(t) : (t.visual ? storySpeech(t) : 'כַּמָּה זֶה ' + t.a + opWord(t) + t.b + '?');
       if (t.sub === 'read') return 'קִרְאוּ אֶת הַמִּלָּה וּמִצְאוּ אֶת הַתְּמוּנָה הַמַּתְאִימָה.';
@@ -4448,7 +4452,7 @@
   var L_PICS = '🐸 🌳 🐊 🐍 🐢 🦖 🍐 🦜 🦚 🚌 🍍 🦈 🦆 🐌 🐘 🦉 🐶 ✈️ 🚀 🐱 🐴 🦁 🦒 🐄 🐳 🐐 🐧 🐝 🦋 🍌 🍎 🎈 ⭐ ❤️ ☂️ 🍄 🎸 🚲 🏠 ⛵ 🦔 🐭 🦊 🦓 🐬 🐫 🦅 🐷 🐑 🦘 🔑 ✂️ 🥄 🐓 🕷️ 🚂 ⚓ 🎩 🪑 👑'.split(' ');
   var LOOK_NAME = { shadow: ['тени', 'צְלָלִים'], same: ['такая же картинка', 'אוֹתָהּ תְּמוּנָה'], color: ['цвета', 'צְבָעִים'],
     shape: ['формы', 'צוּרוֹת'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
-    mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'] };
+    mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'] };
   function lookName(sub) { var n = LOOK_NAME[sub]; return n ? n[LANG === 'he' ? 1 : 0] : sub; }
   function shapeSvg(sh, col) {
     var d = { circle: '<circle cx="24" cy="24" r="19"/>', square: '<rect x="6" y="6" width="36" height="36" rx="3"/>',
@@ -4556,6 +4560,87 @@
     if (t.fill !== null) t.fill = t.answer;
     return t;
   }
+  /* ---------- «Который час?» (2.38): an analog clock, whole hours and half hours ----------
+     The short thick hand shows the hours, the long red one the minutes. At half past the short hand stands between
+     two numbers, and the usual slip is to read the next hour, so that answer is always among the choices.
+     A preschooler (stage 3) and a first grader on the first level get whole hours only; half hours come from level 2.
+     From stage 4 now and then the other way round: the time is written, find the clock that shows it. */
+  var RU_HOUR = ['', 'час', 'два часа', 'три часа', 'четыре часа', 'пять часов', 'шесть часов', 'семь часов', 'восемь часов',
+    'девять часов', 'десять часов', 'одиннадцать часов', 'двенадцать часов'];
+  var RU_ORD = ['', 'первого', 'второго', 'третьего', 'четвёртого', 'пятого', 'шестого', 'седьмого', 'восьмого', 'девятого',
+    'десятого', 'одиннадцатого', 'двенадцатого'];
+  var HE_HOUR = ['', 'אַחַת', 'שְׁתַּיִם', 'שָׁלוֹשׁ', 'אַרְבַּע', 'חָמֵשׁ', 'שֵׁשׁ', 'שֶׁבַע', 'שְׁמוֹנֶה', 'תֵּשַׁע', 'עֶשֶׂר',
+    'אַחַת עֶשְׂרֵה', 'שְׁתֵּים עֶשְׂרֵה'];
+  function hr12(h) { return ((h - 1) % 12 + 12) % 12 + 1; }
+  /* a time is "h:mm" with mm 00 or 30 */
+  function clockParts(v) { var q = v.split(':'); return { h: +q[0], m: +q[1] }; }
+  function clockDigits(v) { return '<span class="ctime" dir="ltr">' + v + '</span>'; }
+  function clockWords(v) {
+    var c = clockParts(v);
+    if (LANG === 'he') return c.m ? HE_HOUR[c.h] + ' וָחֵצִי' : HE_HOUR[c.h];
+    return c.m ? 'половина ' + RU_ORD[hr12(c.h + 1)] : RU_HOUR[c.h];
+  }
+  function clockSvg(v, small) {
+    var c = clockParts(v), ha = (c.h % 12 + c.m / 60) * 30, ma = c.m * 6, s = '', i, a;
+    for (i = 0; i < 60; i++) {
+      a = i * Math.PI / 30;
+      var r1 = i % 5 ? 43 : 40.5;
+      s += '<line x1="' + (50 + r1 * Math.sin(a)).toFixed(2) + '" y1="' + (50 - r1 * Math.cos(a)).toFixed(2) + '" x2="' + (50 + 45 * Math.sin(a)).toFixed(2) +
+        '" y2="' + (50 - 45 * Math.cos(a)).toFixed(2) + '" stroke="#5a4636" stroke-width="' + (i % 5 ? 0.6 : 1.6) + '"/>';
+    }
+    for (i = 1; i <= 12; i++) {
+      a = i * Math.PI / 6;
+      s += '<text x="' + (50 + 33 * Math.sin(a)).toFixed(2) + '" y="' + (50 - 33 * Math.cos(a)).toFixed(2) + '">' + i + '</text>';
+    }
+    return '<svg class="clock' + (small ? ' is-small' : '') + '" viewBox="0 0 100 100" dir="ltr" role="img" aria-label="' + (small ? '' : '?') + '">' +
+      '<circle cx="50" cy="50" r="48.5" fill="#b07a45" stroke="#6e4422" stroke-width="2"/>' +
+      '<circle cx="50" cy="50" r="45.5" fill="#fffaf0"/>' + s +
+      '<g transform="rotate(' + ha + ' 50 50)"><path d="M47 54 L48.4 26 Q50 23 51.6 26 L53 54 Z" fill="#2e2a26"/></g>' +
+      '<g transform="rotate(' + ma + ' 50 50)"><path d="M48.6 57 L49.4 12 Q50 9.5 50.6 12 L51.4 57 Z" fill="#d9483b"/></g>' +
+      '<circle cx="50" cy="50" r="3.6" fill="#2e2a26"/><circle cx="50" cy="50" r="1.4" fill="#d9483b"/></svg>';
+  }
+  function clockHalves() { return ST >= 5 || (ST >= 4 && S.level >= 2); }
+  function clockTask() {
+    var he = LANG === 'he', halves = clockHalves(), h, m, v, i;
+    for (i = 0; i < 20; i++) {
+      h = 1 + Math.floor(Math.random() * 12); m = halves && Math.random() < 0.55 ? 30 : 0;
+      v = h + ':' + (m ? '30' : '00');
+      if (S.recent.indexOf('clock:' + v) < 0) break;
+    }
+    function t2(hh, mm) { return hr12(hh) + ':' + (mm ? '30' : '00'); }
+    var cands = m
+      ? [t2(h + 1, 30), t2(h, 0), t2(h + 1, 0), t2(h - 1, 30)].concat(h === 12 ? ['6:00'] : [])
+      : (halves ? [t2(h - 1, 30), t2(h, 30), t2(h + 1, 0), t2(h - 1, 0)].concat(h === 6 ? ['12:30'] : [])
+        : [t2(h + 1, 0), t2(h - 1, 0), t2(h + 2, 0), t2(h - 2, 0), t2(h + 6, 0)]);
+    /* the next-hour slip always stays; the rest are mixed */
+    var wrong = [cands[0]].concat(shuffled(cands.slice(1))).filter(function (x, j, a) { return x !== v && a.indexOf(x) === j; }).slice(0, 3);
+    var opts = shuffled([v].concat(wrong)), back = ST >= 4 && Math.random() < 0.3;
+    var t = { kind: 'look', sub: 'clock', stat: 'look:clock', labels: {}, key: 'clock:' + v, answer: v, options: opts, back: back };
+    opts.forEach(function (o) { t.labels[o] = back ? clockSvg(o, true) : clockDigits(o); });
+    var words = clockWords(v);
+    if (back) {
+      t.prompt = '<div class="expr ctime-big" dir="ltr">' + v + '</div>';
+      t.q = he ? 'אֵיזֶה שָׁעוֹן מַרְאֶה ' + clockDigits(v) + '?' : 'Какие часы показывают ' + clockDigits(v) + '?';
+      t.say = he ? 'אֵיזֶה שָׁעוֹן מַרְאֶה ' + words + '?' : 'Найди часы, на которых ' + (m ? words : 'ровно ' + words) + '.';
+    } else {
+      t.prompt = '<span class="pic is-big is-clock" aria-hidden="true">' + clockSvg(v) + '</span>';
+      t.q = he ? 'מָה הַשָּׁעָה?' : 'Который час?';
+    }
+    var hint = m
+      ? (he ? ' הַמָּחוֹג הַקָּצָר בֵּין ' + h + ' לְ־' + hr12(h + 1) + ', וְהָאָרֹךְ עַל 6.' : ' Короткая стрелка между ' + h + ' и ' + hr12(h + 1) + ', длинная на 6.')
+      : (he ? ' הַמָּחוֹג הַקָּצָר עַל ' + h + ', וְהָאָרֹךְ עַל 12.' : ' Короткая стрелка на ' + h + ', длинная на 12.');
+    t.ok = he ? 'הַשָּׁעָה ' + words + '!' : 'Сейчас ' + (m ? words : 'ровно ' + words) + '!';
+    t.no = (he ? 'הַשָּׁעָה ' + words + '.' : 'Сейчас ' + words + '.') + hint;
+    t.fill = v;
+    return t;
+  }
+  /* a counting task gives way to the clock now and then; more often while the clock goes wrong, never twice running */
+  function clockTurn() {
+    if (ST < 3) return false;
+    if (S.recent.slice(-3).some(function (k) { return String(k).indexOf('clock:') === 0; })) return false;
+    var st = P.stats['look:clock'];
+    return Math.random() < (st && st.w > 0 ? 0.3 : 0.18);
+  }
   var BASKET_SVG = '<svg class="sbasket" viewBox="0 0 120 70" aria-hidden="true"><path d="M30 18 Q60 -14 90 18" fill="none" stroke="#8a5a2b" stroke-width="6"/>' +
     '<path d="M6 18 H114 L100 66 H20 Z" fill="#c98b4a" stroke="#7a4a1e" stroke-width="3"/>' +
     '<path d="M12 32 H108 M16 46 H104 M40 18 L44 66 M60 18 V66 M80 18 L76 66" stroke="#9c6630" stroke-width="3" fill="none"/>' +
@@ -4638,6 +4723,7 @@
     var back = takeRedo();
     S.task = contrast(back || Logic.nextTask(plan(S.level), S.recent, S.kinds, Math.random, troubleList().concat(dueKeys()), S.lastStats));
     if (back) { /* the returning task stays as it is */ }
+    else if (S.task.kind === 'math' && clockTurn()) S.task = clockTask();
     else if (S.task.kind === 'letter' && S.level >= 3 && Math.random() < 0.25) S.task = readTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && Math.random() < 0.15) S.task = soundTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && S.level >= 2 && Math.random() < 0.12) S.task = syllTask() || S.task;
@@ -4656,7 +4742,7 @@
     S.kinds.push(S.task.kind); if (S.kinds.length > 2) S.kinds.shift();
     setPhase('play');
     renderTask();
-    if (S.task.kind === 'letter' || S.task.visual || ST <= 3) Voice.say(taskSpeech(S.task)); /* words not written out, or a little story, are read aloud; for the young every task */
+    if (S.task.kind === 'letter' || S.task.visual || S.task.sub === 'clock' || ST <= 3) Voice.say(taskSpeech(S.task)); /* words not written out, or a little story, are read aloud; for the young every task */
   }
   function fillSlot(v) {
     var s = $('slot');

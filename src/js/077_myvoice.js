@@ -180,16 +180,35 @@ var MyVoice = (function () {
     });
   }
   /* where the voice starts and ends, and how loud it should be made */
+  /* where the voice starts and ends: 10 ms frames in dB against the noise floor and the voice level,
+     so a breath or a mouse click at the edges is left out and a soft last consonant is kept.
+     The cut keeps the same 20 ms before the voice and 40 ms after it on every clip, so joins sound even. */
+  var EDGE_IN = 0.02, EDGE_OUT = 0.04;
   function measure(buf) {
-    var d = buf.getChannelData(0), n = d.length, sr = buf.sampleRate, peak = 0, i;
+    var d = buf.getChannelData(0), n = d.length, sr = buf.sampleRate, peak = 0, i, k;
     for (i = 0; i < n; i++) { var v = Math.abs(d[i]); if (v > peak) peak = v; }
     if (peak < 0.003) return { a: 0, b: buf.duration, g: 1, quiet: true };
-    var thr = Math.max(0.012, peak * 0.08), win = Math.round(sr * 0.01), s = 0, e = n;
-    function loud(from) { var c = 0; for (var k = from; k < Math.min(n, from + win); k++) if (Math.abs(d[k]) > thr) c++; return c > win * 0.05; }
-    for (i = 0; i < n; i += win) if (loud(i)) { s = i; break; }
-    for (i = n - win; i > s; i -= win) if (loud(i)) { e = i + win; break; }
-    var pad = 0.07, a = Math.max(0, s / sr - pad), b = Math.min(buf.duration, e / sr + pad), sq = 0, m = 0;
+    var w = Math.round(sr * 0.01), f = Math.floor(n / w), db = [];
+    for (k = 0; k < f; k++) { var q = 0; for (i = k * w; i < (k + 1) * w; i++) q += d[i] * d[i]; db.push(10 * Math.log(q / w + 1e-12) / Math.LN10); }
+    var so = db.slice().sort(function (x, y) { return x - y; }), top = so[Math.min(f - 1, Math.floor(f * 0.95))];
+    var thr = Math.max(so[Math.floor(f * 0.1)] + 12, top - 30), segs = [], core = [];
+    function up(j) { return j < f && db[j] > thr; }
+    for (k = 0; k < f;) {
+      if (!up(k)) { k++; continue; }
+      var j = k, mx = -999;
+      while (j < f && (up(j) || up(j + 1) || up(j + 2))) { if (db[j] > mx) mx = db[j]; j++; }
+      segs.push([k, j, mx]); k = j;
+    }
+    segs.forEach(function (x) { if (x[1] - x[0] >= 6 && x[2] > top - 20) core.push(x); });
+    var a = 0, b = buf.duration;
+    if (core.length) {
+      var on = core[0][0], off = core[core.length - 1][1];
+      for (k = segs.length - 1; k >= 0; k--) if (segs[k][1] <= on && on - segs[k][1] <= 6 && segs[k][1] - segs[k][0] >= 3) on = segs[k][0];
+      for (k = 0; k < segs.length; k++) if (segs[k][0] >= off && segs[k][0] - off <= 12 && segs[k][1] - segs[k][0] >= 3) off = segs[k][1];
+      a = Math.max(0, on * w / sr - EDGE_IN); b = Math.min(buf.duration, off * w / sr + EDGE_OUT);
+    }
     /* every phrase about equally loud: by the average loudness of the voice, without letting the peaks clip */
+    var sq = 0, m = 0;
     for (i = Math.floor(a * sr); i < Math.min(n, Math.ceil(b * sr)); i++) { sq += d[i] * d[i]; m++; }
     var rms = Math.sqrt(sq / Math.max(1, m)) || peak / 4;
     return { a: a, b: b, g: Math.min(4, 0.95 / peak, 0.14 / rms), quiet: false };
@@ -198,35 +217,44 @@ var MyVoice = (function () {
     var k = id(c.lang, c.key);
     if (c.buf) return Promise.resolve(c.buf);
     if (bufs[k] && idx[k] === c) return Promise.resolve(bufs[k]);
-    return decode(c.blob).then(function (b) { if (idx[k] === c) bufs[k] = b; return b; });
+    return decode(c.blob).then(function (b) { b.cut = measure(b); if (idx[k] === c) bufs[k] = b; return b; });
   }
   function stop() {
-    if (playing) { var p = playing; playing = null; try { if (p.src) { p.src.onended = null; p.src.stop(); } } catch (e) {} if (p.done) p.done(false); }
+    if (playing) {
+      var p = playing; playing = null;
+      (p.srcs || []).forEach(function (s) { try { s.onended = null; s.stop(); } catch (e) {} });
+      if (p.done) p.done(false);
+    }
   }
-  /* clips one after another, with a short breath between the pieces of one sentence */
+  /* pieces of one sentence on the audio clock: the same short pause at every join, no timer jitter */
+  function gap() { var v = +window.TROPINKA_VOICE_GAP; return v >= 0 ? v : 0.06; }
+  var FADE = 0.008;
   function playList(list) {
     stop();
     var a = ctx();
     if (!a || !list || !list.length) return Promise.resolve(false);
-    var me = {};
+    var me = { srcs: [] };
     playing = me;
     return Promise.all(list.map(buffer)).then(function (bs) {
-      var i = 0;
+      if (playing !== me) return false;
       return new Promise(function (res) {
         me.done = res;
-        function next() {
-          if (playing !== me) return;
-          if (i >= bs.length) { playing = null; return res(true); }
-          var c = list[i], b = bs[i]; i++;
-          var src = a.createBufferSource(), g = a.createGain();
-          src.buffer = b; g.gain.value = c.g || 1;
-          src.connect(g); g.connect(a.destination);
-          me.src = src;
-          src.onended = function () { setTimeout(next, i < bs.length ? 60 : 0); };
-          var from = c.a || 0, to = c.b && c.b > from ? c.b : b.duration;
-          try { src.start(0, from, Math.max(0.05, to - from)); } catch (e) { playing = null; res(false); }
-        }
-        next();
+        var t = a.currentTime + 0.03, last = null;
+        try {
+          bs.forEach(function (b, i) {
+            var c = list[i], cut = b.cut || {};
+            var from = cut.b ? cut.a : (c.a || 0), to = cut.b ? cut.b : (c.b && c.b > from ? c.b : b.duration);
+            var len = Math.max(0.05, to - from), vol = cut.b ? cut.g : (c.g || 1);
+            var src = a.createBufferSource(), g = a.createGain();
+            src.buffer = b; src.connect(g); g.connect(a.destination);
+            g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + FADE);
+            g.gain.setValueAtTime(vol, t + len - FADE); g.gain.linearRampToValueAtTime(0, t + len);
+            src.start(t, from, len);
+            me.srcs.push(src); last = src;
+            t += len + gap();
+          });
+        } catch (e) { stop(); return res(false); }
+        last.onended = function () { if (playing === me) { playing = null; res(true); } };
       });
     }, function () { if (playing === me) playing = null; return false; });
   }

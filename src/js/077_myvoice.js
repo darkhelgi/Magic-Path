@@ -211,7 +211,7 @@ var MyVoice = (function () {
     var sq = 0, m = 0;
     for (i = Math.floor(a * sr); i < Math.min(n, Math.ceil(b * sr)); i++) { sq += d[i] * d[i]; m++; }
     var rms = Math.sqrt(sq / Math.max(1, m)) || peak / 4;
-    return { a: a, b: b, g: Math.min(4, 0.95 / peak, 0.14 / rms), quiet: false };
+    return { a: a, b: b, g: Math.min(12, 0.95 / peak, 0.14 / rms), quiet: false };
   }
   function buffer(c) {
     var k = id(c.lang, c.key);

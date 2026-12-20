@@ -4562,6 +4562,26 @@
     /* the names of finds read on the path */
     ['p', 'o'].forEach(function (g) { Object.keys(READ_WORD[g]).forEach(function (k) { add(S_WORD, READ_WORD[g][k][he ? 1 : 0]); }); });
     ['boy', 'girl'].forEach(function (g) { Object.keys(READ_WORD.hat[g]).forEach(function (k) { add(S_WORD, READ_WORD.hat[g][k][he ? 1 : 0]); }); });
+    /* Russian phrases where a word changes with the number: read whole, so the intonation stays one */
+    if (!he) {
+      var S_WHOLE = 'Целые фразы с числами';
+      bySec[S_WHOLE] = []; secs.splice(secs.indexOf(S_PART) + 1, 0, S_WHOLE);
+      THINGS.forEach(function (th) { for (var q = 1; q <= 20; q++) add(S_WHOLE, 'У тебя ' + q + ' ' + ruNoun(q, th.ru) + '.'); });
+      add(S_WHOLE, 'Который час?');
+      for (var hh = 1; hh <= 12; hh++) {
+        var hv = hh + ':00', hw = clockWords(hv), hx = clockWords(hr12(hh - 1) + ':30');
+        ['Сейчас ровно ' + hw + '!', 'Сейчас ' + hw + '.', 'Сейчас ' + hx + '!', 'Сейчас ' + hx + '.',
+          'Найди часы, на которых ровно ' + hw + '.', 'Найди часы, на которых ' + hx + '.',
+          'Короткая стрелка на ' + hh + ', длинная на 12.', 'Короткая стрелка между ' + hh + ' и ' + hr12(hh + 1) + ', длинная на 6.'
+        ].forEach(function (q) { add(S_WHOLE, q); });
+      }
+      for (var wn = 1; wn <= 5; wn++) add(S_WHOLE, wandsGot(wn));
+      for (var sn = 1; sn <= 5; sn++) add(S_WHOLE, sn + ' ' + ruNoun(sn, ['слог', 'слога', 'слогов']) + '.');
+      for (var pc = 10; pc <= 90; pc += 10) add(S_WHOLE, 'ты знаешь на ' + pc + ' процентов.');
+      add(S_WHOLE, 'ты знаешь на отлично!');
+      for (pc = 10; pc <= 90; pc += 10) add(S_WHOLE, 'изучен на ' + pc + ' процентов.');
+      B_COLORS.forEach(function (c) { add(S_WHOLE, 'Лопни все ' + c[1] + ' шарики!'); });
+    }
     return secs.filter(function (s) { return bySec[s].length; }).map(function (s) { return { sec: s, items: bySec[s] }; });
   }
   /* sentences the game says outside the tasks; the rest come from the lists above and from what was heard in play */
@@ -4627,7 +4647,8 @@
         spoken: ' ' + (pair ? 'Слог' : 'Букву') + ' ' + nm + ' ты знаешь на отлично!' };
     }
     return { extra: ' ' + (pair ? 'Слог' : 'Буква') + ' ' + t.answer + ' изучен' + (pair ? '' : 'а') + ' на ' + gained.p + '%.',
-      spoken: ' ' + (pair ? 'Слог' : 'Букву') + ' ' + nm + (pair ? ' изучен' : ' ты знаешь') + ' на ' + gained.p + ' процентов.' };
+      /* said in round tens, so a recorded voice can say it as one whole phrase */
+      spoken: ' ' + (pair ? 'Слог' : 'Букву') + ' ' + nm + (pair ? ' изучен' : ' ты знаешь') + ' на ' + Math.max(10, Math.min(90, Math.round(gained.p / 10) * 10)) + ' процентов.' };
   }
   /* how many things still wait in the chests */
   function things(n) {
@@ -5410,7 +5431,7 @@
   }
   function wandsGot(n) {
     if (LANG === 'he') return n === 1 ? 'קִבַּלְתָּ שַׁרְבִיט קֶסֶם.' : 'קִבַּלְתָּ ' + n + ' שַׁרְבִיטֵי קֶסֶם.';
-    return n === 1 ? 'Тебе палочка-выручалочка.' : 'Тебе ' + n + ' палочки-выручалочки.';
+    return n === 1 ? 'Тебе палочка-выручалочка.' : 'Тебе ' + n + ' ' + ruNoun(n, ['палочка-выручалочка', 'палочки-выручалочки', 'палочек-выручалочек']) + '.';
   }
   /* ---------- the big monster at the end of a level: three signs to open the next level ---------- */
   function meetBoss(mine) {

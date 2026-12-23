@@ -39,7 +39,7 @@ src/
   privacy/          политика конфиденциальности на трёх языках: одни и те же файлы идут в игру и на privacy.html
   privacy.html, delete-account.html  страницы для взрослых рядом с игрой
   css/              шрифты, основной стиль, стили возраста, званий и шариков
-  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики
+  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 android/            приложение для Android: окно, которое показывает dist/index.html
 packaging/windows/  установщик для Windows (Install.cmd, install.ps1, значок)

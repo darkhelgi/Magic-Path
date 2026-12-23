@@ -63,7 +63,7 @@ def clean(src, a, b, out):
     y = (y / np.maximum(ws, 1e-6))[n:n + len(x)]
     s0 = int((max(0, a - 0.3) - c0) * sr); s1 = int((b + 0.3 - c0) * sr)
     raw = os.path.join(os.path.dirname(out), 'c.raw'); y[s0:s1].astype(np.float32).tofile(raw)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', raw, '-c:a', 'libopus', '-b:a', '64k', out], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', raw, '-c:a', 'libopus', '-b:a', os.environ.get('VOICE_KBPS', '64') + 'k', out], check=True)
 
 def slug(t): return re.sub(r'[^\w]+', '_', norm(t))[:40].strip('_')
 
@@ -86,7 +86,7 @@ def main():
         out = os.path.join(tmp, 'c.webm')
         if p.get('clean', True): clean(p['src'], p['a'], p['b'], out)
         else: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '%.3f' % a, '-t', '%.3f' % dur, '-i', p['src'], '-ac', '1', '-ar', '48000',
-                              '-c:a', 'libopus', '-b:a', '64k', out], check=True)
+                              '-c:a', 'libopus', '-b:a', os.environ.get('VOICE_KBPS', '64') + 'k', out], check=True)
         if (lang, key) in clips: files.pop(clips[(lang, key)]['file'], None)
         n += 1
         name = '%s/%04d_%s.webm' % (lang, n, slug(p['text']))

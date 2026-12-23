@@ -25,6 +25,14 @@ const { chromium } = require('playwright'), path = require('path');
   /* fill what is left of the storage to the last character */
   const fill = p => p.evaluate(() => { let i = 0; for (const n of [524288, 65536, 8192, 1024, 64, 1]) try { for (;;) localStorage.setItem('fill' + i++, 'x'.repeat(n)); } catch (e) {} });
   const free = p => p.evaluate(() => Object.keys(localStorage).filter(k => /^fill/.test(k)).forEach(k => localStorage.removeItem(k)));
+  const family = async p => {
+    await p.hover('#btn-parents'); await p.mouse.down(); await p.waitForSelector('#parents', { state: 'visible', timeout: 9000 }); await p.mouse.up();
+    if (await p.$('#acc-pass')) { await p.fill('#acc-pass', 'secret77'); await p.click('#acc-in'); }
+    await p.waitForSelector('.ptab'); await p.click('#ptab-family');
+  };
+  /* the record also lies in the damaged text put aside and in the copy of 2.25 */
+  const litter = p => p.evaluate(() => { const d = ZLS.getItem('zl-players'); ZLS.setItem('zl-players-bad', d.slice(0, -9)); const o = JSON.parse(d); delete o.parents; delete o.parent; localStorage.setItem('tropinka-v1.0:zl-players', JSON.stringify(o)); });
+  const everything = p => p.evaluate(() => JSON.stringify(localStorage));
   try {
     const p = await dev(); await require('./parent')(p); await kid(p, 'Anna');
     ok(await names(p) === 'Anna' && await names(p, 'zl-players-2') === 'Anna', 'a new player is in both copies');
@@ -58,13 +66,18 @@ const { chromium } = require('playwright'), path = require('path');
     ok(await names(p) === 'Anna,Boris,ClaraClara', 'a vanished record comes from the spare copy');
     await p.click('.savebox .e-no');
 
+    /* a deleted child leaves every copy at once */
+    await again(p); await litter(p); await family(p);
+    await p.click('[data-fold="kidbye"] > summary'); await p.selectOption('#kidbye-kid', { label: 'Boris' }); await p.fill('#kidbye-pass', 'secret77'); await p.click('#kidbye-form button');
+    await p.waitForFunction(() => document.querySelector('#kid-msg').textContent);
+    ok(await names(p) === 'Anna,ClaraClara' && await names(p, 'zl-players-2') === 'Anna,ClaraClara', 'the child is out of both copies');
+    ok(!/Boris/.test(await everything(p)), 'the deleted child is nowhere on the device');
+
     /* a file that does not fit says so and leaves the players */
-    await p.hover('#btn-parents'); await p.mouse.down(); await p.waitForSelector('#parents', { state: 'visible', timeout: 9000 }); await p.mouse.up();
-    await p.fill('#acc-pass', 'secret77'); await p.click('#acc-in'); await p.waitForSelector('.ptab'); await p.click('#ptab-family');
     const big = { app: 'tropinka', v: 1, players: { current: '', players: [{ id: 'z', name: 'Zed' }], data: { z: { pad: 'y'.repeat(6e6) } }, parents: [], parent: '' } };
     const load = async d => { await p.setInputFiles('#import-file', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(d)) }); await p.click('#btn-import-ok'); };
     await load(big); await p.waitForTimeout(1500);
-    ok(await p.isVisible('#backup-note') && await names(p) === 'Anna,Boris,ClaraClara', 'a file too big is refused'); await native(p, '#backup-note');
+    ok(await p.isVisible('#backup-note') && await names(p) === 'Anna,ClaraClara', 'a file too big is refused'); await native(p, '#backup-note');
     big.players.data.z = {}; await load(big); await p.waitForTimeout(2500); await p.waitForSelector('#panel .intro');
     ok(await names(p) === 'Zed' && await names(p, 'zl-players-2') === 'Zed', 'a file replaces both copies');
 
@@ -76,6 +89,11 @@ const { chromium } = require('playwright'), path = require('path');
 
     /* a clean device says nothing; a browser with no storage says so at once */
     const q = await dev(); ok(!await q.$('.savebox') && !await q.isVisible('#save-warn'), 'nothing on a clean device');
+    /* a deleted account does the same, and the spare copy does not bring it back */
+    await require('./parent')(q); await kid(q, 'Dina'); await litter(q); await family(q);
+    await q.click('[data-fold="bye"] > summary'); await q.fill('#bye-pass', 'secret77'); await q.click('#bye-form button'); await q.waitForSelector('#acc-new');
+    ok(!/Dina|parent@example/.test(await everything(q)), 'the deleted account is nowhere on the device');
+    await again(q); ok(!await q.$('.savebox') && await q.$('#acc-new'), 'the deleted account does not come back');
     const n = await dev(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('denied'); } }); });
     ok(await n.isVisible('#save-warn'), 'the strip with no storage'); await n.click('#save-warn'); ok(await n.$('.savebox'), 'its window');
   } catch (e) { bad.push('stopped: ' + String(e).slice(0, 400)); }

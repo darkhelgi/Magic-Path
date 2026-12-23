@@ -1,0 +1,27 @@
+/* the two pages for adults next to the game: privacy.html and delete-account.html */
+:root { --spruce: #0e2a24; --moss: #1b463a; --stone: #f2efe1; --ink: #13231e; --mist: #b4d2c6; --firefly: #ffd34d; --bad: #c9628a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--spruce); color: var(--stone); font: 1.05rem/1.6 "Rubik", "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+main { width: min(100%, 860px); margin: 0 auto; padding: 24px 18px 64px; }
+.langs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.langs a, button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid rgba(180, 210, 198, .35); border-radius: 22px; background: transparent; color: var(--stone); font-family: inherit; font-size: 1rem; font-weight: 500; text-decoration: none; cursor: pointer; }
+.langs a[aria-current] { border-color: var(--firefly); color: var(--firefly); }
+article[hidden] { display: none; }
+article { display: grid; gap: 20px; }
+article + article { margin-top: 64px; }
+h1 { margin: 0; font-size: 1.9rem; line-height: 1.25; }
+h3 { margin: 0 0 8px; font-size: 1.3rem; }
+p { margin: 0 0 10px; }
+ul, ol { margin: 0 0 10px; padding-inline-start: 1.3em; display: grid; gap: 8px; }
+b { color: var(--mist); }
+a { color: var(--firefly); overflow-wrap: anywhere; }
+.m-fore { padding: 18px 20px; border-radius: 18px; background: var(--moss); }
+form { display: grid; gap: 14px; max-width: 420px; }
+label { display: grid; gap: 6px; }
+input { width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--stone); color: var(--ink); font: 500 1.1rem system-ui, sans-serif; }
+.sure { grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.sure input { width: 24px; min-height: 24px; height: 24px; accent-color: var(--firefly); }
+button { justify-self: start; border-color: var(--bad); }
+button:disabled { opacity: .5; cursor: default; }
+[role="status"] { color: var(--firefly); }
+[role="status"]:empty { display: none; }

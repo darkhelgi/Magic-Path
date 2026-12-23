@@ -1,6 +1,6 @@
 // tiny stand-in for the Supabase endpoints the game uses
 const http = require('http'); const url = require('url');
-const users = {}, tokens = {}, saves = {}, kids = [];
+const users = {}, tokens = {}, saves = {}, kids = [], stats = {}, off = {};
 let n = 0;
 const port = +process.argv[2] || 5577;
 function send(res, code, body) { res.writeHead(code, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Content-Type': 'application/json' }); res.end(body === undefined ? '' : JSON.stringify(body)); }
@@ -36,7 +36,18 @@ http.createServer((req, res) => {
       const st = q.stage.startsWith('in.') ? q.stage.slice(4, -1).split(',').map(Number) : [+q.stage.slice(3)];
       return send(res, 200, kids.filter(k => k.public && st.indexOf(k.stage) >= 0).sort((a, b) => b.xp - a.xp).map(k => ({ id: k.id, name: k.name, face: k.face, stage: k.stage, xp: k.xp, rank: k.rank, stars: k.stars })));
     }
-    if (u.pathname === '/__dump') return send(res, 200, { users, saves, kids: kids.map(k => Object.assign({}, k, { face: Object.keys(k.face || {}).length + ' keys, ' + JSON.stringify(k.face).length + 'b' })) });
+    if (off[u.pathname]) return send(res, 404, { code: 'PGRST202', message: 'not found' });
+    if (u.pathname === '/__off') { off[q.path] = q.on !== '0'; if (q.on === '0') delete off[q.path]; return send(res, 200, off); }
+    if (u.pathname === '/rest/v1/rpc/tropinka_stat') { body.p.forEach(r => { stats[r.kid] = r.days; }); return send(res, 200, body.p.length); }
+    if (u.pathname === '/rest/v1/rpc/tropinka_forget') { body.p.forEach(k => delete stats[k]); return send(res, 200, body.p.length); }
+    if (u.pathname === '/rest/v1/rpc/tropinka_delete_me') {
+      if (!uid) return send(res, 401, { message: 'jwt' });
+      Object.keys(users).forEach(m => { if (users[m].id === uid) delete users[m]; }); delete saves[uid];
+      for (let i = kids.length - 1; i >= 0; i--) if (kids[i].family === uid) kids.splice(i, 1);
+      Object.keys(tokens).forEach(t => { if (tokens[t] === uid) delete tokens[t]; });
+      return send(res, 204);
+    }
+    if (u.pathname === '/__dump') return send(res, 200, { users, saves, stats, kids: kids.map(k => Object.assign({}, k, { face: Object.keys(k.face || {}).length + ' keys, ' + JSON.stringify(k.face).length + 'b' })) });
     send(res, 404, { code: 'PGRST205', message: 'not found' });
   });
 }).listen(port, () => console.log('mock on', port));

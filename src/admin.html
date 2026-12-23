@@ -53,13 +53,22 @@
   th { color: var(--text-secondary); font-weight: 500; font-size: 13px; }
   details summary { cursor: pointer; color: var(--text-secondary); }
   #tip { position: fixed; pointer-events: none; background: var(--text-primary); color: var(--surface-1); padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; z-index: 9; white-space: nowrap; }
+  .views { display: flex; gap: 8px; margin-bottom: 16px; }
+  .bug { display: grid; grid-template-columns: 260px 1fr; gap: 16px; }
+  .bug.busy { opacity: .5; pointer-events: none; }
+  .bug img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+  .bug .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; font-size: 16px; }
+  .bug a { color: var(--series-1); }
+  .bug table { width: auto; margin: 8px 0; font-size: 13px; }
+  .bug td { text-align: left; overflow-wrap: anywhere; }
+  .bug .bar { margin: 12px 0 0; }
+  @media (max-width: 640px) { .bug { grid-template-columns: 1fr; } }
   .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Заколдованная тропинка — статистика</h1>
-  <p class="sub">Анонимные данные: только номера без имён и средние значения. Дни считаются по часам устройства ребёнка.</p>
+  <h1>Заколдованная тропинка — для авторов</h1>
 
   <section class="card" id="login-box" hidden>
     <h2>Вход для администратора</h2>
@@ -70,6 +79,22 @@
       <p class="note">Тот же аккаунт, что в игре: Родителям → Облако.</p>
       <p class="err" id="login-err" role="alert"></p>
     </form>
+  </section>
+
+  <nav class="views" id="views" hidden>
+    <button type="button" data-view="dash" aria-pressed="true">Статистика</button>
+    <button type="button" data-view="bugs" aria-pressed="false">🐞 Сообщения об ошибках<span id="bug-n"></span></button>
+  </nav>
+
+  <section id="bugs" hidden>
+    <div class="bar">
+      <button type="button" data-bugs="new" aria-pressed="true">Новые</button>
+      <button type="button" data-bugs="done" aria-pressed="false">Решённые</button>
+      <span class="sp"></span>
+      <button type="button" id="bug-reload">Обновить</button>
+    </div>
+    <p class="err" id="bug-err" role="alert"></p>
+    <div id="bug-list"></div>
   </section>
 
   <section id="dash" hidden>
@@ -83,6 +108,7 @@
       <button type="button" id="out">Выйти</button>
     </div>
     <p class="err" id="dash-err" role="alert"></p>
+    <p class="sub">Анонимные данные: только номера без имён и средние значения. Дни считаются по часам устройства ребёнка.</p>
     <div class="tiles" id="tiles"></div>
     <div class="charts">
       <div class="card chart"><h2>Игроков в день</h2><div id="c-players"></div></div>
@@ -143,7 +169,7 @@
     return 'Ошибка: ' + e.message;
   }
 
-  function showLogin(msg) { $('dash').hidden = true; $('login-box').hidden = false; $('login-err').textContent = msg || ''; }
+  function showLogin(msg) { $('dash').hidden = $('bugs').hidden = $('views').hidden = true; $('login-box').hidden = false; $('login-err').textContent = msg || ''; }
   $('login').addEventListener('submit', function (e) {
     e.preventDefault();
     $('login-err').textContent = 'Вхожу…';
@@ -169,13 +195,13 @@
       var to = iso(Date.now()), fr = iso(Date.now() - (days - 1) * 864e5);
       $('dash-err').textContent = 'Загружаю…';
       return net('/rest/v1/rpc/tropinka_admin_stats', { method: 'POST', token: v.at, body: { d_from: fr, d_to: to } }).then(function (s) {
-        $('login-box').hidden = true; $('dash').hidden = false; $('dash-err').textContent = '';
+        opened(); $('dash-err').textContent = '';
         $('who').textContent = v.email || '';
         render(s);
       }, function (er) {
         if (er.status === 401) { keep(null); return showLogin('Войдите снова.'); }
         if (er.code === '42501' || /not admin/.test(er.message)) { keep(null); return showLogin(why(er)); }
-        $('login-box').hidden = true; $('dash').hidden = false; $('dash-err').textContent = why(er);
+        opened(); $('dash-err').textContent = why(er);
       });
     }).catch(function (er) { showLogin(why(er)); });
   }
@@ -252,6 +278,80 @@
       el.addEventListener('touchstart', show, { passive: true });
       el.addEventListener('mouseleave', function () { el.classList.remove('on'); tip.style.display = 'none'; });
     });
+  }
+
+  /* ---------- reports sent with the button «Сообщить об ошибке» (2.48) ---------- */
+  var view = 'dash', bugTab = 'new', urls = [], META = { version: 'Версия', lang: 'Язык', phase: 'Экран игры', stage: 'Ступень', level: 'Уровень', task: 'Задание', answer: 'Верный ответ', text: 'На экране', errors: 'Ошибки программы', screen: 'Размер экрана', from: 'Откуда открыта', ua: 'Браузер', time: 'Время на устройстве' };
+  function opened() {
+    var first = $('views').hidden;
+    $('login-box').hidden = true; $('views').hidden = false; $('dash').hidden = view !== 'dash'; $('bugs').hidden = view !== 'bugs';
+    if (first) loadBugs();
+  }
+  function press(sel, attr, val) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute(attr) === val)); }); }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) {
+    b.addEventListener('click', function () { view = b.getAttribute('data-view'); press('[data-view]', 'data-view', view); opened(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-bugs]'), function (b) {
+    b.addEventListener('click', function () { bugTab = b.getAttribute('data-bugs'); press('[data-bugs]', 'data-bugs', bugTab); loadBugs(); });
+  });
+  $('bug-reload').addEventListener('click', loadBugs);
+  function whyBug(e) {
+    if (e.status === 404 || e.code === 'PGRST205' || e.code === '42P01') return 'На сервере ещё нет таблицы сообщений: выполните обновлённый schema.sql.';
+    if (e.status === 401 || e.status === 403) return 'Нет доступа. Выйдите и войдите снова.';
+    return why(e);
+  }
+  function when(t) { return new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  /* everything in a report was written by a stranger: only as escaped text */
+  function bugHtml(r) {
+    var m = r.meta && typeof r.meta === 'object' ? r.meta : {};
+    var rows = Object.keys(META).filter(function (k) { return m[k] !== undefined && m[k] !== ''; }).map(function (k) {
+      return '<tr><td>' + META[k] + '</td><td dir="auto">' + esc(Array.isArray(m[k]) ? m[k].join('; ') : typeof m[k] === 'object' ? JSON.stringify(m[k]) : m[k]) + '</td></tr>';
+    }).join('');
+    return '<article class="card bug" data-id="' + esc(r.id) + '"><div>' + (r.image_path ? '<a target="_blank" rel="noopener"><span class="note">Снимок загружается…</span></a>' : '<span class="note">Без снимка</span>') + '</div><div>' +
+      '<b>' + when(r.created_at) + '</b> <span class="note">' + esc([m.version, m.lang === 'he' ? 'иврит' : m.lang === 'ru' ? 'русский' : '', STAGES[m.stage]].filter(Boolean).join(' · ')) + '</span>' +
+      '<p class="text" dir="auto">' + esc(r.comment) + '</p>' +
+      (r.contact ? '<p>Ответить: <a dir="ltr" href="mailto:' + esc(encodeURIComponent(r.contact).replace(/%40/g, '@')) + '">' + esc(r.contact) + '</a></p>' : '') +
+      (rows ? '<details><summary>Подробности</summary><table>' + rows + '</table></details>' : '') +
+      '<div class="bar">' + (r.status === 'new' ? '<button type="button" class="primary" data-do="done">Решено</button>' : '<button type="button" data-do="new">Вернуть в новые</button>') +
+      '<button type="button" data-do="del">Удалить</button></div></div></article>';
+  }
+  function loadBugs() {
+    var tab = bugTab;
+    $('bug-err').textContent = 'Загружаю…';
+    return token().then(function (v) {
+      if (!v) return showLogin('');
+      return Promise.all([net('/rest/v1/tropinka_bugs?select=*&status=eq.' + tab + '&order=created_at.desc&limit=200', { token: v.at }),
+        net('/rest/v1/tropinka_bugs?select=id&status=eq.new&limit=1000', { token: v.at })]).then(function (a) {
+        if (tab !== bugTab) return;
+        urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = [];
+        $('bug-err').textContent = ''; $('bug-n').textContent = a[1].length ? ' (' + a[1].length + ')' : '';
+        $('bug-list').innerHTML = a[0].map(bugHtml).join('') || '<p class="note">' + (tab === 'new' ? 'Новых сообщений нет.' : 'Решённых сообщений пока нет.') + '</p>';
+        a[0].forEach(function (r) {
+          var box = $('bug-list').querySelector('[data-id="' + r.id + '"]'), link = box.querySelector('a[target]');
+          if (link && r.image_path) picture(r, v, link);
+          Array.prototype.forEach.call(box.querySelectorAll('[data-do]'), function (b) { b.addEventListener('click', function () { act(r, b, box); }); });
+        });
+      });
+    }).catch(function (e) { $('bug-err').textContent = whyBug(e); });
+  }
+  function file(v, path, method) { return fetch(URL_ + '/storage/v1/object/' + (method ? '' : 'authenticated/') + 'tropinka-bugs/' + encodeURIComponent(path), { method: method || 'GET', headers: { apikey: KEY, Authorization: 'Bearer ' + v.at } }); }
+  function picture(r, v, link) {
+    file(v, r.image_path).then(function (q) { if (!q.ok) throw new Error(q.status); return q.blob(); }).then(function (b) {
+      var u = URL.createObjectURL(b); urls.push(u);
+      link.href = u; link.innerHTML = '<img alt="Снимок экрана" src="' + u + '">';
+    }).catch(function () { link.innerHTML = '<span class="note">Снимок не загрузился</span>'; });
+  }
+  function act(r, b, box) {
+    var what = b.getAttribute('data-do');
+    /* deleting is for good: the second press does it */
+    if (what === 'del' && !b.hasAttribute('data-sure')) { b.setAttribute('data-sure', ''); b.textContent = 'Точно удалить?'; return; }
+    box.classList.add('busy');
+    token().then(function (v) {
+      if (!v) return showLogin('');
+      var row = '/rest/v1/tropinka_bugs?id=eq.' + encodeURIComponent(r.id);
+      if (what !== 'del') return net(row, { method: 'PATCH', token: v.at, body: { status: what, resolved_at: what === 'done' ? new Date().toISOString() : null } });
+      return (r.image_path ? file(v, r.image_path, 'DELETE').then(function (q) { if (!q.ok && q.status !== 404) throw new Error('снимок не удалён, HTTP ' + q.status); }) : Promise.resolve()).then(function () { return net(row, { method: 'DELETE', token: v.at }); });
+    }).then(loadBugs).catch(function (e) { box.classList.remove('busy'); $('bug-err').textContent = whyBug(e); });
   }
 
   load();

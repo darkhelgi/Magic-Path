@@ -1,7 +1,8 @@
 """Собирает игру из src/ в один HTML-файл и (по желанию) в архивы для планшета и Windows.
 
     python tools/build.py            -> dist/index.html (+ dist/admin.html, статистика для авторов,
-                                        + dist/recorder.html, страница записи голоса рассказчика)
+                                        + dist/recorder.html, страница записи голоса рассказчика,
+                                        + dist/privacy.html и dist/delete-account.html, политика и удаление аккаунта)
     python tools/build.py --zips     -> + dist/zakoldovannaya-tropinka-<версия>.zip
                                         + dist/zakoldovannaya-tropinka-<версия>-windows.zip
 
@@ -33,7 +34,27 @@ def inline_page(name):
     html, n = re.subn(r'@@INLINE ([^@]+)@@', inline, page)
     if '@@INLINE' in html:
         sys.exit('в src/%s осталась незаменённая метка @@INLINE' % name)
+    for mark, value in site_marks().items():
+        html = html.replace(mark, value)
     return html, n
+
+
+def site_marks():
+    """Почта для связи, сервер и адрес сайта: в страницах метки, а сами значения записаны в одном месте, в 08_main.js."""
+    main = read(os.path.join(SRC, 'js', '08_main.js'))
+
+    def value(pattern):
+        m = re.search(pattern, main)
+        if not m:
+            sys.exit('в 08_main.js не нашлось значение: %s' % pattern)
+        return m.group(1)
+
+    return {
+        '@@MAIL@@': value(r"CONTACT_MAIL = '([^']+)'"),
+        '@@SITE@@': value(r"SITE_URL = '([^']+)'"),
+        '@@CLOUD_URL@@': value(r"TROPINKA_CLOUD_URL \|\| '([^']+)'"),
+        '@@CLOUD_KEY@@': value(r"TROPINKA_CLOUD_KEY \|\| '([^']+)'"),
+    }
 
 
 def voice_pack():
@@ -79,6 +100,11 @@ def main():
     # админка со статистикой лежит рядом с игрой на GitHub Pages: .../admin.html
     with open(os.path.join(DIST, 'admin.html'), 'w', encoding='utf-8', newline='') as f:
         f.write(read(os.path.join(SRC, 'admin.html')))
+    # политика конфиденциальности и удаление аккаунта: их адреса указываются в магазинах приложений
+    for name in ('privacy.html', 'delete-account.html'):
+        page, _ = inline_page(name)
+        with open(os.path.join(DIST, name), 'w', encoding='utf-8', newline='') as f:
+            f.write(page)
     # страница записи голоса рассказчика: .../recorder.html
     if os.path.exists(os.path.join(SRC, 'voice', 'lines.json')):
         rec, _ = inline_page('recorder.html')

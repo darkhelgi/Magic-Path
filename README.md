@@ -9,6 +9,8 @@
 
 Текущая версия: **2.50** (защита сохранений: предупреждение, если сохранить не вышло, и запасная копия). Что менялось — в [docs/reports](docs/reports).
 
+**Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
+
 ## Как устроен репозиторий
 
 Игра — **один HTML-файл** (~34 МБ, внутри весь код, шрифты и картинки), его можно открыть без интернета.
@@ -32,6 +34,8 @@ src/
   js/079_scales.js   мини-игра «Сундук с весами»: задания по возрасту и окошко с весами
   js/079_saves.js    запись детей и её запасная копия, что делать, если браузер не сохраняет
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
+  privacy/          политика конфиденциальности на трёх языках: одни и те же файлы идут в игру и на privacy.html
+  privacy.html, delete-account.html  страницы для взрослых рядом с игрой
   css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
@@ -67,12 +71,14 @@ node tests/method.js dist/index.html ru                       # страница
 node tests/twin.js dist/index.html ru                         # до 6 лет примеры повторены предметами (ru или he)
 node tests/parents.js dist/index.html ru                      # страница «Для родителей»: вкладки, настройки, семья (ru или he)
 node tests/account.js dist/index.html ru                     # аккаунт родителя: вход, регистрация, без интернета, старый код (ru или he)
+node tests/erase.js dist/index.html ru shots/erase             # удаление ребёнка и аккаунта, политика (ru или he)
 node tests/saves.js dist/index.html ru                       # сохранения: нет места, повреждённая запись, запасная копия (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере
-node tests/stats_test.js dist/index.html dist/admin.html     # анонимная статистика и админка (нужен локальный PostgreSQL, база tropinka_test)
+node tests/stats_test.js dist/index.html dist/admin.html     # статистика и админка (нужен локальный PostgreSQL, база tropinka_test)
+node tests/bug.js dist/index.html dist/admin.html ru shots/bug # «Сообщить об ошибке» от кнопки до админки (ru или he; база tropinka_bugs_test)
 ```
 
 Первого игрока игра создаёт только после аккаунта родителя. Тесты делают его строкой `await require('./parent')(p);`

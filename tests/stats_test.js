@@ -21,6 +21,17 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   psql('-f', path.join(__dirname, '..', 'supabase', 'schema.sql')); psql('-f', path.join(__dirname, '..', 'supabase', 'schema.sql')); // twice: must be re-runnable
   ok(psql('-At', '-c', 'select count(*) from public.tropinka_stats').trim() === '0', 'starts from an empty stats table (use a fresh database)');
   psql('-c', "insert into public.tropinka_admins values ('admin@example.com') on conflict do nothing");
+  // deleting (2.49): a child's numbers go by their id, an account takes its children and its copy along, others stay
+  const U = 'cccccccc-cccc-cccc-cccc-cccccccccccc', V = 'dddddddd-dddd-dddd-dddd-dddddddddddd', as = (role, q) => psql('-At', '-c', 'set role ' + role + "; set t.uid = '" + U + "'; " + q).trim().split('\n').pop();
+  psql('-c', "insert into auth.users values ('" + U + "', 'c@example.com'), ('" + V + "', 'd@example.com')");
+  [U, V].forEach(u => psql('-c', "insert into public.tropinka_saves (family) values ('" + u + "'); insert into public.tropinka_kids (family, local_id, name) values ('" + u + "', 'p1', 'Kid')"));
+  psql('-c', "insert into public.tropinka_stats (kid, day, stage, lang) values ('" + U + "', current_date, 4, 'ru'), ('" + V + "', current_date, 4, 'ru')");
+  ok(as('anon', "select public.tropinka_forget(array['" + U + "']::uuid[])") === '1' && psql('-At', '-c', 'select kid from public.tropinka_stats').trim() === V, 'tropinka_forget erases only the number it was given');
+  psql('-c', 'delete from public.tropinka_stats');
+  let refused = false; try { as('anon', 'select public.tropinka_delete_me()'); } catch (e) { refused = true; } ok(refused, 'tropinka_delete_me is closed without signing in');
+  as('authenticated', 'select public.tropinka_delete_me()');
+  ok(psql('-At', '-c', "select (select string_agg(family::text, ',') from public.tropinka_saves) || (select string_agg(family::text, ',') from public.tropinka_kids) || (select count(*) from auth.users where id = '" + U + "')").trim() === V + V + '0', 'tropinka_delete_me erases one family and nobody else');
+  psql('-c', "delete from auth.users where id = '" + V + "'");
   const srv = spawn(process.execPath, [path.join(__dirname, 'stats_pg.js'), PORT, DB], { stdio: 'inherit' });
   await new Promise(r => setTimeout(r, 800));
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });

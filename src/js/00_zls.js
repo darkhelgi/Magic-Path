@@ -20,6 +20,17 @@ var ZLS = (function () {
       var s = st(); if (!s) return 0;
       try { var d = JSON.parse(s.getItem(OLD + 'zl-players') || 'null'); return d && d.players ? d.players.length : 0; } catch (e) { return 0; }
     },
+    /* a deleted child leaves that older copy too */
+    dropOld: function (id) {
+      var s = st(); if (!s) return;
+      try {
+        var d = JSON.parse(s.getItem(OLD + 'zl-players') || 'null');
+        if (!d || !Array.isArray(d.players) || !d.players.some(function (q) { return q && q.id === id; })) return;
+        d.players = d.players.filter(function (q) { return q && q.id !== id; });
+        if (d.data) delete d.data[id];
+        s.setItem(OLD + 'zl-players', JSON.stringify(d));
+      } catch (e) {}
+    },
     takeOld: function () {
       var s = st(); if (!s) return false;
       var keys = [], i, k;

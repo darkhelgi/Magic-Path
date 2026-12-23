@@ -100,8 +100,9 @@ grant execute on function public.tropinka_place(uuid) to anon, authenticated;
 revoke all on function public.tropinka_delete_me() from public, anon;
 grant execute on function public.tropinka_delete_me() to authenticated;
 
--- ===== Анонимная статистика для авторов (с версии 2.33) =====
--- Игра присылает по каждому ребёнку случайный номер (никак не связан с именем, семьёй или устройством)
+-- ===== Статистика для авторов, без имён (с версии 2.33) =====
+-- Игра присылает по каждому ребёнку случайный номер (в этой таблице он не связан с именем, семьёй или устройством;
+-- тот же номер лежит в облачном сохранении семьи, чтобы статистику можно было удалить вместе с ребёнком)
 -- и по дням: сколько троп пройдено, сколько ответов (верных и неверных), сколько секунд ушло на задания.
 -- Плюс ступень, язык и версия игры. Ни имён, ни героев, ни почты. Родитель может выключить отправку.
 -- Читать таблицу напрямую не может никто: только сводку через tropinka_admin_stats и только админ.
@@ -150,6 +151,18 @@ begin
     stage = excluded.stage, lang = excluded.lang, ver = excluded.ver,
     paths = greatest(s.paths, excluded.paths), answers = greatest(s.answers, excluded.answers),
     rights = greatest(s.rights, excluded.rights), secs = greatest(s.secs, excluded.secs), updated_at = now();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Стереть статистику удалённых детей (с версии 2.49). Номер случайный и известен только игре этой семьи,
+-- поэтому вход не нужен: удалить можно лишь то, чей номер знаешь.
+create or replace function public.tropinka_forget(p uuid[]) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  if coalesce(cardinality(p), 0) > 24 then raise exception 'too many'; end if;
+  delete from public.tropinka_stats where kid = any (p);
   get diagnostics n = row_count;
   return n;
 end $$;
@@ -210,6 +223,8 @@ end $$;
 
 revoke all on function public.tropinka_stat(jsonb) from public;
 grant execute on function public.tropinka_stat(jsonb) to anon, authenticated;
+revoke all on function public.tropinka_forget(uuid[]) from public;
+grant execute on function public.tropinka_forget(uuid[]) to anon, authenticated;
 revoke all on function public.tropinka_is_admin() from public, anon;
 grant execute on function public.tropinka_is_admin() to authenticated;
 revoke all on function public.tropinka_admin_stats(date, date) from public, anon;

@@ -111,7 +111,7 @@
 .acc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
 .acc-f { display: grid; gap: 6px; text-align: start; }
 .acc-f label { color: var(--stone); }
-.acc-f input, .gate input.is-long {
+.acc-f input, .acc-f select, .gate input.is-long {
   width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 12px;
   background: var(--stone); color: var(--ink); font: 500 1.15rem var(--font-body);
 }
@@ -128,3 +128,7 @@
 #start-acc h3, #family-acc h3 { margin: 0; font-size: 1.3rem; }
 #start-acc .row, #family-acc .row { justify-content: center; }
 .fam-mail { overflow-wrap: anywhere; }
+/* deleting for good (2.49) */
+.tool.is-danger { border-color: var(--bad); }
+.tool.is-danger:hover { background: rgba(201, 98, 138, .25); }
+#parents .acc-msg, #parents #kid-msg { color: var(--firefly); }

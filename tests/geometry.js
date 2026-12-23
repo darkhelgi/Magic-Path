@@ -78,7 +78,7 @@ const Geo = require('../src/js/079_geometry.js');
   /* every figure can be put together by hand, at the hardest stage's rules, and at five with drawn places */
   for (const f of Geo.FIG) {
     await stage(f.id.length % 2 ? 5 : 3, 5);
-    await T(`Geo.PLAN[ST].forEach(function (r) { r.parts = [2, 3, 4]; r.names = Object.keys(Geo.SHAPES); }), 0`);
+    await T(`Geo.PLAN[ST].forEach(function (r) { r.parts = [2, 3, 4]; r.names = Object.keys(Geo.SHAPES).filter(function (k) { return Geo.SHAPES[k].fact; }); }), 0`);
     ok(await ask('build', `t.key === 'build:${f.id}'`), 'never asked ' + f.id);
     if (['circle-4', 'hex-3', 'rocket-4', 'oct-3'].includes(f.id)) await shot(f.id);
     await buildAll(false);

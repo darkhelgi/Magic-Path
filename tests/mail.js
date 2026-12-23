@@ -1,4 +1,4 @@
-// Letters with a code (2.52): confirming the address of a new account, a forgotten password, a wrong address, no letters at all.
+// Letters with a code (2.53): confirming the address of a new account, a forgotten password, a wrong address, no letters at all.
 // node tests/mail.js dist/index.html ru|he [shots/mail]      starts its own stand-in server (tests/mock.js)
 const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path');
 (async () => {

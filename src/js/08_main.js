@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.52';
+  var GAME_VERSION = '2.53';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2344,7 +2344,7 @@
      o.mail    a profile with an old code has to get an e-mail before going on
      o.other   offer another parent's account
      o.done    called with a note for the parent once they are in
-     Since 2.52 the address is proved by a code from a letter, never by a link: the game may run as a file or as an app.
+     Since 2.53 the address is proved by a code from a letter, never by a link: the game may run as a file or as an app.
      kind 'mail'    the code that proves the address of a new account (o.pass = the password just typed, kept only here)
      kind 'forgot'  asks for a letter; 'reset' takes its code and a new password (o.to = the address, o.by = kind of code) */
   function accView(box, o, note, kind) {

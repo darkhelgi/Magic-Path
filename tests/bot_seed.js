@@ -28,6 +28,7 @@ const fs = require('fs');
     await p.evaluate(() => { ZLS.setItem('zl-players', JSON.stringify({ current: 'a', players: [{ id: 'a', name: 'Мия', born: '2023-06' }], data: { a: { lang: 'ru', stars: 3, days: { '2026-12-01': { n: 1, r: 9, w: 0, ms: 1 } }, rankSeen: 1 } }, parents: [] })); });
     await p.reload(); await p.waitForTimeout(2500);
   } else {
+  await require('./parent')(p);
   await p.fill('#new-name', lang === 'he' ? 'מיה' : 'Мия');
   await p.click('#new-player .go');
   /* 2.27: a new player tells their age */

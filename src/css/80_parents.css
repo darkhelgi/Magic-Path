@@ -86,8 +86,6 @@
   border: 0; border-radius: 12px; background: rgba(14, 42, 36, .65); color: var(--stone); font-size: 1rem; text-align: start; cursor: pointer;
 }
 .kidlist span { color: var(--mist); }
-#cloud-form { display: grid; justify-items: start; gap: 6px; }
-#cloud-form input { width: min(100%, 22em); max-width: none; margin-bottom: 6px; }
 #parents .row { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
 #contact-text { width: 100%; }
 #parents .agerow .tool { border-style: solid; }
@@ -106,3 +104,27 @@
   .subj > summary .meter-bar { grid-column: 1 / -1; grid-row: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .sw input, .sw input::after { transition: none; } }
+
+/* the parent's account: the same window on the first screen and on the parents' page */
+.acc { display: grid; gap: 14px; width: 100%; max-width: 440px; }
+.acc:has(.acc-two) { max-width: 640px; }
+.acc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.acc-f { display: grid; gap: 6px; text-align: start; }
+.acc-f label { color: var(--stone); }
+.acc-f input, .gate input.is-long {
+  width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 12px;
+  background: var(--stone); color: var(--ink); font: 500 1.15rem var(--font-body);
+}
+.gate input.is-long { width: min(100%, 260px); }
+#ratebox input[type=text] { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--stone); color: var(--ink); font: 500 1.05rem var(--font-body); }
+#ratebox input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--firefly); vertical-align: middle; }
+.acc-f input[readonly] { background: rgba(180, 210, 198, .3); color: var(--stone); }
+.acc-links { gap: 24px; }
+.acc-msg:empty { display: none; }
+.acc-msg { color: var(--firefly); }
+.tool.is-main { border-color: var(--firefly); background: var(--firefly); color: var(--ink); font-weight: 700; }
+.acc-links .linkish { min-height: 32px; color: var(--firefly); }
+#start-acc, #family-acc { display: grid; gap: 12px; justify-items: center; justify-self: center; width: 100%; max-width: 640px; text-align: center; }
+#start-acc h3, #family-acc h3 { margin: 0; font-size: 1.3rem; }
+#start-acc .row, #family-acc .row { justify-content: center; }
+.fam-mail { overflow-wrap: anywhere; }

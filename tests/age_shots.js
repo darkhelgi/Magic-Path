@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
   if (lang === 'he') await p.addInitScript(() => { try { localStorage.setItem('zl-lang', 'he'); } catch (e) {} });
   await p.goto(/^(https?|file):/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await require('./parent')(p);
   await p.fill('#new-name', 'Кфир'); await p.click('#new-player .go'); await p.waitForTimeout(600);
   await p.screenshot({ path: out + '-age.png' });
   await p.click('[data-age="3"]'); await p.waitForTimeout(800);

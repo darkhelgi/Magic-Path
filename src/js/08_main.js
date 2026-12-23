@@ -160,13 +160,33 @@
     for (var i = 0; i < DB.parents.length; i++) if (DB.parents[i].id === DB.parent) return DB.parents[i];
     return null;
   }
-  function addParent(name, pin) {
-    var id = 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
-    DB.parents.push({ id: id, name: name, pin: pin });
+  /* one parent is one account: an e-mail and a password. A profile from before 2.44 (a name and a four-digit code)
+     becomes such an account and keeps its children; `v` is the cloud session, or nothing when there was no internet. */
+  function mailKey(m) { return String(m || '').trim().toLowerCase(); }
+  function parentBy(email) { return DB.parents.filter(function (q) { return q.email && mailKey(q.email) === mailKey(email); })[0] || null; }
+  function adoptParent(email, pass, v, old) {
+    var f = parentBy(email);
+    if (old && f && f !== old) {
+      DB.players.forEach(function (q) { if (q.parent === old.id) q.parent = f.id; });
+      DB.parents = DB.parents.filter(function (q) { return q !== old; });
+    }
+    f = f || old;
+    if (!f) {
+      f = { id: 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1000) };
+      DB.parents.push(f);
+    }
     /* children added before there were families join the first one */
-    DB.players.forEach(function (q) { if (!q.parent) q.parent = id; });
-    DB.parent = id; unlocked = true; store();
-    return id;
+    DB.players.forEach(function (q) { if (!q.parent) q.parent = f.id; });
+    f.email = f.name = String(email).trim(); f.h = PassHash.make(pass); delete f.pin;
+    if (v) f.on = 1;
+    enterParent(f);
+    if (v) cloudKeep(v);
+    return f;
+  }
+  function enterParent(f) {
+    DB.parent = f.id; unlocked = true;
+    if (DB.current && !kidsOf().some(function (q) { return q.id === DB.current; })) { DB.current = ''; P = blank(); }
+    store();
   }
   if (DB.current && kidsOf().indexOf(DB.players.filter(function (q) { return q.id === DB.current; })[0]) < 0) DB.current = '';
   var P = DB.current ? clean(DB.data[DB.current]) : blank();
@@ -187,7 +207,7 @@
     DB.current = id;
     P = clean(orphan); orphan = null;
     try { ZLS.removeItem('zl-save'); } catch (e) {}
-    save(); setStage();
+    save(); setStage(); cloudPush();
   }
   function usePlayer(id) {
     DB.current = id; P = clean(DB.data[id]); save(); setStage();
@@ -2097,6 +2117,9 @@
     if (DB.current) renderStart(); else renderWho();
   }
   function renderWho(note) {
+    /* a new player belongs to a parent's account, so the account comes first */
+    var ready = !!(parentNow() || {}).email;
+    if (!ready && !DB.players.length) { renderAccount(); return; }
     setPhase('who');
     var tiles = kidsOf().map(function (q) {
       var d = clean(DB.data[q.id]);
@@ -2108,15 +2131,14 @@
       '<section class="intro is-start">' +
       tr('<h1>Кто <span>идёт в путь?</span></h1>') +
       (tiles ? '<div class="levels players">' + tiles + '</div>' : tr('<p>Придумай себе имя — игра запомнит его и твой прогресс.</p>')) +
-      (DB.parents.length ? tr('<p class="hint">Семья: ') + esc((parentNow() || {}).name || '') + '</p>' : '') +
-      tr('<form class="gate newname" id="new-player"><label for="new-name">Новый игрок:</label>') +
-      tr('<input id="new-name" name="name" type="text" autocomplete="off" maxlength="14" placeholder="Имя">') +
-      tr('<button type="submit" class="go">Играть</button></form>') +
+      (DB.parents.length > 1 ? tr('<p class="hint">Семья: ') + '<span dir="auto">' + esc((parentNow() || {}).name || '') + '</span></p>' : '') +
+      (ready ? tr('<form class="gate newname" id="new-player"><label for="new-name">Новый игрок:</label>') +
+        tr('<input id="new-name" name="name" type="text" autocomplete="off" maxlength="14" placeholder="Имя">') +
+        tr('<button type="submit" class="go">Играть</button></form>')
+        : '<button type="button" class="tool" id="btn-newkid"><span>' + ruHe('Новый игрок', 'שַׂחְקָן חָדָשׁ') + '</span></button>') +
       (note ? '<p class="hint">' + note + '</p>' : '') + storeNote() +
       (DB.parents.length > 1 ? tr('<button type="button" class="tool" id="btn-family"><span>Другая семья</span></button>') : '') +
-      (!tiles ? '<button type="button" class="tool" id="btn-cloudkids"><span>' + tr('Родителям: загрузить детей из облака') + '</span></button>' : '') +
-      (!DB.players.length && ZLS.oldPlayers && ZLS.oldPlayers() ? '<button type="button" class="tool" id="btn-oldsave"><span>' +
-        (LANG === 'he' ? 'לְהַעֲבִיר שַׂחְקָנִים מֵהַגִּרְסָה הַקּוֹדֶמֶת (' : 'Перенести игроков из прежней версии (') + ZLS.oldPlayers() + ')</span></button>' : '') +
+      (!tiles ? '<button type="button" class="tool" id="btn-cloudkids"><span>' + ruHe('Родителям: загрузить детей', 'לַהוֹרִים: לִטְעֹן יְלָדִים') + '</span></button>' : '') + oldSaveBtn() +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
       '</section>';
     Array.prototype.forEach.call(panel.querySelectorAll('.player'), function (b) {
@@ -2129,7 +2151,8 @@
     });
     if ($('btn-family')) $('btn-family').addEventListener('click', function () { renderFamily(); });
     if ($('btn-cloudkids')) $('btn-cloudkids').addEventListener('click', function () { openParents('family'); });
-    if ($('btn-oldsave')) $('btn-oldsave').addEventListener('click', function () { if (ZLS.takeOld()) location.reload(); });
+    if ($('btn-newkid')) $('btn-newkid').addEventListener('click', function () { renderAccount(); });
+    wireOldSave();
     onSend($('new-player'), function (e) {
       e.preventDefault();
       var name = $('new-name').value.replace(/\s+/g, ' ').trim().slice(0, 14);
@@ -2142,6 +2165,13 @@
       renderAge(name);
     });
     updateBar(); updateSound();
+  }
+  function oldSaveBtn() {
+    return !DB.players.length && ZLS.oldPlayers && ZLS.oldPlayers() ? '<button type="button" class="tool" id="btn-oldsave"><span>' +
+      (LANG === 'he' ? 'לְהַעֲבִיר שַׂחְקָנִים מֵהַגִּרְסָה הַקּוֹדֶמֶת (' : 'Перенести игроков из прежней версии (') + ZLS.oldPlayers() + ')</span></button>' : '';
+  }
+  function wireOldSave() {
+    if ($('btn-oldsave')) $('btn-oldsave').addEventListener('click', function () { if (ZLS.takeOld()) location.reload(); });
   }
   /* a new player tells their age: big buttons with candles on a cake, the narrator asks aloud */
   function renderAge(name) {
@@ -2217,75 +2247,187 @@
     updateBar(); updateSound();
   }
 
-  /* only the parent who set the code sees that family's children */
-  function pinForm(id, label, btn) {
-    return '<form class="gate" id="' + id + '"><label for="' + id + '-pin">' + label + '</label>' +
-      '<input id="' + id + '-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">' +
-      '<button type="submit" class="tool"><span>' + btn + '</span></button></form>';
-  }
-  function renderFamily(note) {
+  /* only the parent who signed in sees that family's children */
+  function renderFamily() {
     setPhase('who');
     panel.innerHTML =
       '<section class="intro is-start">' +
       tr('<h1>Чья <span>семья?</span></h1>') +
       '<div class="levels players">' + DB.parents.map(function (f) {
         var n = DB.players.filter(function (q) { return q.parent === f.id; }).length;
-        return '<button type="button" class="player" data-id="' + f.id + '"><b>' + esc(f.name) + '</b>' +
-          tr('<span>детей: ') + n + tr('</span><i>код</i></button>');
+        return '<button type="button" class="player" data-id="' + f.id + '"><b class="fam-mail" dir="auto">' + esc(f.name) + '</b>' +
+          tr('<span>детей: ') + n + '</span></button>';
       }).join('') + '</div>' +
-      '<div id="family-pin"></div>' +
-      (note ? '<p class="hint">' + note + '</p>' : '') +
+      '<div id="family-acc"></div>' +
       tr('<button type="button" class="tool" id="btn-cancel"><span>Назад</span></button>') +
       '</section>';
     Array.prototype.forEach.call(panel.querySelectorAll('.player'), function (b) {
       b.addEventListener('click', function () {
-        var id = b.getAttribute('data-id');
-        $('family-pin').innerHTML = pinForm('fam', tr('Код родителя:'), tr('Войти'));
-        $('fam-pin').focus();
-        onSend($('fam'), function (e) {
-          e.preventDefault();
-          var f = DB.parents.filter(function (q) { return q.id === id; })[0];
-          if (!f || $('fam-pin').value !== f.pin) { renderFamily(tr('Код не подошёл. Попробуйте ещё раз.')); return; }
-          DB.parent = id; unlocked = true; DB.current = ''; P = blank(); store();
-          renderWho();
-        });
+        var f = DB.parents.filter(function (q) { return q.id === b.getAttribute('data-id'); })[0];
+        if (f) accView($('family-acc'), { f: f, locked: true, done: function (n) { DB.current = ''; P = blank(); store(); renderWho(n); } });
       });
     });
-    $('btn-cancel').addEventListener('click', function () { renderWho(); });
+    $('btn-cancel').addEventListener('click', function () {
+      if (!parentNow() && DB.parents[0]) { DB.parent = DB.parents[0].id; store(); }
+      renderWho();
+    });
     updateBar(); updateSound();
   }
-  /* the parents' page opens on the family code; the first visit sets one up */
+  /* the first screen of a new device, and the way to a new player while the parent has no account yet */
+  function renderAccount() {
+    setPhase('who');
+    panel.innerHTML = '<section class="intro is-start">' +
+      tr('<h1>Заколдованная <span>тропинка</span></h1>') + '<div id="start-acc"></div>' + storeNote() + oldSaveBtn() +
+      (DB.players.length ? tr('<button type="button" class="tool" id="btn-cancel"><span>Назад</span></button>') : '') + '</section>';
+    accView($('start-acc'), { f: parentNow(), locked: !unlocked, mail: true, done: function (n) { renderWho(n); } });
+    if ($('btn-cancel')) $('btn-cancel').addEventListener('click', function () { renderWho(); });
+    wireOldSave();
+    updateBar(); updateSound();
+  }
+  /* the parents' page opens on the same account; the first visit makes one */
   function renderLock(note) {
-    var f = parentNow();
-    $('parents-body').innerHTML =
-      '<section><h3>' + (f ? tr('Вход для родителя') : tr('Профиль родителя')) + '</h3>' +
-      (f ? tr('<p>Семья: <b>') + esc(f.name) + tr('</b>. Введите код, чтобы посмотреть прогресс детей.</p>') + pinForm('lock', tr('Код:'), tr('Войти'))
-        : tr('<p>Заведите профиль родителя. Дети, которые уже играют на этом устройстве, попадут в вашу семью, ') +
-          tr('а другой родитель заведёт свой профиль и будет видеть только своих детей.</p>') +
-          tr('<form class="gate" id="make"><label for="make-name">Имя или фамилия:</label>') +
-          '<input id="make-name" type="text" autocomplete="off" maxlength="20">' +
-          tr('<label for="make-pin">Код из 4 цифр:</label>') +
-          '<input id="make-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">' +
-          tr('<button type="submit" class="tool"><span>Создать</span></button></form>')) +
-      '<p class="hint">' + (note || tr('Код хранится на этом устройстве. Если его забыть, восстановить не получится — только очистить данные игры в браузере.')) + '</p></section>';
-    if (f) {
-      onSend($('lock'), function (e) {
-        e.preventDefault();
-        if ($('lock-pin').value === f.pin) { unlocked = true; renderParents(); }
-        else renderLock(tr('Код не подошёл.'));
-      });
-      $('lock-pin').focus();
+    $('parents-body').innerHTML = '<section id="lock-acc"></section>';
+    accView($('lock-acc'), { f: parentNow(), locked: true, other: true, done: function (n) { cloudNote = n || ''; renderParents(); } }, note);
+  }
+
+  /* ---------- the parent's account: one window for signing in and for signing up (2.44) ----------
+     o.f       the parent on this device, if there is one
+     o.locked  the parent still has to show who they are
+     o.mail    a profile with an old code has to get an e-mail before going on
+     o.other   offer another parent's account
+     o.done    called with a note for the parent once they are in */
+  function accView(box, o, note, kind) {
+    var f = o.f, sess = f && f.id === DB.parent ? cloudSess() : null;
+    kind = kind || (!f ? 'new' : f.email ? 'pass' : o.locked ? 'code' : 'new');
+    var h = '<h3>' + (kind === 'pass' || kind === 'code' ? tr('Вход для родителя') : kind === 'forgot' ? ruHe('Новый пароль', 'סיסמה חדשה') : ruHe('Аккаунт родителя', 'חשבון ההורה')) + '</h3>', sum = 0;
+    function field(id, label, attrs) { return '<div class="acc-f"><label for="' + id + '">' + label + '</label><input id="' + id + '" ' + attrs + '></div>'; }
+    function passField(id, label, fresh) { return field(id, label, 'type="password" autocomplete="' + (fresh ? 'new' : 'current') + '-password" maxlength="72" dir="ltr"'); }
+    var enter = '<button type="submit" class="tool is-main" id="acc-in"><span>' + tr('Войти') + '</span></button>';
+    if (kind === 'code') {
+      h += '<p>' + ruHe('Введите прежний код из 4 цифр.', 'הזינו את הקוד הקודם בן 4 הספרות.') + '</p><form class="gate" id="lock"><label for="lock-pin">' + tr('Код:') + '</label>' +
+        '<input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">' +
+        '<button type="submit" class="tool"><span>' + tr('Войти') + '</span></button></form>';
+    } else if (kind === 'new') {
+      h += '<p>' + (f ? ruHe('Теперь вместо кода одна почта и один пароль: для этой страницы, для новых игроков и для облака. Дети и их прогресс останутся.', 'במקום הקוד יש עכשיו דוא״ל וסיסמה אחת: לדף הזה, לשחקנים חדשים ולענן. הילדים וההתקדמות נשארים.')
+        : ruHe('Почту и пароль вводит родитель. К этому аккаунту привязаны дети, их прогресс и страница для родителей.', 'את הדוא״ל והסיסמה מזין ההורה. לחשבון הזה קשורים הילדים, ההתקדמות שלהם והדף להורים.')) + '</p>' +
+        '<form class="acc" id="acc-form" autocomplete="on">' +
+        '<div class="acc-two">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr" value="' + esc((sess && sess.email) || '') + '"') +
+        passField('acc-pass', tr('Пароль (не короче 6 знаков):')) + '</div>' +
+        '<p class="row">' + enter + (sess ? '' : '<button type="button" class="tool" id="acc-new"><span>' + tr('Создать аккаунт') + '</span></button>') + '</p></form>';
+    } else if (kind === 'pass') {
+      h += '<form class="acc" id="acc-form" autocomplete="on">' +
+        field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" dir="ltr" readonly value="' + esc(f.email) + '"') +
+        passField('acc-pass', ruHe('Пароль:', 'סיסמה:')) + '<p class="row">' + enter + '</p></form>' +
+        '<p class="row acc-links"><button type="button" class="linkish" id="acc-forgot">' + ruHe('Забыли пароль?', 'שכחתם את הסיסמה?') + '</button>' +
+        (o.other ? '<button type="button" class="linkish" id="acc-other">' + ruHe('Другой родитель', 'הורה אחר') + '</button>' : '') + '</p>';
     } else {
-      onSend($('make'), function (e) {
-        e.preventDefault();
-        var nm = $('make-name').value.trim().slice(0, 20), pin = $('make-pin').value;
-        if (!nm) { renderLock(tr('Укажите имя.')); return; }
-        if (!/^\d{4}$/.test(pin)) { renderLock(tr('Код должен быть из четырёх цифр.')); return; }
-        addParent(nm, pin);
-        renderParents();
-      });
-      $('make-name').focus();
+      var a = 100 + Math.floor(Math.random() * 400), b = 100 + Math.floor(Math.random() * 400); sum = a + b;
+      h += '<p>' + ruHe('Решите пример, чтобы мы знали, что это взрослый, и придумайте новый пароль для ', 'פתרו את התרגיל כדי שנדע שזה מבוגר, ובחרו סיסמה חדשה עבור ') + '<b dir="ltr">' + esc(f.email) + '</b>.</p>' +
+        '<form class="acc" id="acc-form">' + field('acc-sum', '<bdi dir="ltr" id="acc-task">' + a + ' + ' + b + ' =</bdi>', 'type="text" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr"') +
+        passField('acc-pass', tr('Пароль (не короче 6 знаков):'), true) +
+        '<p class="row"><button type="submit" class="tool is-main"><span>' + ruHe('Сменить пароль и войти', 'החלפת הסיסמה וכניסה') + '</span></button>' +
+        '<button type="button" class="tool" id="acc-back"><span>' + ruHe('Назад', 'חזרה') + '</span></button></p></form>';
     }
+    box.innerHTML = h + '<p class="acc-msg" id="acc-msg" role="status">' + esc(note || '') + '</p>';
+    function el(id) { return box.querySelector('#' + id); }
+    function say(t) { if (el('acc-msg')) el('acc-msg').textContent = t; }
+    function wait(job) {
+      if (cloudBusy) return;
+      cloudBusy = true; say(tr('Подключаюсь…'));
+      /* the message is painted before the password is worked out */
+      setTimeout(function () {
+        job().then(function (n) { cloudBusy = false; if (box.isConnected) o.done(n || ''); }, function (e) { cloudBusy = false; say(e.own || cloudWhy(e)); });
+      }, 30);
+    }
+    function passed() {
+      var pass = el('acc-pass').value;
+      if (pass.length >= 6) return pass;
+      say(tr('Пароль должен быть не короче 6 знаков.')); el('acc-pass').focus(); return '';
+    }
+    function go(create) {
+      var mail = mailKey(el('acc-mail').value), pass;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { say(tr('Проверьте адрес почты.')); el('acc-mail').focus(); return; }
+      if ((pass = passed())) wait(function () { return accEnter(mail, pass, create, f); });
+    }
+    if (kind === 'code') {
+      onSend(el('lock'), function (e) {
+        e.preventDefault();
+        if (el('lock-pin').value !== f.pin) { say(tr('Код не подошёл.')); return; }
+        enterParent(f);
+        if (o.mail) accView(box, o, '', 'new'); else o.done('');
+      });
+    } else onSend(el('acc-form'), function (e) {
+      e.preventDefault();
+      if (kind === 'new') { go(false); return; }
+      if (kind === 'forgot' && parseInt(el('acc-sum').value, 10) !== sum) { accView(box, o, tr('Ответ неверный. Попробуйте другой пример.'), 'forgot'); return; }
+      var pass = passed();
+      if (pass) wait(function () { return kind === 'forgot' ? accChange(f, pass).then(function () { enterParent(f); return accNoteChanged(); }) : accUnlock(f, pass); });
+    });
+    if (el('acc-new')) el('acc-new').addEventListener('click', function () { go(true); });
+    if (el('acc-forgot')) el('acc-forgot').addEventListener('click', function () { accView(box, o, '', 'forgot'); });
+    if (el('acc-back')) el('acc-back').addEventListener('click', function () { accView(box, o); });
+    if (el('acc-other')) el('acc-other').addEventListener('click', function () { accView(box, { done: o.done }); });
+    var first = box.querySelector('input:not([readonly])'); if (first && !o.quiet) first.focus();
+  }
+  function accNoteChanged() { return ruHe('Пароль изменён.', 'הסיסמה הוחלפה.'); }
+  function accBad() { return { own: ruHe('Пароль не подошёл.', 'הסיסמה לא מתאימה.') }; }
+  function isDown(e) { return e.code === 'offline' || e.status === 404 || e.status === 429 || e.status >= 500; }
+  function isWrong(e) { return /invalid login|invalid_credentials/i.test(e.message + e.code); }
+  /* sign in or sign up with an e-mail; without the internet a new account starts on this device and joins the cloud later */
+  function accEnter(email, pass, create, old) {
+    var here = parentBy(email);
+    if (here && here !== old && PassHash.check(pass, here.h)) { adoptParent(email, pass, null, old); return soon(accJoin(here, pass)); }
+    return cloudAuth(email, pass, create).then(function (v) { adoptParent(email, pass, v, old); return accSync(); }, function (e) {
+      if (!create || !(isDown(e) || e.code === 'confirm')) {
+        if (e.code === 'offline') e.own = ruHe('Нет связи с интернетом. В готовый аккаунт можно войти, когда связь появится. Новый аккаунт можно создать и сейчас.', 'אין חיבור לאינטרנט. לחשבון קיים אפשר להיכנס כשהחיבור יחזור. חשבון חדש אפשר ליצור גם עכשיו.');
+        throw e;
+      }
+      if (here) throw accBad();
+      var f = adoptParent(email, pass, null, old);
+      if (e.code === 'confirm') { f.on = 1; store(); return cloudWhy(e); }
+      return accLater();
+    });
+  }
+  function accLater() { return ruHe('Аккаунт создан на этом устройстве. К облаку он подключится, когда вы войдёте с интернетом.', 'החשבון נוצר במכשיר הזה. הוא יתחבר לענן כשתיכנסו עם חיבור לאינטרנט.'); }
+  /* the password of the parent on this device: checked here first, so it works without the internet;
+     if it does not fit, it may have been changed on another device, so the cloud is asked */
+  function accUnlock(f, pass) {
+    if (f.h && PassHash.check(pass, f.h)) { enterParent(f); return soon(accJoin(f, pass)); }
+    return cloudAuth(f.email, pass, false).then(function (v) { adoptParent(f.email, pass, v); return accSync(); }, function (e) {
+      /* a profile from a backup file has no password of its own */
+      if (!f.h && !f.on && (isWrong(e) || isDown(e))) return accEnter(f.email, pass, true, f);
+      throw isWrong(e) || (f.h && isDown(e)) ? accBad() : e;
+    });
+  }
+  /* a slow network must not keep a parent who is already in waiting; the job goes on by itself */
+  function soon(job) { return Promise.race([job, new Promise(function (ok) { setTimeout(ok, 4000, ''); })]); }
+  /* the parent is in; if the cloud is not connected yet, connect it with the same password */
+  function accJoin(f, pass) {
+    if (cloudSess()) return Promise.resolve('');
+    function other() { return ruHe('В облаке у этой почты другой пароль. Введите его на вкладке «Семья», чтобы подключиться.', 'בענן יש לדוא״ל הזה סיסמה אחרת. הזינו אותה בלשונית «משפחה» כדי להתחבר.'); }
+    function ok(v) { if (DB.parent !== f.id) return ''; f.on = 1; store(); cloudKeep(v); return accSync(); }
+    return cloudAuth(f.email, pass, false).then(ok, function (e) {
+      if (!isWrong(e)) return cloudWhy(e);
+      if (f.on) return other();
+      return cloudAuth(f.email, pass, true).then(ok, function (e2) {
+        if (e2.code === 'confirm') { f.on = 1; store(); }
+        return /already registered|user_already_exists/i.test(e2.message + e2.code) ? other() : cloudWhy(e2);
+      });
+    });
+  }
+  function accSync() {
+    return cloudPull().then(function (n) {
+      return cloudPushNow().then(function () { return n ? tr('Из облака загружено детей: ') + n + '.' : ''; });
+    }).catch(function (e) { return cloudWhy(e); });
+  }
+  /* a new password: first in the cloud, then here, so that there is never one for each */
+  function accChange(f, pass) {
+    var job = Promise.resolve();
+    if (f.on) job = (f.id === DB.parent ? cloudToken() : Promise.resolve(null)).then(function (v) {
+      if (!v) throw { own: ruHe('Пароль можно сменить только там, где вход уже выполнен. Напишите нам: ', 'אפשר להחליף סיסמה רק במכשיר שבו כבר נכנסתם. כתבו לנו: ') + CONTACT_MAIL };
+      return net('/auth/v1/user', { method: 'PUT', token: v.at, body: { password: pass } }).catch(function (e) { if (e.code !== 'same_password') throw e; });
+    });
+    return job.then(function () { f.h = PassHash.make(pass); store(); });
   }
 
   /* how much of the alphabet and the counting this child has mastered */
@@ -2477,11 +2619,11 @@
       .then(function (j) { var n = sessFrom(j); n.email = n.email || v.email; cloudKeep(n); return n; },
         function (e) { if (e.status === 400 || e.status === 401) cloudKeep(null); throw e; });
   }
-  function cloudSignIn(email, pass, create) {
+  function cloudAuth(email, pass, create) {
     return net(create ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pass } })
       .then(function (j) {
         if (!j || !j.access_token) { var e = new Error('confirm'); e.code = 'confirm'; throw e; }
-        var v = sessFrom(j); cloudKeep(v); return v;
+        var v = sessFrom(j); v.email = v.email || email; return v;
       });
   }
   function cloudOut() {
@@ -2495,6 +2637,7 @@
     if (c === 'confirm') return tr('Мы отправили письмо: подтвердите адрес и потом войдите.');
     if (/invalid login|invalid_credentials/i.test(m + c)) return tr('Неверная почта или пароль.');
     if (/already registered|user_already_exists/i.test(m + c)) return tr('Такой аккаунт уже есть. Нажмите «Войти».');
+    if (/not confirmed|email_not_confirmed/i.test(m + c)) return ruHe('Адрес ещё не подтверждён: откройте письмо от игры.', 'הכתובת עדיין לא אושרה: פתחו את המייל מהמשחק.');
     if (/password/i.test(m)) return tr('Пароль должен быть не короче 6 знаков.');
     if (/email/i.test(m)) return tr('Проверьте адрес почты.');
     if (e && (e.status === 404 || c === 'PGRST205' || c === '42P01')) return tr('Сервер рейтинга ещё не настроен.');
@@ -2518,9 +2661,14 @@
       return net('/rest/v1/tropinka_kids?on_conflict=family,local_id', up);
     });
   }
-  /* copy the family to the cloud: the whole save, then a row per child */
+  /* copy the family to the cloud: the whole save, then a row per child. The copy replaces what is there, so the children
+     who are only in the cloud are brought here first */
+  var pulledFor = '';
   function cloudPushNow() {
     return cloudToken().then(function (v) {
+      if (v && pulledFor !== v.uid) return cloudPull().then(function () { return v; });
+      return v;
+    }).then(function (v) {
       if (!v) return false;
       var kids = kidsOf(), data = {};
       kids.forEach(function (q) { data[q.id] = DB.data[q.id] || null; });
@@ -2548,6 +2696,7 @@
       if (!v) return 0;
       return net('/rest/v1/tropinka_saves?select=data&family=eq.' + v.uid, { token: v.at }).then(function (rows) {
         var c = rows && rows[0] && rows[0].data, got = 0;
+        pulledFor = v.uid;
         if (!c || !Array.isArray(c.players)) return 0;
         c.players.forEach(function (cq) {
           if (!cq || !cq.id || !cq.name) return;
@@ -2567,7 +2716,6 @@
       });
     });
   }
-  /* the parents' menu: the family account */
   /* ---------- anonymous usage statistics for the authors ----------
      Every child gets a random number that says nothing about them. Per day the game sends how many paths were
      walked, how many answers were given and how many seconds went to tasks, plus the stage, the language and
@@ -2604,64 +2752,79 @@
       .then(function () { if (all) try { ZLS.setItem('zl-stats-at', dayKey()); } catch (e) {} }, function () {});
   }
   function cloudHtml() {
-    var v = cloudSess(), kids = kidsOf();
-    var out = '<section class="cloudbox" id="cloudbox"><h3>' + tr('Общий рейтинг и облако') + '</h3>';
-    if (!v) {
-      return out + '<p>' + tr('Аккаунт семьи хранит прогресс детей в облаке (можно играть на другом планшете или компьютере) и включает общий рейтинг. Детям аккаунт не нужен, его заводит родитель.') + '</p>' +
-        '<form class="gate" id="cloud-form" autocomplete="on">' +
-        '<label for="cloud-mail">' + tr('Почта родителя:') + '</label><input id="cloud-mail" type="email" autocomplete="username" maxlength="120" dir="ltr">' +
-        '<label for="cloud-pass">' + tr('Пароль (не короче 6 знаков):') + '</label><input id="cloud-pass" type="password" autocomplete="current-password" maxlength="72" dir="ltr">' +
-        '<p class="row"><button type="submit" class="tool" id="cloud-in"><span>' + tr('Войти') + '</span></button>' +
-        '<button type="button" class="tool" id="cloud-new"><span>' + tr('Создать аккаунт') + '</span></button></p></form>' +
-        '<p id="cloud-msg" role="status">' + esc(cloudNote) + '</p></section>';
-    }
-    out += '<p>' + tr('Вы вошли как ') + '<b dir="ltr">' + esc(v.email || '') + '</b>. ' + tr('Прогресс детей сохраняется в облако после каждой тропы.') + '</p>';
-    out += '<p>' + tr('Кого показывать в общем рейтинге. Там видны только имя для рейтинга, герой и звание. Лучше выбрать прозвище, а не полное имя.') + '</p>';
-    out += '<ul class="cloudkids">' + kids.map(function (q) {
-      return '<li><label><input type="checkbox" data-share="' + esc(q.id) + '"' + (q.share ? ' checked' : '') + '> <b>' + esc(q.name) + '</b></label> ' +
-        '<input type="text" maxlength="20" data-rname="' + esc(q.id) + '" value="' + esc(q.rateName || '') + '" placeholder="' + esc(q.name) + '" aria-label="' + tr('Имя в рейтинге: ') + esc(q.name) + '"></li>';
-    }).join('') + '</ul>';
-    out += '<p class="row"><button type="button" class="tool" id="cloud-sync"><span>' + tr('Сохранить в облако сейчас') + '</span></button>' +
-      '<button type="button" class="tool" id="cloud-pull"><span>' + tr('Загрузить детей из облака') + '</span></button>' +
-      '<button type="button" class="tool" id="cloud-out"><span>' + tr('Выйти из аккаунта') + '</span></button></p>';
-    return out + '<p id="cloud-msg" role="status">' + esc(cloudNote || (cloudSynced ? tr('Сохранено в облако в ') + new Date(cloudSynced).toTimeString().slice(0, 5) + '.' : '')) + '</p></section>';
+    var f = parentNow() || {}, v = cloudSess(), kids = kidsOf();
+    if (!f.email) return '<section class="cloudbox" id="cloudbox"></section>';
+    var out = '<section class="cloudbox" id="cloudbox"><h3>' + ruHe('Аккаунт родителя', 'חשבון ההורה') + '</h3><p>' + tr('Вы вошли как ') + '<b dir="ltr">' + esc(f.email) + '</b>. ' +
+      (v ? tr('Прогресс детей сохраняется в облако после каждой тропы.') : ruHe('Облако пока не подключено, прогресс хранится только здесь.', 'הענן עדיין לא מחובר, ההתקדמות נשמרת רק כאן.')) + '</p>';
+    out += v ? '<p class="row"><button type="button" class="tool" id="cloud-sync"><span>' + tr('Сохранить в облако сейчас') + '</span></button>' +
+      '<button type="button" class="tool" id="cloud-pull"><span>' + tr('Загрузить детей из облака') + '</span></button></p>'
+      : '<form class="gate" id="join-form"><label for="join-pass">' + ruHe('Пароль, чтобы подключить облако:', 'סיסמה לחיבור הענן:') + '</label><input id="join-pass" class="is-long" type="password" autocomplete="current-password" maxlength="72" dir="ltr">' +
+        '<button type="submit" class="tool"><span>' + ruHe('Подключить', 'חיבור') + '</span></button></form>';
+    out += '<p id="cloud-msg" role="status">' + esc(cloudNote || (cloudSynced ? tr('Сохранено в облако в ') + new Date(cloudSynced).toTimeString().slice(0, 5) + '.' : '')) + '</p>' +
+      fold('pass', ruHe('Сменить пароль', 'החלפת סיסמה'), '<form class="gate" id="pass-form"><label for="pass-new">' + ruHe('Новый пароль (не короче 6 знаков):', 'סיסמה חדשה (לפחות 6 תווים):') + '</label>' +
+        '<input id="pass-new" class="is-long" type="password" autocomplete="new-password" maxlength="72" dir="ltr"><button type="submit" class="tool"><span>' + ruHe('Сменить', 'החלפה') + '</span></button></form><p id="pass-msg" role="status"></p>') +
+      '<p class="row"><button type="button" class="tool" id="cloud-out"><span>' + ruHe('Выйти', 'יציאה') + '</span></button></p></section>';
+    if (v && kids.length) out += '<section class="cloudbox" id="ratebox"><h3>' + ruHe('Общий рейтинг', 'דירוג משותף') + '</h3><p>' + tr('Кого показывать в общем рейтинге. Там видны только имя для рейтинга, герой и звание. Лучше выбрать прозвище, а не полное имя.') + '</p>' +
+      '<ul class="cloudkids">' + kids.map(function (q) {
+        return '<li><label><input type="checkbox" data-share="' + esc(q.id) + '"' + (q.share ? ' checked' : '') + '> <b>' + esc(q.name) + '</b></label> ' +
+          '<input type="text" maxlength="20" data-rname="' + esc(q.id) + '" value="' + esc(q.rateName || '') + '" placeholder="' + esc(q.name) + '" aria-label="' + tr('Имя в рейтинге: ') + esc(q.name) + '"></li>';
+      }).join('') + '</ul><p id="rate-msg" role="status">' + esc(rateNote) + '</p></section>';
+    return out;
   }
+  var rateNote = '';
   function wireCloud() {
-    var box = $('cloudbox'); if (!box) return;
+    var box = $('parents-body'), f = parentNow();
     function say(t) { cloudNote = t; var m = $('cloud-msg'); if (m) m.textContent = t; }
-    function again() { renderParents(); var b = $('cloudbox'); if (b) b.scrollIntoView({ block: 'nearest' }); }
-    function go(create) {
-      if (cloudBusy) return;
-      var mail = $('cloud-mail').value.trim(), pass = $('cloud-pass').value;
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { say(tr('Проверьте адрес почты.')); return; }
-      if (pass.length < 6) { say(tr('Пароль должен быть не короче 6 знаков.')); return; }
-      cloudBusy = true; say(tr('Подключаюсь…'));
-      cloudSignIn(mail, pass, create)
-        .then(function () { return cloudPull(); })
-        .then(function (n) { return cloudPushNow().then(function () { return n; }); })
-        .then(function (n) { cloudBusy = false; cloudNote = n ? tr('Готово. Из облака загружено детей: ') + n + '.' : tr('Готово, прогресс сохранён в облако.'); again(); },
-          function (e) { cloudBusy = false; say(cloudWhy(e)); });
-    }
-    if ($('cloud-form')) {
-      onSend($('cloud-form'), function (e) { e.preventDefault(); go(false); });
-      $('cloud-new').addEventListener('click', function () { go(true); });
+    function again(id) { renderParents(); var b = $(id || 'cloudbox'); if (b) b.scrollIntoView({ block: 'nearest' }); }
+    if (!f || !f.email) {
+      accView($('cloudbox'), { f: f, quiet: true, done: function (n) { cloudNote = n; again(); } });
       return;
     }
-    function sync(msg) {
+    onSend($('pass-form'), function (e) {
+      e.preventDefault();
+      var pass = $('pass-new').value, m = $('pass-msg');
+      if (pass.length < 6) { m.textContent = tr('Пароль должен быть не короче 6 знаков.'); return; }
+      m.textContent = tr('Сохраняю…');
+      accChange(f, pass).then(function () { $('pass-new').value = ''; m.textContent = accNoteChanged(); }, function (er) { m.textContent = er.own || cloudWhy(er); });
+    });
+    $('cloud-out').addEventListener('click', function () {
+      cloudOut(); unlocked = false; cloudNote = '';
+      renderLock(tr('Вы вышли из аккаунта. Дети и их прогресс остались на этом устройстве.'));
+    });
+    if ($('join-form')) {
+      onSend($('join-form'), function (e) {
+        e.preventDefault();
+        var pass = $('join-pass').value;
+        if (cloudBusy || !pass) return;
+        cloudBusy = true; say(tr('Подключаюсь…'));
+        /* the password typed here is the one the cloud accepts, so it becomes the password of this device too */
+        cloudAuth(f.email, pass, false).then(function (v) { adoptParent(f.email, pass, v); return accSync(); }, function (er) {
+          if (!isWrong(er) || f.on || !PassHash.check(pass, f.h)) throw er;
+          return accJoin(f, pass);
+        }).then(function (n) { cloudBusy = false; cloudNote = n; again(); }, function (er) { cloudBusy = false; say(isWrong(er) ? accBad().own : cloudWhy(er)); });
+      });
+      return;
+    }
+    function sync(rate) {
       if (cloudBusy) return;
-      cloudBusy = true; say(tr('Сохраняю…')); cloudNote = '';
-      cloudPushNow().then(function () { cloudBusy = false; if (!cloudNote) cloudNote = msg || tr('Сохранено в облако.'); again(); },
-        function (e) { cloudBusy = false; say(cloudWhy(e)); });
+      function tell(t) { if (rate) { rateNote = t; if ($('rate-msg')) $('rate-msg').textContent = t; } else say(t); }
+      cloudBusy = true; tell(tr('Сохраняю…')); cloudNote = '';
+      cloudPushNow().then(function () {
+        var taken = cloudNote; cloudBusy = false; cloudNote = '';
+        if (rate || taken) rateNote = taken || tr('Сохранено в облако.');
+        if (!rate) cloudNote = tr('Сохранено в облако.');
+        again(rate || taken ? 'ratebox' : 'cloudbox');
+      }, function (e) { cloudBusy = false; tell(cloudWhy(e)); });
     }
     Array.prototype.forEach.call(box.querySelectorAll('[data-share]'), function (c) {
-      c.addEventListener('change', function () { var q = kidRec(c.getAttribute('data-share')); if (!q) return; q.share = c.checked; store(); sync(); });
+      c.addEventListener('change', function () { var q = kidRec(c.getAttribute('data-share')); if (!q) return; q.share = c.checked; store(); sync(true); });
     });
     Array.prototype.forEach.call(box.querySelectorAll('[data-rname]'), function (c) {
       c.addEventListener('change', function () {
         var q = kidRec(c.getAttribute('data-rname')); if (!q) return;
         var t = c.value.replace(/\s+/g, ' ').trim().slice(0, 20);
         if (t) q.rateName = t; else delete q.rateName;
-        store(); sync();
+        store(); sync(true);
       });
     });
     $('cloud-sync').addEventListener('click', function () { sync(); });
@@ -2671,7 +2834,6 @@
       cloudPull().then(function (n) { cloudBusy = false; cloudNote = n ? tr('Из облака загружено детей: ') + n + '.' : tr('В облаке нет ничего новее, чем здесь.'); again(); },
         function (e) { cloudBusy = false; say(cloudWhy(e)); });
     });
-    $('cloud-out').addEventListener('click', function () { cloudOut(); cloudNote = tr('Вы вышли из аккаунта. Дети и их прогресс остались на этом устройстве.'); again(); });
   }
   /* the board of heroes, tab «All players»: children of the same stage */
   var boardTab = 'family', worldStage = 0;
@@ -3893,7 +4055,10 @@
     var he = LANG === 'he', note = $('backup-note'), pending = null;
     $('btn-export').addEventListener('click', function () {
       save();
-      var data = JSON.stringify({ app: 'tropinka', v: 1, saved: new Date().toISOString(), players: DB }, null, 1);
+      var data = JSON.stringify({ app: 'tropinka', v: 1, saved: new Date().toISOString(), players: DB }, function (k, v) {
+        /* the parent's password stays on this device, even as a digest */
+        return k === 'h' && this.email ? undefined : v;
+      }, 1);
       var name = 'tropinka-' + dayKey() + '.json', done = he ? 'הקובץ נשמר בתיקיית ההורדות.' : 'Файл сохранён в папку «Загрузки».';
       /* inside Claude the page saves through the viewer; on its own it uses an ordinary download */
       var host = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
@@ -4164,7 +4329,10 @@
     var q = kidRec(viewKid), method = '<section class="wide teach"><h3>' + ruHe('Как игра учит', 'איך המשחק מלמד') + '</h3><p>' +
       ruHe('На чём основаны задания, что нужно знать в каждом возрасте и чем заняться дома без экрана.', 'על מה מבוססות המשימות, מה צריך לדעת בכל גיל ומה לעשות בבית בלי מסך.') +
       '</p><p>' + '<button type="button" class="tool" id="btn-method-p"><span>📖 ' + ruHe('Открыть страницу', 'לפתוח את הדף') + '</span></button>' + '</p></section>';
-    if (!q) return '<section class="wide"><h3>' + ruHe('Пока нет ни одного игрока', 'עדיין אין שחקנים') + '</h3><p>' +
+    var nudge = (parentNow() || {}).email ? '' : '<section class="wide teach"><h3>' + ruHe('Один вход вместо двух', 'כניסה אחת במקום שתיים') + '</h3><p>' +
+      ruHe('Вместо кода теперь почта и пароль. С ними можно добавлять игроков и открывать их на другом устройстве.', 'במקום קוד יש עכשיו דוא״ל וסיסמה. איתם אפשר להוסיף שחקנים ולפתוח אותם במכשיר אחר.') +
+      '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Указать почту', 'להזין דוא״ל') + '</span></button></p></section>';
+    if (!q) return nudge + '<section class="wide"><h3>' + ruHe('Пока нет ни одного игрока', 'עדיין אין שחקנים') + '</h3><p>' +
       ruHe('Вернитесь к игре и введите имя ребёнка. Если дети уже играли на другом устройстве, загрузите их на вкладке «Семья».', 'חזרו למשחק והקלידו את שם הילד. אם הילדים כבר שיחקו במכשיר אחר, טענו אותם בלשונית «משפחה».') +
       '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Открыть «Семья»', 'לפתוח את «משפחה»') + '</span></button></p></section>' + method;
     var xp = xpOf(P), rk = rankOf(xp), lv = topLevel(), a = ageOf(q), hard = hardKeys(), now = Date.now();
@@ -4178,7 +4346,7 @@
         '<div class="meter"><span>' + ruHe('Пройдено троп', 'שבילים') + '</span><div class="meter-bar"><i style="width:' + Math.round(100 * n / FORESTS) + '%"></i></div><span class="meter-val">' + n + ruHe(' из ', ' מתוך ') + FORESTS + '</span></div>' +
         '<p class="hint">' + (ST <= 2 ? '' : ruHe('Считаются буквы и группы примеров этого уровня. ', 'נספרות האותיות וקבוצות התרגילים של הרמה. ')) + ruHe('Когда обе полоски заполнятся, откроется уровень ', 'כששני הפסים יתמלאו, תיפתח רמה ') + (lv + 1) + '.</p>';
     }
-    return '<div class="wide kid-line"><span class="kid-rank" aria-hidden="true">' + rk.icon + '</span><div><h3>' + esc(q.name) + (a ? ', ' + ageWords(a) : '') + '</h3><p>' +
+    return nudge + '<div class="wide kid-line"><span class="kid-rank" aria-hidden="true">' + rk.icon + '</span><div><h3>' + esc(q.name) + (a ? ', ' + ageWords(a) : '') + '</h3><p>' +
         ruHe('Уровень ', 'רמה ') + lv + ruHe(' из ', ' מתוך ') + levelCount() + ' · ' + tr('звание «') + tr(rk.name) + '»</p></div></div>' +
       weekHtml() +
       '<section><h3>' + ruHe('До следующего уровня', 'עד הרמה הבאה') + '</h3><p>' + ruHe('Сейчас: примеры до ', 'עכשיו: תרגילים עד ') + levelMax(lv) + (ST <= 2 ? ', ' : tr(', буквы — ')) + teachOf(lv) + '.</p>' + next + '</section>' +
@@ -4294,22 +4462,14 @@
         '<p id="reset-msg" role="status">' + (note || '') + '</p>') + '</section>' : '');
   }
 
-  /* the fourth tab: the children, the cloud account, the backup file, the code */
+  /* the fourth tab: the children, the parent's account, the common rating, the backup file */
   function familyHtml(kids) {
     return '<section><h3>' + ruHe('Дети', 'ילדים') + '</h3>' + (kids.length ? '<ul class="kidlist">' + kids.map(function (q) {
       var d = clean(DB.data[q.id]), a = ageOf(q);
       return '<li><button type="button" data-kid="' + esc(q.id) + '"><b>' + esc(q.name) + '</b><span>' + (a ? ageWords(a) + ' · ' : '') + ruHe('уровень ', 'רמה ') + levelOf(q, d) + tr(' · троп ') + d.stars +
         (q.id === DB.current ? tr(' · играет сейчас') : '') + '</span></button></li>';
     }).join('') + '</ul>' : '<p>' + ruHe('Пока нет ни одного игрока.', 'עדיין אין שחקנים.') + '</p>') + '</section>' +
-      cloudHtml() + backupHtml() +
-      '<section><h3>' + ruHe('Родители и код', 'הורים וקוד') + '</h3>' +
-      tr('<p>Профиль родителя: <b>') + esc((parentNow() || {}).name || '—') + tr('</b>. Вы видите только своих детей. ') +
-      tr('Другой родитель на этом же устройстве заводит свой профиль и свой код.</p>') +
-      tr('<form class="gate" id="pin-form"><label for="pin-new">Новый код из 4 цифр:</label>') +
-      '<input id="pin-new" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">' +
-      tr('<button type="submit" class="tool"><span>Сменить код</span></button></form>') +
-      tr('<p><button type="button" class="tool" id="btn-newfam"><span>Добавить профиль родителя</span></button></p>') +
-      '<p id="fam-msg" role="status"></p></section>';
+      cloudHtml() + backupHtml();
   }
 
   /* the fifth tab: the method, a letter to the authors, the version */
@@ -4364,18 +4524,6 @@
     if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('paint-on')) $('paint-on').addEventListener('change', function () { Hero.Paint.setRig(this.checked); if (!this.checked) Hero.Paint.set(false); });
-    onSend($('pin-form'), function (e) {
-      e.preventDefault();
-      var f = parentNow(), v = $('pin-new').value;
-      if (!f) return;
-      if (!/^\d{4}$/.test(v)) { $('fam-msg').textContent = tr('Код должен быть из четырёх цифр.'); return; }
-      f.pin = v; store(); $('pin-new').value = '';
-      $('fam-msg').textContent = tr('Код изменён.');
-    });
-    $('btn-newfam').addEventListener('click', function () {
-      DB.parent = ''; unlocked = false; DB.current = ''; P = blank(); store();
-      renderLock(tr('Заведите профиль второго родителя.'));
-    });
     /* resetting asks for the answer to a three-digit sum, so a child cannot do it by accident */
     var ga, gb;
     function newGate() {

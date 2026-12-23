@@ -22,6 +22,7 @@ const M = require('../src/js/078_method.js');
   await p.goto('file://' + path.resolve(file)); await p.waitForTimeout(1500);
   if (lang === 'he' && await p.evaluate(() => LANG !== 'he')) { await p.click('#btn-lang'); await p.waitForTimeout(1000); }
   const shot = async n => { if (out) await p.screenshot({ path: out + '-' + lang + '-' + n + '.png' }); };
+  await require('./parent')(p);
   await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForTimeout(300);
   await p.click('[data-age="6"]'); await p.waitForTimeout(800);
   await shot('start');

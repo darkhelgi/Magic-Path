@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('off in the test')); });
-  await p.goto('file://' + require('path').resolve(file)); await p.waitForSelector('#new-name');
+  await p.goto('file://' + require('path').resolve(file)); await p.waitForSelector('#acc-new');
   await p.evaluate(lang => {
     const now = new Date(), day = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
     const l = lang === 'he' ? 'מ' : 'М', born = a => (now.getFullYear() - a) + '-01';
@@ -67,11 +67,18 @@ const { chromium } = require('playwright');
   await p.click('[data-stage-set="auto"]');
   await p.click('[data-age-set="7"]'); ok(await p.getAttribute('[data-age-set="7"]', 'aria-pressed') === 'true', 'age');
   /* family */
-  await p.click('#ptab-family'); await p.fill('#pin-new', '4321'); await p.press('#pin-new', 'Enter');
-  ok((await saved()).parents[0].pin === '4321', 'new code');
-  ok(await p.isVisible('#cloud-form') && await p.isVisible('#btn-export') && await p.isVisible('#btn-newfam'), 'cloud, backup, second parent');
+  await p.click('#ptab-main'); await p.click('#ppanel-main [data-go="family"]'); ok(await shown() === 'family', 'to the account');
+  await p.context().route(/supabase\.co/, r => r.abort()); /* no real account from a test */
+  await p.fill('#acc-mail', 'parent@example.com'); await p.fill('#acc-pass', 'secret77'); await p.click('#acc-new');
+  await p.waitForSelector('#join-form');
+  const f = (await saved()).parents;
+  ok(f.length === 1 && f[0].id === 'f' && f[0].email === 'parent@example.com' && !f[0].pin && !/secret77/.test(JSON.stringify(f)), 'the old profile became an account');
+  if (out) await p.screenshot({ path: out + '-' + lang + '-800-account.png' });
+  await p.click('#ptab-main'); ok(!await p.$('#ppanel-main [data-go="family"]'), 'the reminder is gone'); await p.click('#ptab-family');
+  ok(await p.isVisible('#btn-export') && await p.isVisible('#cloud-out'), 'backup and the way out');
   const dl = p.waitForEvent('download'); await p.click('#btn-export');
-  ok(/^tropinka-.*json$/.test((await dl).suggestedFilename()), 'backup file');
+  const file2 = await dl; ok(/^tropinka-.*json$/.test(file2.suggestedFilename()), 'backup file');
+  ok(!/"h"/.test(require('fs').readFileSync(await file2.path(), 'utf8')), 'no password in the backup file');
   await p.click('.kidlist [data-kid="b"]'); ok(await shown() === 'main' && /Ben/.test(await text('.kid-line')), 'a child from the list opens the first tab');
   /* how the game teaches: from the first tab and from the last */
   await p.click('#btn-method-p'); ok(await p.isVisible('#method'), 'method'); await p.keyboard.press('Escape');
@@ -90,8 +97,9 @@ const { chromium } = require('playwright');
   await p.click('#btn-parents-close'); ok(!await p.isVisible('#parents'), 'closes');
   await open(); ok(await shown() === 'main', 'again on the first tab');
   /* a second parent has no children yet */
-  await p.click('#ptab-family'); await p.click('#btn-newfam');
-  await p.fill('#make-name', 'Mama'); await p.fill('#make-pin', '1111'); await p.press('#make-pin', 'Enter');
+  await p.click('#ptab-family'); await p.click('#cloud-out'); ok(!await p.$('.ptab'), 'out');
+  if (out) await p.screenshot({ path: out + '-' + lang + '-800-lock.png' });
+  await p.click('#acc-other'); await p.fill('#acc-mail', 'mama@example.com'); await p.fill('#acc-pass', 'secret88'); await p.click('#acc-new'); await p.waitForSelector('.ptab');
   await p.click('#ptab-main'); await p.click('[data-go="family"]'); ok(await shown() === 'family', 'to the family tab');
   for (const t of ['progress', 'settings', 'about']) await p.click('#ptab-' + t);
   console.log(lang, bad.length || errs.length ? 'FAIL' : 'ok', JSON.stringify({ bad, errs }));

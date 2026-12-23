@@ -15,6 +15,7 @@ const { chromium } = require('playwright');
   });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await require('./parent')(p);
   await p.fill('#new-name', 'D'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(600);
   const isLetter = o => lang === 'he' ? /^[א-ת][\u05BC\u05C1\u05C2]?$/.test(o) : /^[А-ЯЁ]$/.test(o);

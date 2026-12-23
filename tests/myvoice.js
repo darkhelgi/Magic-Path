@@ -72,6 +72,7 @@ const fs = require('fs'), path = require('path');
   await p.goto(url('index.html')); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
   res.noRecorderInGame = !(await p.evaluate(() => !!document.querySelector('#rec, #btn-myvoice')));
+  await require('./parent')(p);
   await p.fill('#new-name', lang === 'he' ? 'מיה' : 'Мия'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="7"]'); await p.waitForTimeout(800);
   const bb = await (await p.$('#btn-parents')).boundingBox();

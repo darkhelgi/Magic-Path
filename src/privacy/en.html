@@ -10,7 +10,7 @@
 <p>Oleg Kalachov, the developer of the game. For any question about data, write to <a href="mailto:@@MAIL@@">@@MAIL@@</a>.</p></section>
 <section><h3>What data the game has</h3>
 <ul>
-<li><b>The parent's account:</b> an e-mail address and a password. They are needed to sign in, to open the parents' page and to move progress to another device. The password itself is kept neither on the device nor on the server, only a digest that lets us check it.</li>
+<li><b>The parent's account:</b> an e-mail address and a password. They are needed to sign in, to open the parents' page and to move progress to another device. Only letters with a code come to this address: to confirm it and to change a forgotten password. We send no advertising. The password itself is kept neither on the device nor on the server, only a digest that lets us check it.</li>
 <li><b>Children:</b> the name you typed (a nickname is fine), the month and year of birth worked out from the age chosen, the look of the hero, answers and mistakes, levels, finds, days and time of play. The game uses them to choose tasks and to show you the progress. They are kept on the device. If the account is connected to the cloud, a copy is saved on the server after every path. Other families cannot see it; only the developer has technical access to the server.</li>
 <li><b>The common rating:</b> off until you switch it on for a child. Then all players see a name from a ready-made list (for example, “Brave Hedgehog”), the hero, the age stage, the experience, the rank and the number of paths. The child's real name never appears in the rating.</li>
 <li><b>Statistics for the authors:</b> a random number for the child and figures per day: paths, answers, right answers and seconds spent on tasks, plus the age stage, the language and the version of the game. There is no name, e-mail or hero in them. The same number is kept in the copy of the progress, so that the statistics can be erased together with the child. The statistics are sent only if you have allowed them, on the first screen or on the parents' page. You can change your decision there, in the settings tab.</li>
@@ -24,6 +24,7 @@
 <ul>
 <li><b>Supabase</b>: the database and the sign-in. The server is in Frankfurt, Germany.</li>
 <li><b>GitHub</b> (USA): hosts the pages of the game on the web.</li>
+<li><b>Google</b> (Gmail): sends the letters with the code, so Google sees the address we write to. The letters hold no data about children.</li>
 </ul>
 <p>We give the data to nobody else unless the law requires it. The data travels over an encrypted connection (HTTPS). The rules of the database do not let one family see or change the data of another.</p></section>
 <section><h3>How long the data is kept</h3>

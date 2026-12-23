@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.44** (страница «Для родителей» по вкладкам, один аккаунт родителя по почте). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.46** (страница «Для родителей» по вкладкам, один аккаунт родителя по почте). Что менялось — в [docs/reports](docs/reports).
 
 ## Как устроен репозиторий
 
@@ -28,6 +28,7 @@ src/
   js/075_balloons.js мини-игра «Лопни шарик» (окошко с шариками)
   js/076_coins.js    задания «Сколько шекелей?»: монеты 10, 5, 2 и 1 ₪
   js/078_method.js   страница «Как игра учит» для взрослых: тексты на двух языках и источники
+  js/079_scales.js   мини-игра «Сундук с весами»: задания по возрасту и окошко с весами
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
   css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики
@@ -60,9 +61,11 @@ node tests/tasks.js src/js                                   # генераци�
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
 node tests/levels.js dist/index.html ru                       # уровни малышей: открываются при 80% (ru или he)
 node tests/method.js dist/index.html ru                       # страница «Как игра учит» (ru или he)
+node tests/twin.js dist/index.html ru                         # до 6 лет примеры повторены предметами (ru или he)
 node tests/parents.js dist/index.html ru                      # страница «Для родителей»: вкладки, настройки, семья (ru или he)
 node tests/account.js dist/index.html ru                     # аккаунт родителя: вход, регистрация, без интернета, старый код (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
+node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере
 node tests/stats_test.js dist/index.html dist/admin.html     # анонимная статистика и админка (нужен локальный PostgreSQL, база tropinka_test)

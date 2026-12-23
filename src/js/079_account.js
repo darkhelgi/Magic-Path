@@ -1,4 +1,4 @@
-/* The parent's password on this device (2.44): only a salted, repeated SHA-256 is kept, so the parents' page opens
+/* The parent's password on this device (2.46): only a salted, repeated SHA-256 is kept, so the parents' page opens
    without the internet too. Written out in plain JavaScript, because crypto.subtle is missing where the game is opened
    as a file on some tablets. */
 var PassHash = (function () {

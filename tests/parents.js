@@ -1,4 +1,4 @@
-// The parents' page in five tabs (2.44): the tabs, the child on top, the parts that open, every switch and form.
+// The parents' page in five tabs (2.46): the tabs, the child on top, the parts that open, every switch and form.
 // node tests/parents.js dist/index.html ru|he [shots/parents]
 const { chromium } = require('playwright');
 (async () => {

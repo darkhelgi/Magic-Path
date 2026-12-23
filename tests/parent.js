@@ -1,4 +1,4 @@
-// The game asks for a parent's account before the first player (2.44). A test that starts on a clean device makes one here:
+// The game asks for a parent's account before the first player (2.46). A test that starts on a clean device makes one here:
 // without the server, so it stays inside the browser and no real account is created.
 // await require('./parent')(p);
 module.exports = async p => {

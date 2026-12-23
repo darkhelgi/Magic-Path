@@ -1,4 +1,4 @@
-// "How the game teaches" (2.41): opens from the start screen and from the parents' page, in both languages; every number leads to a source.
+// "How the game teaches" (2.41): opens from the parents' page only (2.44), in both languages; every number leads to a source.
 // node tests/method.js dist/index.html ru|he [shots/method]
 const { chromium } = require('playwright');
 const path = require('path');
@@ -26,9 +26,16 @@ const M = require('../src/js/078_method.js');
   await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForTimeout(300);
   await p.click('[data-age="6"]'); await p.waitForTimeout(800);
   await shot('start');
+  ok(!await p.evaluate(() => /Как игра учит|אֵיךְ הַמִּשְׂחָק מְלַמֵּד/.test(document.getElementById('panel').textContent)), 'no button on the start screen');
+  /* the parents' page: hold the button for five seconds, then the family code */
+  await p.hover('#btn-parents'); await p.mouse.down(); await p.waitForTimeout(5300); await p.mouse.up();
+  ok(await p.isVisible('#parents'), 'parents open');
+  if (await p.$('#make-name')) { await p.fill('#make-name', 'Mama'); await p.fill('#make-pin', '1234'); await p.press('#make-pin', 'Enter'); }
+  else if (await p.$('#lock-pin')) { await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); }
+  await p.waitForTimeout(500);
   for (const [w, h] of [[1280, 800], [800, 1280], [390, 800]]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(200);
-    await p.click('#btn-method');
+    await p.click('#btn-method-p');
     ok(await p.isVisible('#method'), 'opens at ' + w);
     ok(await p.$eval('#method', m => m.scrollWidth <= m.clientWidth), 'no sideways scroll at ' + w);
     await shot('page-' + w);
@@ -44,20 +51,9 @@ const M = require('../src/js/078_method.js');
       await p.click('#btn-method-lang');
     }
     if (w === 1280) await p.keyboard.press('Escape'); else await p.click('#btn-method-close');
-    ok(!await p.isVisible('#method'), 'closes at ' + w);
+    ok(!await p.isVisible('#method') && await p.isVisible('#parents'), 'closes only the top page at ' + w);
   }
   await p.setViewportSize({ width: 1280, height: 800 });
-  /* the parents' page: hold the button for five seconds, then the family code */
-  await p.hover('#btn-parents'); await p.mouse.down(); await p.waitForTimeout(5300); await p.mouse.up();
-  ok(await p.isVisible('#parents'), 'parents open');
-  if (await p.$('#make-name')) { await p.fill('#make-name', 'Mama'); await p.fill('#make-pin', '1234'); await p.press('#make-pin', 'Enter'); }
-  else if (await p.$('#lock-pin')) { await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); }
-  await p.waitForTimeout(500);
-  if (await p.$('#btn-method-p')) {
-    await p.click('#btn-method-p'); ok(await p.isVisible('#method'), 'opens over the parents page');
-    await p.keyboard.press('Escape');
-    ok(!await p.isVisible('#method') && await p.isVisible('#parents'), 'Escape closes only the top page');
-  } else bad.push('no button on the parents page');
   console.log(lang, bad.length || errs.length ? 'FAIL' : 'ok', JSON.stringify({ bad, errs }));
   await b.close(); process.exit(bad.length || errs.length ? 1 : 0);
 })();

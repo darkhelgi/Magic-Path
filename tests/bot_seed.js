@@ -9,7 +9,7 @@ const fs = require('fs');
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
   await p.exposeFunction('__said', t => said.push(t));
-  await p.addInitScript((lang) => {
+  await p.addInitScript((lang) => { window.TROPINKA_SCALES_P = 0;
     if (lang === 'he') { try { localStorage.setItem('zl-lang', 'he'); } catch (e) {} }
     const S = window.speechSynthesis;
     if (S) {

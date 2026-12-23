@@ -1,4 +1,4 @@
-// One account for the parent (2.44): signing in, signing up, the old code, no internet, a new password, two devices.
+// One account for the parent (2.46): signing in, signing up, the old code, no internet, a new password, two devices.
 // node tests/account.js dist/index.html ru|he [shots/account]      starts its own stand-in server (tests/mock.js)
 const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path');
 (async () => {
@@ -74,7 +74,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     await net(C, true); await again(C); await menu(C); await enter(C, '', 'secret77'); await C.waitForSelector('.ptab'); await C.waitForTimeout(500);
     d = await dump(); ok(d.users['two@example.com'] && d.kids.some(k => k.name === 'Ben'), 'joined later');
 
-    /* a family from before 2.44: a name and a code; its children stay */
+    /* a family from before 2.46: a name and a code; its children stay */
     const old = { current: '', parent: 'f', parents: [{ id: 'f', name: 'Папа', pin: '1234' }], players: [{ id: 'k', name: 'Kfir', parent: 'f', born: '2021-01' }], data: { k: { lang, stars: 7 } } };
     const D = await dev(old);
     ok(await D.$('.player') && !await D.$('#new-name'), 'old players play on'); await D.click('#btn-newkid');

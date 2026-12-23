@@ -7,4 +7,3 @@
 .cloudkids { list-style: none; padding: 0; display: grid; gap: 8px; }
 .cloudkids li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .cloudkids input[type=text] { max-width: 14em; }
-.cloudbox input[type=email], .cloudbox input[type=password] { max-width: 20em; }

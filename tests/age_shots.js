@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
   if (lang === 'he') await p.addInitScript(() => { try { localStorage.setItem('zl-lang', 'he'); } catch (e) {} });
   await p.goto(/^(https?|file):/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await require('./parent')(p);
   await p.fill('#new-name', 'Кфир'); await p.click('#new-player .go'); await p.waitForTimeout(600);
   await p.screenshot({ path: out + '-age.png' });
   await p.click('[data-age="3"]'); await p.waitForTimeout(800);
@@ -22,6 +23,7 @@ const { chromium } = require('playwright');
   await p.screenshot({ path: out + '-pre.png' });
   if (await p.$('#make-name')) { await p.fill('#make-name', 'Мама'); await p.fill('#make-pin', '1234'); await p.click('#make button'); await p.waitForTimeout(800); }
   else if (await p.$('#lock-pin')) { await p.fill('#lock-pin', '1234'); await p.click('#lock button'); await p.waitForTimeout(800); }
+  await p.click('#ptab-settings');
   const box = await p.$('.agebox');
   if (box) { await box.scrollIntoViewIfNeeded(); await p.screenshot({ path: out + '-parents.png' });
     await p.click('[data-stage-set="4"]'); await p.waitForTimeout(500); await (await p.$('.agebox')).scrollIntoViewIfNeeded(); await p.screenshot({ path: out + '-parents2.png' }); }

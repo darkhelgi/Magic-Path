@@ -55,7 +55,7 @@ Supabase может показать предупреждение про `tropin
 Включить:
 1. Выполнить обновлённый `schema.sql` целиком (SQL Editor → Run). Он добавит таблицы `tropinka_stats`, `tropinka_admins`
    и функции `tropinka_stat`, `tropinka_admin_stats`.
-2. Завести аккаунт администратора, если его ещё нет: в игре Родителям → Облако → «Создать аккаунт»
+2. Завести аккаунт администратора, если его ещё нет: на первом экране игры «Создать аккаунт»
    (или Supabase → Authentication → Users → Add user).
 3. Дать этому аккаунту доступ (почту писать маленькими буквами):
    `insert into public.tropinka_admins (email) values ('ваша@почта') on conflict do nothing;`

@@ -17,6 +17,7 @@ const path = require('path');
       const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); }, lang);
     await p.goto('file://' + path.resolve(file)); await p.waitForTimeout(1500);
     if (lang === 'he' && await p.evaluate(() => LANG !== 'he')) { await p.click('#btn-lang'); await p.waitForTimeout(1000); }
+    await require('./parent')(p);
     await p.fill('#new-name', 'T'); await p.click('#new-player .go'); await p.waitForTimeout(300);
     await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(600);
     await p.click('#btn-sound'); /* the recorded voice reads in real time */ await p.click('#btn-go'); await p.waitForTimeout(1200);

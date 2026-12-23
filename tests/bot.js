@@ -26,6 +26,7 @@ const fs = require('fs');
   await p.goto(/^(https?|file):/.test(file) ? file : 'file://' + require('path').resolve(file));
   await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await require('./parent')(p);
   await p.fill('#new-name', lang === 'he' ? 'מיה' : 'Мия');
   await p.click('#new-player .go');
   /* 2.27: a new player tells their age */

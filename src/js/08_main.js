@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.40';
+  var GAME_VERSION = '2.41';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2179,6 +2179,7 @@
       '<button type="button" class="tool" id="btn-balloons"><span>' + (LANG === 'he' ? '🎈 בָּלוֹנִים' : '🎈 Шарики') + '</span></button>' +
       '<button type="button" class="tool" id="btn-album"><span>' + (LANG === 'he' ? 'אַלְבּוֹם הַמִּפְלַצּוֹנִים' : 'Альбом монстриков') + '</span></button>' +
       tr('<button type="button" class="tool" id="btn-who"><span>Другой игрок</span></button></div>') +
+      '<div class="row">' + methodBtn('btn-method') + '</div>' +
       '<p class="hint" id="idle-note" hidden></p>' +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
       '</section>';
@@ -2187,6 +2188,7 @@
     $('btn-album').addEventListener('click', function () { Voice.stop(); renderAlbum(); });
     $('btn-map').addEventListener('click', function () { Voice.stop(); renderMap(); });
     $('btn-who').addEventListener('click', function () { Voice.stop(); renderWho(); });
+    $('btn-method').addEventListener('click', openMethod);
     /* the balloon glade: three games a day from the start screen, so it does not take the place of the paths */
     $('btn-balloons').addEventListener('click', function () {
       Voice.stop(); Sfx.unlock();
@@ -4165,6 +4167,7 @@
       voiceHtml() + cloudHtml() + backupHtml() +
       '<section><h3>' + (LANG === 'he' ? 'על המשחק' : 'О программе') + '</h3>' +
       '<p>' + (LANG === 'he' ? 'השביל המכושף — גרסה ' : 'Заколдованная тропинка — версия ') + GAME_VERSION + '.</p>' +
+      '<p class="row">' + methodBtn('btn-method-p') + '</p>' +
       '<p class="row"><label><input type="checkbox" id="paint-on"' + (Hero.Paint.rigOn ? ' checked' : '') + '> ' + tr('Рисованный герой (если планшет тормозит, выключите — будет простой герой)') + '</label></p>' +
       '<p class="row"><label><input type="checkbox" id="dodge-on"' + (balloonDodge() ? ' checked' : '') + '> ' +
         (LANG === 'he' ? 'בָּלוֹנִים: הַבָּלוֹנִים הַלֹּא נְכוֹנִים בּוֹרְחִים מֵהָעַכְבָּר עוֹד לִפְנֵי הַלְּחִיצָה (לְמַחְשֵׁב, קָשֶׁה יוֹתֵר)'
@@ -4204,6 +4207,7 @@
         var t = $('parents-body').querySelector('.kid-tab.is-on'); if (t) t.focus(); parents.scrollTop = 0;
       });
     });
+    $('btn-method-p').addEventListener('click', openMethod);
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
     if ($('btn-voice-load')) $('btn-voice-load').addEventListener('click', function () { $('voice-file').click(); });
     if ($('voice-file')) $('voice-file').addEventListener('change', function () {
@@ -4290,7 +4294,39 @@
     closeParents();
     if (!DB.current) { if (DB.parents.length && !parentNow()) renderFamily(); else renderWho(); }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !parents.hidden) closeParents(); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!method.hidden) closeMethod(); else if (!parents.hidden) closeParents(); });
+
+  /* ---------- how the game teaches (2.41): the grounds of the method, open to any adult without the parents' code ---------- */
+  var method = $('method'), methodFrom = null, methodLang = 'ru';
+  function methodBtn(id) {
+    return '<button type="button" class="tool" id="' + id + '"><span>' + (LANG === 'he' ? '📖 לַמְּבֻגָּרִים: אֵיךְ הַמִּשְׂחָק מְלַמֵּד' : '📖 Взрослым: как игра учит') + '</span></button>';
+  }
+  function renderMethod() {
+    var T = Method.TEXT[methodLang];
+    method.lang = methodLang; method.dir = methodLang === 'he' ? 'rtl' : 'ltr';
+    $('method-title').textContent = T.title;
+    var other = $('btn-method-lang');
+    other.firstElementChild.textContent = T.openIn; other.lang = methodLang === 'he' ? 'ru' : 'he';
+    $('btn-method-close').firstElementChild.textContent = T.close;
+    $('method-body').innerHTML = Method.html(methodLang, CONTACT_MAIL, CONTACT_TG);
+    method.scrollTop = 0;
+  }
+  function openMethod() {
+    Voice.stop();
+    methodLang = LANG; methodFrom = document.activeElement;
+    renderMethod(); method.hidden = false; $('btn-method-close').focus();
+  }
+  function closeMethod() {
+    method.hidden = true;
+    if (methodFrom && methodFrom.focus) methodFrom.focus();
+  }
+  $('btn-method-close').addEventListener('click', closeMethod);
+  /* only the page changes its language, not the game */
+  $('btn-method-lang').addEventListener('click', function () { methodLang = methodLang === 'he' ? 'ru' : 'he'; renderMethod(); });
+  $('method-body').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.cite'), li = b && $('m-src-' + b.getAttribute('data-src'));
+    if (li) { li.scrollIntoView({ block: 'center' }); li.focus({ preventScroll: true }); }
+  });
 
   /* ---------- what the narrator says ---------- */
   var SAYS = {

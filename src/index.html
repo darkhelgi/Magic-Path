@@ -12,6 +12,7 @@
 <style id="rank-css">@@INLINE css/40_rank.css@@</style>
 <style id="balloon-css">@@INLINE css/50_balloons.css@@</style>
 <style id="coin-css">@@INLINE css/60_coins.css@@</style>
+<style id="method-css">@@INLINE css/70_method.css@@</style>
 </head>
 <body>
 <div id="app" data-phase="start">
@@ -49,6 +50,19 @@
   </div>
 </div>
 
+<div class="sheet" id="method" role="dialog" aria-modal="true" aria-labelledby="method-title" hidden>
+  <div class="sheet-in">
+    <header class="sheet-head">
+      <h2 id="method-title"></h2>
+      <div class="m-btns">
+        <button type="button" class="tool" id="btn-method-lang"><span></span></button>
+        <button type="button" class="tool" id="btn-method-close"><span></span></button>
+      </div>
+    </header>
+    <div class="sheet-in" id="method-body"></div>
+  </div>
+</div>
+
 <script id="lang">@@INLINE js/01_lang.js@@</script>
 
 <script id="logic">@@INLINE js/02_logic.js@@</script>
@@ -66,6 +80,7 @@
 
 <script id="coins">@@INLINE js/076_coins.js@@</script>
 <script id="myvoice">@@INLINE js/077_myvoice.js@@</script>
+<script id="method-text">@@INLINE js/078_method.js@@</script>
 <script type="application/octet-stream" id="voice-pack">@@VOICEPACK@@</script>
 
 <script>@@INLINE js/08_main.js@@</script>

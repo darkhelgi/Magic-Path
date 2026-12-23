@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.54';
+  var GAME_VERSION = '2.58';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -4409,7 +4409,9 @@
       }, 1);
       var name = 'tropinka-' + dayKey() + '.json', done = he ? 'הקובץ נשמר בתיקיית ההורדות.' : 'Файл сохранён в папку «Загрузки».';
       /* inside Claude the page saves through the viewer; on its own it uses an ordinary download */
-      var host = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
+      /* the Android app asks where to put the file */
+      var host = App.on ? Promise.resolve({ save: function (f) { done = he ? 'הקובץ נשמר.' : 'Файл сохранён.'; return App.save(f.filename, new Blob([f.data], { type: 'application/json' })); } }) :
+        window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
       host.then(function (dl) {
         if (dl) {
           return dl.save({ filename: name, data: data }).then(function () { note.textContent = done; }, function (e) {

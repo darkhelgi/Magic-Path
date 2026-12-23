@@ -1,6 +1,6 @@
 /* "The chest on the scales" (2.45): a chest on the path is locked with a bolt, and the bolt hangs on a pair of scales.
    A load lies on the left pan; the child puts weights (or things) on the right one. When both pans weigh the same,
-   the beam comes level, the rope pulls the bolt out and the chest opens. Nothing is lost by trying: a pan that is
+   the beam comes level, the rope pulls the bolt out and the chest opens. The parts are painted (2.60, art/scales.json). Nothing is lost by trying: a pan that is
    too heavy goes down, and any weight can be taken off again.
    Scales.make(stage, max, level, r) gives a puzzle, Scales.open(o) shows it. */
 var Scales = (function () {
@@ -69,49 +69,64 @@ var Scales = (function () {
   /* ---------- drawing ---------- */
   var NS = 'http://www.w3.org/2000/svg';
   /* two layouts: wide (tablet, computer) and tall (a phone held upright) */
-  var WIDE = { w: 1000, h: 560, px: 320, py: 96, half: 205, drop: 212, foot: 412, chest: [650, 146, 300], pull: 44, shelf: 512, rows: 1 };
-  var TALL = { w: 640, h: 990, px: 320, py: 420, half: 195, drop: 212, foot: 738, chest: [350, 140, 260], pull: 40, shelf: 846, rows: 2 };
-  var PAN = 206; /* width of a pan */
-  var LIFT = 92; /* how far the bolt goes up, in the units of the chest; the same number stands in the css */
+  var WIDE = { w: 1000, h: 560, px: 320, py: 96, half: 205, drop: 212, foot: 418, chest: [648, 178, 300], pull: 42, shelf: 512, rows: 1 };
+  var TALL = { w: 640, h: 1000, px: 320, py: 420, half: 195, drop: 212, foot: 742, chest: [350, 152, 260], pull: 40, shelf: 852, rows: 2 };
+  var PAN = 188; /* width of a pan between its cords */
+  var ROPE = 17; /* how high over the middle of a wheel the rope runs */
+  var PLANK = 28; /* thickness of the shelf */
+  var BOLT = [96, 58]; /* the ring of the bolt, in the units of the chest */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  /* the painted parts: { src, box: where the picture lies around its joint, in units of the game } */
+  var parts = null;
+  function art(name) {
+    if (!parts) { var el = document.getElementById('art-scales'); parts = JSON.parse(el.textContent); el.parentNode.removeChild(el); }
+    return parts[name];
+  }
+  function pic(name, k, cls) {
+    var a = art(name), b = a.box; k = k || 1;
+    return '<image' + (cls ? ' class="' + cls + '"' : '') + ' href="' + a.src + '" x="' + (b[0] * k).toFixed(2) + '" y="' + (b[1] * k).toFixed(2) + '" width="' + (b[2] * k).toFixed(2) + '" height="' + (b[3] * k).toFixed(2) + '" preserveAspectRatio="none"/>';
+  }
+  /* a piece of a painted part, from x0 to x1 and from y0 to y1 of its picture (0..1), stretched over a rectangle */
+  function piece(name, x0, y0, x1, y1, x, y, w, h) {
+    var a = art(name), W = 1000, H = 1000;
+    return '<svg x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" viewBox="' + [x0 * W, y0 * H, (x1 - x0) * W, (y1 - y0) * H].join(' ') + '" preserveAspectRatio="none"><image href="' + a.src + '" width="' + W + '" height="' + H + '" preserveAspectRatio="none"/></svg>';
+  }
+  /* a plank of any length: its brass ends keep their shape, the wood between them is stretched */
+  function plank(x, y, w, h) {
+    var b = art('shelf').box, e = 0.036, c = e * b[2] * h / b[3];
+    return piece('shelf', e, 0, 1 - e, 1, x + c - 0.5, y, w - 2 * c + 1, h) + piece('shelf', 0, 0, e, 1, x, y, c, h) + piece('shelf', 1 - e, 0, 1, 1, x + w - c, y, c, h);
+  }
   function sizeOf(q, v, big) {
     if (q.mode === 'things') return 58;
     return Math.round(50 + 24 * Math.min(1, v / big));
   }
   /* a weight stands on (0, 0); iron ones belong to the lock, brass ones are the child's */
   function weightSvg(v, s, iron, dots) {
-    var h = s * 0.8, t = s * 0.36, b = s * 0.48, ink = iron ? '#f4f1e4' : '#4a2f00', d = '', i;
+    var ink = iron ? '#fffbe8' : '#3d2600', d = '', i;
     if (dots && v <= 5) for (i = 0; i < v; i++) d += '<circle cx="' + ((i - (v - 1) / 2) * s * 0.155).toFixed(1) + '" cy="' + (-s * 0.13).toFixed(1) + '" r="' + (s * 0.055).toFixed(1) + '" fill="' + ink + '"/>';
-    return '<rect x="' + (-s * 0.1).toFixed(1) + '" y="' + (-h - s * 0.12).toFixed(1) + '" width="' + (s * 0.2).toFixed(1) + '" height="' + (s * 0.2).toFixed(1) + '" fill="url(#sc-' + (iron ? 'iron' : 'brass') + ')"/>' +
-      '<ellipse cx="0" cy="' + (-h - s * 0.15).toFixed(1) + '" rx="' + (s * 0.2).toFixed(1) + '" ry="' + (s * 0.11).toFixed(1) + '" fill="url(#sc-' + (iron ? 'iron' : 'brass') + ')" stroke="' + (iron ? '#1f262c' : '#7d5510') + '" stroke-width="1.5"/>' +
-      '<path d="M' + -t + ' ' + -h + 'H' + t + 'Q' + (t + 5) + ' ' + -h + ' ' + (t + 6) + ' ' + (-h + 6) + 'L' + b + ' -5Q' + b + ' 0 ' + (b - 5) + ' 0H' + (5 - b) + 'Q' + -b + ' 0 ' + -b + ' -5L' + (-t - 6) + ' ' + (-h + 6) + 'Q' + (-t - 5) + ' ' + -h + ' ' + -t + ' ' + -h + 'Z" fill="url(#sc-' + (iron ? 'iron' : 'brass') + ')" stroke="' + (iron ? '#1f262c' : '#7d5510') + '" stroke-width="2"/>' +
-      '<text x="0" y="' + (-h * (d ? 0.56 : 0.45)).toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="' + Math.round(s * (d ? 0.42 : 0.5)) + '" font-weight="700" fill="' + ink + '">' + v + '</text>' + d;
+    return pic(iron ? 'iron' : 'brass', s) +
+      '<text x="0" y="' + (-s * (d ? 0.44 : 0.35)).toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="' + Math.round(s * (d ? 0.44 : 0.54)) + '" font-weight="800" fill="' + ink + '" stroke="' + (iron ? '#1d242b' : '#ffe9a8') + '" stroke-width="' + (s * 0.05).toFixed(1) + '" stroke-linejoin="round" paint-order="stroke">' + v + '</text>' + d;
   }
   function thingSvg(th, s) {
     return th.pic ? '<image href="' + th.pic + '" x="' + -s / 2 + '" y="' + -s + '" width="' + s + '" height="' + s + '"/>'
       : '<text x="0" y="' + -s * 0.46 + '" text-anchor="middle" dominant-baseline="central" font-size="' + s * 0.86 + '">' + esc(th.emoji) + '</text>';
   }
-  /* the painted chest of the game is cut along the edge of its lid; without the picture a plain one is drawn */
-  function chestSvg(L, pic) {
-    var x = L.chest[0], y = L.chest[1], k = L.chest[2] / 260, cut = 'M0 115L70 117L186 117L260 98';
-    var art = pic ? '<image href="' + pic + '" width="260" height="206"/>'
-      : '<path d="M8 206V60Q8 6 60 6H200Q252 6 252 60V206Z" fill="#a8662e" stroke="#5f3714" stroke-width="5"/><path d="M8 116H252M62 6V206M198 6V206" stroke="#e0a93a" stroke-width="13"/><rect x="72" y="92" width="48" height="52" rx="9" fill="#f2c14e" stroke="#7d5510" stroke-width="3"/>';
-    return '<g transform="translate(' + x + ' ' + y + ') scale(' + k.toFixed(3) + ')">' +
-      '<ellipse cx="128" cy="203" rx="138" ry="13" fill="rgba(20,40,20,.28)"/>' +
-      '<g class="sc-in"><path d="M8 117L78 92L256 92L256 101L186 121Z" fill="#2c1808"/><path d="M26 118Q48 84 92 88Q120 66 158 84Q212 76 240 104L186 121Z" fill="url(#sc-glow)" stroke="#b87a14" stroke-width="2"/></g>' +
-      '<g clip-path="url(#sc-low)">' + art + '</g>' +
-      '<g class="sc-lid"><g clip-path="url(#sc-top)">' + art + '</g></g>' +
-      '<g class="sc-rays"><circle cx="118" cy="84" r="150" fill="url(#sc-ray)"/></g>' +
-      /* two staples and the bolt through them */
-      '<g class="sc-bolt"><rect x="88" y="54" width="16" height="112" rx="7" fill="url(#sc-iron)" stroke="#1f262c" stroke-width="2.5"/>' +
-      '<circle cx="96" cy="45" r="10" fill="none" stroke="#3c4750" stroke-width="6"/></g>' +
-      '<path d="M76 147v-13q0-5 5-5h30q5 0 5 5v13" fill="none" stroke="#59656f" stroke-width="8" stroke-linecap="round"/>' +
-      '<g class="sc-lidstaple"><path d="M76 105V92q0-5 5-5h30q5 0 5 5v13" fill="none" stroke="#59656f" stroke-width="8" stroke-linecap="round"/></g>' +
-      '</g><defs><clipPath id="sc-top"><path d="' + cut + 'V-20H0Z"/></clipPath><clipPath id="sc-low"><path d="' + cut + 'V226H0Z"/></clipPath></defs>';
+  /* the chest is painted shut and open; the bolt goes through two staples, whose bars lie over it */
+  function chestSvg(L) {
+    var k = L.chest[2] / 260;
+    return '<g transform="translate(' + L.chest[0] + ' ' + L.chest[1] + ') scale(' + k.toFixed(3) + ')">' +
+      '<circle class="sc-rays" cx="140" cy="60" r="200" fill="url(#sc-ray)"/>' +
+      '<ellipse cx="128" cy="203" rx="138" ry="12" fill="rgba(20,40,20,.28)"/>' +
+      pic('shut', 1, 'sc-shut') +
+      '<g class="sc-bolt" style="--up:' + (-lift(L)).toFixed(1) + 'px"><g transform="translate(' + BOLT.join(' ') + ')">' + pic('bolt') + '</g></g>' +
+      /* the lid swings open in front of the bolt, which is out by then */
+      pic('staples', 1, 'sc-shut') + pic('wide', 1, 'sc-wide') + '</g>';
   }
+  /* how far the bolt goes up, in the units of the chest: its ring stops under the wheel */
+  function lift(L) { return (L.chest[1] - L.pull - 34) / (L.chest[2] / 260) + BOLT[1]; }
 
   /* ---------- the window ----------
-     o: { puzzle, thing {pic, emoji}, chest (picture address), backdrop(w, h) -> a canvas with the place around, title, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
+     o: { puzzle, thing {pic, emoji}, backdrop(w, h) -> a canvas with the place around, title, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
           count (say how many things lie on the pan), sign (show < and > while weighing), totals (show both weights from the start),
           say {ask, heavy, light, other, done}, equation(right weights) -> what is said about the result, voice(text), sound(name),
           reward(res) -> {html, say, paint(card)} }
@@ -151,33 +166,28 @@ var Scales = (function () {
         if (want === L) return;
         if (L) scenery();
         L = want; drag = null;
-        var c = L.chest, k = c[2] / 260, bx = c[0] + 96 * k, by = c[1] + 36 * k, top = L.py - 52, planks = '', i;
-        for (i = 0; i < L.rows; i++) planks += '<rect x="24" y="' + (L.shelf + i * 118) + '" width="' + (L.w - 48) + '" height="20" rx="7" fill="url(#sc-wood)" stroke="#6b431c" stroke-width="2"/>';
+        var c = L.chest, k = c[2] / 260, bx = c[0] + BOLT[0] * k, by = c[1] + (BOLT[1] - 7) * k, top = L.py - 52, high = L.pull - ROPE, planks = '', i;
+        for (i = 0; i < L.rows; i++) planks += plank(24, L.shelf + i * 112, L.w - 48, PLANK);
         field.innerHTML = '<svg class="sc-svg" viewBox="0 0 ' + L.w + ' ' + L.h + '" direction="ltr">' +
-          '<defs><linearGradient id="sc-brass" x1="0" x2="1"><stop offset="0" stop-color="#d79a2b"/><stop offset=".35" stop-color="#ffe08a"/><stop offset="1" stop-color="#c98a1e"/></linearGradient>' +
-          '<linearGradient id="sc-iron" x1="0" x2="1"><stop offset="0" stop-color="#3f4a53"/><stop offset=".35" stop-color="#83919c"/><stop offset="1" stop-color="#36414a"/></linearGradient>' +
-          '<linearGradient id="sc-wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c98b4a"/><stop offset="1" stop-color="#92602b"/></linearGradient>' +
-          '<radialGradient id="sc-glow"><stop offset="0" stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffdf6b"/><stop offset="1" stop-color="#e79a1f"/></radialGradient>' +
-          '<radialGradient id="sc-ray"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs>' +
-          '<ellipse cx="' + L.px + '" cy="' + (L.foot + 8) + '" rx="150" ry="13" fill="rgba(20,40,20,.22)"/>' +
-          chestSvg(L, o.chest) +
+          '<defs><radialGradient id="sc-ray"><stop offset="0" stop-color="#fff3b0" stop-opacity="1"/><stop offset=".45" stop-color="#ffe98a" stop-opacity=".7"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs>' +
+          '<ellipse cx="' + L.px + '" cy="' + (L.foot + 2) + '" rx="112" ry="10" fill="rgba(20,40,20,.25)"/>' +
+          /* the post, higher on a phone, and the arm that carries the second wheel */
+          (top > L.pull + 4 ? piece('stand', 0.44, 0.02, 0.565, 0.19, L.px - 12.2, L.pull - 6, 24.4, top - L.pull + 10) : '') +
+          plank(L.px - 16, L.pull - 7, bx - L.px + 32, 15) +
+          '<g transform="translate(' + L.px + ' ' + L.py + ')">' + pic('stand') + '</g>' +
+          chestSvg(L) +
           /* the rope: from the scales over two wheels down to the bolt */
-          '<path class="sc-rope" d="M' + L.px + ' ' + top + 'V' + (L.pull - 13) + 'H' + bx + '"/>' +
-          '<path class="sc-rope sc-end-rope" d="M' + bx + ' ' + (L.pull - 13) + 'V' + by + '" style="transform-origin:0 ' + (L.pull - 13) + 'px;--k:' + (1 - LIFT * k / (by - L.pull + 13)).toFixed(3) + '"/>' +
-          '<g class="sc-wheel" transform="translate(' + L.px + ' ' + L.pull + ')"><g class="sc-turn"><circle r="15"/><path d="M-10 0H10M0 -10V10"/></g></g>' +
-          '<g class="sc-wheel" transform="translate(' + bx + ' ' + L.pull + ')"><g class="sc-turn"><circle r="15"/><path d="M-10 0H10M0 -10V10"/></g></g>' +
-          /* the stand */
-          '<path d="M' + (L.px - 95) + ' ' + (L.foot + 6) + 'Q' + (L.px - 90) + ' ' + (L.foot - 22) + ' ' + (L.px - 16) + ' ' + (L.foot - 26) + 'H' + (L.px + 16) + 'Q' + (L.px + 90) + ' ' + (L.foot - 22) + ' ' + (L.px + 95) + ' ' + (L.foot + 6) + 'Z" fill="url(#sc-wood)" stroke="#6b431c" stroke-width="3"/>' +
-          '<rect x="' + (L.px - 10) + '" y="' + top + '" width="20" height="' + (L.foot - 24 - top) + '" rx="6" fill="url(#sc-wood)" stroke="#6b431c" stroke-width="3"/>' +
+          '<path class="sc-rope" d="M' + (L.px - ROPE) + ' ' + (L.py - 8) + 'V' + L.pull + 'A' + ROPE + ' ' + ROPE + ' 0 0 1 ' + L.px + ' ' + high + 'H' + (bx - ROPE) + 'A' + ROPE + ' ' + ROPE + ' 0 0 1 ' + bx + ' ' + L.pull + '"/>' +
+          '<path class="sc-rope sc-end-rope" d="M' + bx + ' ' + L.pull + 'V' + by + '" style="transform-origin:0 ' + L.pull + 'px;--k:' + (1 - lift(L) * k / (by - L.pull)).toFixed(3) + '"/>' +
+          [L.px, bx - ROPE].map(function (x) { return '<g transform="translate(' + x + ' ' + L.pull + ')"><g class="sc-turn">' + pic('wheel', 16) + '</g></g>'; }).join('') +
           '<g class="sc-sign" transform="translate(' + L.px + ' ' + (L.py + 128) + ')"><circle r="33"/><text text-anchor="middle" dominant-baseline="central" y="1"></text></g>' +
-          '<g class="sc-beam"><path d="M' + -L.half + ' -5Q' + -L.half / 2 + ' -15 0 -17Q' + L.half / 2 + ' -15 ' + L.half + ' -5V5Q' + L.half / 2 + ' 7 0 15Q' + -L.half / 2 + ' 7 ' + -L.half + ' 5Z" fill="url(#sc-brass)" stroke="#7d5510" stroke-width="3"/>' +
-          '<circle cx="' + -L.half + '" r="9" fill="#ffe08a" stroke="#7d5510" stroke-width="3"/><circle cx="' + L.half + '" r="9" fill="#ffe08a" stroke="#7d5510" stroke-width="3"/>' +
-          '<circle r="13" fill="#ffe08a" stroke="#7d5510" stroke-width="3"/></g>' +
+          '<g class="sc-beam"><g transform="scale(' + L.half / 205 + ' 1)">' + pic('beam') + '</g></g>' +
           ['left', 'right'].map(function (side) {
-            var e = PAN / 2;
-            return '<g class="sc-pan" data-pan="' + side + '"><path d="M' + (4 - e) + ' 0L0 ' + -L.drop + 'L' + (e - 4) + ' 0" fill="none" stroke="#7a6a4a" stroke-width="3"/>' +
-              '<g class="sc-load"></g><path d="M' + -e + ' 0H' + e + 'Q' + e * 0.8 + ' 24 0 25Q' + -e * 0.8 + ' 24 ' + -e + ' 0Z" fill="url(#sc-brass)" stroke="#7d5510" stroke-width="3"/>' +
-              '<g class="sc-total" transform="translate(0 47)"><rect x="-27" y="-18" width="54" height="36" rx="12"/><text text-anchor="middle" dominant-baseline="central" y="1"></text></g></g>';
+            /* the things lie behind the edge of the bowl and before the cords */
+            var b = art('pan').box, cut = (L.drop - b[1] - 1) / b[3];
+            return '<g class="sc-pan" data-pan="' + side + '">' + piece('pan', 0, 0, 1, cut, b[0], -L.drop + b[1], b[2], b[3] * cut) +
+              '<g class="sc-load"></g>' + piece('pan', 0, cut, 1, 1, b[0], -L.drop + b[1] + b[3] * cut, b[2], b[3] * (1 - cut)) +
+              '<g class="sc-total" transform="translate(0 52)"><rect x="-27" y="-18" width="54" height="36" rx="12"/><text text-anchor="middle" dominant-baseline="central" y="1"></text></g></g>';
           }).join('') +
           planks + '<g class="sc-shelf"></g><g class="sc-hand"></g></svg>';
         svg = field.firstChild;
@@ -213,19 +223,19 @@ var Scales = (function () {
           var list = on(side), rows = [], row = null, y = 0;
           list.forEach(function (it) {
             var w = it.s + 2;
-            if (!row || row.w + w > PAN - 6) { row = { w: 0, h: 0, a: [] }; rows.push(row); }
+            if (!row || row.w + w > PAN) { row = { w: 0, h: 0, a: [] }; rows.push(row); }
             row.a.push(it); row.w += w; row.h = Math.max(row.h, it.s * (q.mode === 'things' ? 1 : 1.04));
           });
           rows.forEach(function (rw) {
             var x = -rw.w / 2;
-            rw.a.forEach(function (it) { it.tx = x + it.s / 2 + 1; it.ty = y; x += it.s + 2; });
+            rw.a.forEach(function (it) { it.tx = x + it.s / 2 + 1; it.ty = y + 2; x += it.s + 2; });
             y -= rw.h;
           });
         });
         var n = q.bank.length, per = Math.ceil(n / L.rows), gap = (L.w - 80) / Math.max(per, L.rows > 1 ? 4 : 6);
         on('shelf').forEach(function (it) {
           var rw = Math.floor(it.slot / per), inRow = Math.min(per, n - rw * per);
-          it.tx = L.w / 2 + (it.slot % per - (inRow - 1) / 2) * gap; it.ty = L.shelf + rw * 118;
+          it.tx = L.w / 2 + (it.slot % per - (inRow - 1) / 2) * gap; it.ty = L.shelf + rw * 112 + 4;
         });
         if (jump) items.forEach(function (it) { it.x = it.tx; it.y = it.ty; });
       }

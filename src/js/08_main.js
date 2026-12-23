@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.55';
+  var GAME_VERSION = '2.60';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -702,8 +702,6 @@
       }
       return {
         has: !!PACKS && typeof fetch === 'function',
-        /* the daylight picture of a sprite this scene has, for the windows over the game (2.45) */
-        picture: function (name) { return img[name] ? img[name][0].src : ''; },
         prepare: function (names, pack) {
           if (!PACKS) return;
           wantNames = names; wantPack = pack || 'forest'; want = [];
@@ -2074,7 +2072,6 @@
     return {
       grow: function (seed, horizon, kind) { H0 = H; F = generate(seed, horizon, kind); },
       react: function (m, seconds) { mood = m; moodUntil = time + seconds; },
-      picture: function (name) { return Art.picture(name); },
       backdrop: backdrop,
       monster: function (type, st, boss) { mon = type == null || type < 0 ? null : { type: type, st: st, since: time, boss: !!(boss || (mon && mon.boss && mon.type === type)) }; },
       snap: function () {
@@ -6314,7 +6311,7 @@
     var heavy = THINGS.filter(function (x) { return x.e !== '🎈' && x.e !== '🌸'; }), th = heavy[Math.floor(Math.random() * heavy.length)]; /* a balloon weighs nothing */
     var q = Scales.make(ST, levelMax(S.level), S.level, Math.random), ask = q.mode === 'things' ? say.things : say.ask;
     setPhase('scales');
-    return Scales.open({ puzzle: q, thing: { pic: WORD_PIC[th.e] || '', emoji: th.e }, chest: Scene.picture('chest'), backdrop: Scene.backdrop, title: ask,
+    return Scales.open({ puzzle: q, thing: { pic: WORD_PIC[th.e] || '', emoji: th.e }, backdrop: Scene.backdrop, title: ask,
       say: { ask: ask, heavy: say.heavy, light: say.light, other: q.mode === 'num' ? say.other : say.heavy, done: say.done },
       count: q.mode === 'things', sign: ST >= 3, totals: ST <= 2, reduce: reduceMotion,
       equation: q.mode === 'things' ? null : scalesSpeech,

@@ -7,7 +7,7 @@
 .agerow { display: flex; flex-wrap: wrap; gap: .4em; justify-content: flex-start; }
 .agebox .tool.is-on { background: rgba(255, 211, 77, .35); box-shadow: 0 0 0 2px #ffd34d inset; }
 body.is-soft .answer { min-height: clamp(110px, 21vh, 170px); }
-/* 2.54: numbers and signs on the answers are larger; the youngest get the largest ones */
+/* 2.57: numbers and signs on the answers are larger; the youngest get the largest ones */
 .answer.is-num { font-size: clamp(2.6rem, min(8vw, 11vh), 4.25rem); line-height: 1.1; }
 body.is-soft .answer:not(.is-pic) { font-size: clamp(2.6rem, min(7vw, 11vh), 4rem); }
 body.is-soft .answer.is-num { font-size: clamp(3rem, min(9vw, 13vh), 5rem); }

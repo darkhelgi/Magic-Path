@@ -438,7 +438,7 @@ var Geo = (function () {
       var drawn = own.map(function (q) { return name(q.p); });
       ways = ways.filter(function (way) { return way.every(function (m) { return drawn.indexOf(name(move(B.parts[m.i].p, m.x, m.y))) >= 0; }); });
     }
-    var miss = 0, sel = null, drag = null, over = false;
+    var miss = 0, drag = null, over = false;
     /* places still open for a part, given what already lies in the frame, as positions on the drawing */
     function openFor(it) {
       var got = {}, res = [];
@@ -456,15 +456,9 @@ var Geo = (function () {
     }
     function place(p) { var q = svg.createSVGPoint(); q.x = p.clientX; q.y = p.clientY; return q.matrixTransform(svg.getScreenCTM().inverse()); }
     function onBoard(q) { return q.x >= L.b[0] && q.x <= L.b[0] + L.b[2] && q.y >= L.b[1] && q.y <= L.b[1] + L.b[3]; }
-    function pick(it) {
-      if (sel) sel.el.classList.remove('is-sel');
-      sel = it; if (it) { it.el.classList.add('is-sel'); svg.appendChild(it.el); }
-      el.classList.toggle('has-sel', !!it);
-    }
     function back(it) { it.el.classList.add('is-back'); set(it, it.home.x, it.home.y); setTimeout(function () { it.el.classList.remove('is-back'); }, 260); }
     /* x, y — where the part's top left corner was let go; reach — how far from its place it may be */
     function put(it, x, y, reach) {
-      pick(null);
       var best = null, far = 1e9;
       openFor(it).forEach(function (c) { var l = Math.sqrt((c.x - x) * (c.x - x) + (c.y - y) * (c.y - y)); if (l < far) { far = l; best = c; } });
       if (best && (far <= reach || miss >= 4)) {
@@ -487,43 +481,43 @@ var Geo = (function () {
       }
     }
     svg.addEventListener('pointerdown', function (e) {
-      if (over || !o.open()) return;
-      var g = e.target.closest('.gpiece');
-      if (!g) return;
-      var it = items[+g.getAttribute('data-i')];
-      if (it.put) return;
+      if (over || drag || !o.open()) return;
+      var g = e.target.closest('.gpiece'), q = place(e);
+      /* a finger that lands beside a slanted edge still takes the part */
+      var it = g ? items[+g.getAttribute('data-i')] : items.filter(function (z) {
+        return !z.put && q.x > z.at.x - 6 && q.x < z.at.x + z.b.w * scale + 6 && q.y > z.at.y - 6 && q.y < z.at.y + z.b.h * scale + 6;
+      })[0];
+      if (!it || it.put) return;
       e.preventDefault();
-      var q = place(e);
       drag = { it: it, id: e.pointerId, x: q.x, y: q.y, px: e.clientX, py: e.clientY, moved: false };
       try { svg.setPointerCapture(e.pointerId); } catch (er) {}
     });
     svg.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       if (!drag.moved && Math.abs(e.clientX - drag.px) + Math.abs(e.clientY - drag.py) < 9) return;
-      if (!drag.moved) { drag.moved = true; pick(null); drag.it.el.classList.add('is-drag'); svg.appendChild(drag.it.el); }
+      if (!drag.moved) { drag.moved = true; drag.it.el.classList.add('is-drag'); svg.appendChild(drag.it.el); }
       var q = place(e);
       set(drag.it, drag.it.home.x + q.x - drag.x, drag.it.home.y + q.y - drag.y);
     });
-    var justPicked = 0;
+    /* a tap does not put the part in: the child has to carry it. The part only stirs, to show that it can be moved */
+    function stir(it) {
+      it.el.classList.remove('is-stir'); void it.el.getBoundingClientRect(); it.el.classList.add('is-stir');
+      setTimeout(function () { it.el.classList.remove('is-stir'); }, 600);
+    }
     function end(e) {
       if (!drag || e.pointerId !== drag.id) return;
       var g = drag, it = g.it; drag = null; it.el.classList.remove('is-drag');
-      justPicked = Date.now();
-      if (!g.moved) { pick(sel === it ? null : it); return; }
+      if (!g.moved) { stir(it); return; }
       if (!o.open()) { back(it); return; }
       var c = { x: it.at.x + it.b.w * scale / 2, y: it.at.y + it.b.h * scale / 2 };
-      if (onBoard(c)) put(it, it.at.x, it.at.y, Math.max(26, Math.min(it.b.w, it.b.h) * scale * 0.4)); else back(it);
+      /* small hands let go near the place, not exactly on it: up to about half of the part's size is close enough */
+      if (onBoard(c)) put(it, it.at.x, it.at.y, Math.max(36, Math.sqrt(it.b.w * it.b.h) * scale * 0.5)); else back(it);
     }
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', function (e) { if (drag && e.pointerId === drag.id) { drag.it.el.classList.remove('is-drag'); back(drag.it); drag = null; } });
-    /* without dragging: tap a part, then its place in the frame */
-    svg.addEventListener('click', function (e) {
-      if (!sel || over || !o.open() || Date.now() - justPicked < 60) return;
-      var q = place(e), it = sel;
-      if (!onBoard(q)) return;
-      var hit = openFor(it).filter(function (c) { return inside(move(B.parts[it.i].p, c.x - it.b.x * scale, c.y - it.b.y * scale, scale), q.x, q.y); })[0];
-      if (hit) put(it, hit.x, hit.y, 1); else put(it, q.x - it.b.w * scale / 2, q.y - it.b.h * scale / 2, 30);
-    });
+    /* A finger on a part moves the part, anywhere else it still scrolls the page. CSS touch-action does not work on
+       the inside of an svg: the browser took the finger for scrolling and the part jumped back. */
+    svg.addEventListener('touchstart', function (e) { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
   }
 
   /* everything the narrator can say in these tasks, for the recording list */

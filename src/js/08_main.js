@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.60';
+  var GAME_VERSION = '2.63';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -3992,7 +3992,7 @@
       '<div class="answers" id="answers">' +
       t.options.map(function (o, i) {
         var gone = S.gone.indexOf(o) >= 0;
-        return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
+        return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : !(t.labels && t.labels[o]) && /^(\d+|[<>=])$/.test(o) ? ' is-num' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
           (gone ? ' disabled' : '') + (t.sort || t.hide ? ' hidden' : '') + '>' + (t.labels && t.labels[o] ? t.labels[o] : t.sub === 'read' ? emo(o) : o) + '</button>';
       }).join('') +
       '</div>' +
@@ -4133,50 +4133,71 @@
     var i = LANG === 'he' ? 1 : 0, g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl', w = READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id];
     return w ? w[i] : tr(o.name);
   }
+  /* ages 3–4 cannot read yet (2.61): the narrator names the find and the child taps the same picture among three;
+     a miss only takes the wrong picture away, so the find is never lost */
   function readFind(f, mine) {
-    var it = f.it, he = LANG === 'he';
-    /* two other names of things, the same kind first, all different */
+    var it = f.it, he = LANG === 'he', soft = ST <= 2;
+    /* two other things, all with different names */
     var all = rigLeft().concat((P.rig.owned || []).map(function (q) { var ri = rigInfo(q); return ri ? { id: q, slot: ri.slot, name: rigName(q) } : null; }).filter(Boolean));
     var seen = {}; seen[readWord(it)] = 1;
-    var same = all.filter(function (o) { return o.slot === it.slot; }), other = all.filter(function (o) { return o.slot !== it.slot; });
+    /* pictures: only things for the hand, which look nothing alike; two outfits on the same hero would be hard to tell apart */
+    var other = all.filter(function (o) { return soft ? o.slot === 'prop' && o.id !== it.id : o.slot !== it.slot; });
     var wrong = [];
     [other].forEach(function (pool) {   /* words of other kinds of things: "шапка" and "шляпа" side by side would be a trap */
       pool.sort(function () { return Math.random() - 0.5; }).forEach(function (o) {
-        var n = hasWord(o) ? readWord(o) : ''; if (wrong.length < 2 && n && !seen[n]) { seen[n] = 1; wrong.push(n); }
+        var n = hasWord(o) ? readWord(o) : ''; if (wrong.length < 2 && n && !seen[n]) { seen[n] = 1; wrong.push(o); }
       });
     });
-    var words = [readWord(it)].concat(wrong).sort(function () { return Math.random() - 0.5; });
-    var box = document.createElement('div'); box.className = 'findbox';
+    var picks = shuffled([it].concat(wrong));
+    var box = document.createElement('div'); box.className = 'findbox' + (soft ? ' is-pics' : '');
     box.innerHTML = '<div class="fcard" role="dialog" aria-label="' + esc(he ? 'מְצִיאָה עַל הַשְּׁבִיל' : 'Находка на тропинке') + '">' +
       '<canvas id="find-pic" width="240" height="300"></canvas>' +
-      '<div class="fq"><span>' + (he ? 'מָה מָצָאנוּ? מִצְאוּ אֶת הַמִּלָּה' : 'Что нашлось? Найди слово') + '</span></div>' +
-      '<div class="fwords">' + words.map(function (w) { return '<button type="button" class="fword" dir="auto">' + esc(w) + '</button>'; }).join('') + '</div></div>';
+      '<div class="fq"><span>' + (soft ? esc(readWord(it)) : he ? 'מָה מָצָאנוּ? מִצְאוּ אֶת הַמִּלָּה' : 'Что нашлось? Найди слово') + '</span>' +
+      (soft ? '<button type="button" class="listen" id="find-listen">' + ICON_SPEAK + tr('<span>Послушать</span></button>') : '') + '</div>' +
+      '<div class="fwords">' + picks.map(function (o, i) {
+        var w = esc(readWord(o));
+        return '<button type="button" class="fword" data-i="' + i + '" dir="auto"' + (soft ? ' aria-label="' + w + '"><canvas width="240" height="300"></canvas>' : '>' + w) + '</button>';
+      }).join('') + '</div></div>';
     document.body.appendChild(box);
-    var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id;
     var pc = $('find-pic'), tries = 0;
     /* a thing for the hand is shown by itself, big; a hat or an outfit on the hero */
-    function drawPic() {
-      if (it.slot !== 'prop') { Hero.paint(pc, hh, it.slot === 'outfit' ? 'full' : 'rg_' + it.slot); return; }
+    function drawPic(pc, it) {
+      if (it.slot !== 'prop') {
+        var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id;
+        Hero.paint(pc, hh, it.slot === 'outfit' ? 'full' : 'rg_' + it.slot); return;
+      }
       var m = Hero.Paint.meta('rg_p_' + it.id), im = m && Hero.Paint.pic('rg_p_' + it.id + '_f'), c = pc.getContext('2d');
       c.clearRect(0, 0, pc.width, pc.height); if (!im) return;
       var k = Math.min((pc.width - 30) / m.w, (pc.height - 30) / m.h);
       c.imageSmoothingQuality = 'high'; c.drawImage(im, (pc.width - m.w * k) / 2, (pc.height - m.h * k) / 2, m.w * k, m.h * k);
     }
-    (function again() { if (!pc.isConnected) return; drawPic(); if (++tries < 10) setTimeout(again, tries < 4 ? 250 : 700); })();
-    Voice.say([he ? 'מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.' : 'Что нашлось на тропинке? Найди его название.']);
+    (function again() {
+      if (!pc.isConnected) return;
+      drawPic(pc, it);
+      Array.prototype.forEach.call(box.querySelectorAll('.fword canvas'), function (c, i) { drawPic(c, picks[i]); });
+      if (++tries < 10) setTimeout(again, tries < 4 ? 250 : 700);
+    })();
+    function ask() {
+      Voice.say(soft ? [he ? 'מָה מָצָאנוּ עַל הַשְּׁבִיל?' : 'Что нашлось на тропинке?', readWord(it) + '.', he ? 'מִצְאוּ אֶת אוֹתָהּ תְּמוּנָה.' : 'Найди такую же картинку.']
+        : [he ? 'מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.' : 'Что нашлось на тропинке? Найди его название.']);
+    }
+    ask();
+    if (soft) $('find-listen').addEventListener('click', ask);
     return new Promise(function (done) {
       var miss = 0;
       Array.prototype.forEach.call(box.querySelectorAll('.fword'), function (b) {
         b.addEventListener('click', function () {
           if (b.disabled) return;
-          var ok = b.textContent === readWord(it);
+          var o = picks[+b.getAttribute('data-i')], ok = o === it;
           if (ok) {
             b.classList.add('is-right'); Sfx.good(); grantFind(f);
+            if (soft) $('find-listen').disabled = true;
             Array.prototype.forEach.call(box.querySelectorAll('.fword'), function (o) { o.disabled = true; });
             Promise.all([Voice.say([he ? 'נָכוֹן!' : 'Верно!', readWord(it) + '.', he ? (P && P.hero && P.hero.gender === 'girl' ? 'עַכְשָׁו זֶה שֶׁלָּךְ.' : 'עַכְשָׁו זֶה שֶׁלְּךָ.') : 'Теперь это твоё.']), wait(1600)]).then(function () { box.remove(); updateBar(); done(); });
           } else {
             b.classList.add('is-wrong'); b.disabled = true; Sfx.sad(); miss++;
-            if (miss >= 2) {
+            if (soft) Voice.say([readWord(o) + '.', he ? 'נַסּוּ שׁוּב.' : 'Попробуй ещё.']);
+            else if (miss >= 2) {
               Array.prototype.forEach.call(box.querySelectorAll('.fword'), function (o) { o.disabled = true; });
               Promise.all([Voice.say([he ? 'הַמְּצִיאָה הִתְחַבְּאָה. אוּלַי נִפְגֹּשׁ אוֹתָהּ שׁוּב.' : 'Находка спряталась. Может, она ещё встретится на тропинке.']), wait(1800)]).then(function () { box.remove(); done(); });
             } else Voice.say([he ? 'זוֹ מִלָּה אַחֶרֶת. נַסּוּ שׁוּב.' : 'Это другое слово. Попробуй ещё.']);
@@ -5443,6 +5464,7 @@
   /* the phrase list for tools/voice_lines.js, which writes it into the recorder page */
   window.__tropinkaVoiceLines = voiceLines;
   window.__tropinkaBalloonGame = balloonGame; /* for tests/signs.js */
+  window.__tropinkaFind = function (id) { return readFind({ it: rigLeft().filter(function (o) { return o.id === id || o.slot === id; })[0] }, run); }; /* for tests/find.js */
   MyVoice.ready();
 
   function rightText(t, praise) {
@@ -6142,7 +6164,7 @@
       var c = pickOf(B_COLORS);
       return { title: (he ? pop + ' אֶת הַבָּלוֹנִים ' + c[2] : pop + ' ' + c[1] + ' шарики') + ' <i class="bl-swatch" style="background:' + c[0] + '"></i>',
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!' : pop + ' все ' + c[1] + ' шарики!',
-        make: function (ok) { return ok ? { color: c[0], say: he ? c[4] : c[3] } : { color: pickOf(B_COLORS.filter(function (x) { return x !== c; }))[0] }; } };
+        make: function (ok) { var x = ok ? c : pickOf(B_COLORS.filter(function (z) { return z !== c; })); return { color: x[0], say: he ? x[4] : x[3] }; } };
     }
     var known = plan(lvl).letters, hard = weighted(known, function (l) { return P.stats[l] ? P.stats[l].w : 0; });
     if (he && ST >= 3) {
@@ -6157,11 +6179,11 @@
         var b = 1 + Math.floor(Math.random() * Math.max(1, Math.min(9, mx - want))); return [want + b, '−', b];
       };
       /* a popped example is read out with its answer: "3 плюс 4 — 7" */
-      var exSay = function (e) { return e[0] + (he ? (e[1] === '+' ? ' וְעוֹד ' : ' פָּחוֹת ') : (e[1] === '+' ? ' плюс ' : ' минус ')) + e[2] + (he ? ' שָׁוֶה ' : ' равно ') + n; };
+      var exSay = function (e) { return e[0] + (he ? (e[1] === '+' ? ' וְעוֹד ' : ' פָּחוֹת ') : (e[1] === '+' ? ' плюс ' : ' минус ')) + e[2] + (he ? ' שָׁוֶה ' : ' равно ') + (e[1] === '+' ? e[0] + e[2] : e[0] - e[2]); };
       var other = function () { var w, k = 0; do { w = Math.random() < 0.6 ? n + pickOf([-2, -1, 1, 2]) : 1 + Math.floor(Math.random() * mx); k++; } while ((w === n || w < 1 || w > mx) && k < 30); return w === n ? n + 1 : w; };
       return { title: he ? pop + ' בָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם <b>' + n + '</b>' : pop + ' шарики, где получается <b>' + n + '</b>',
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם ' + n + '!' : pop + ' все шарики, где получается ' + n + '!',
-        make: function (ok) { var e = ex(ok ? n : other()); return ok ? { label: e.join(''), say: exSay(e) } : { label: e.join('') }; } };
+        make: function (ok) { var e = ex(ok ? n : other()); return { label: e.join(''), say: exSay(e) }; } };
     }
     if (ST === 1 || Math.random() < (hard ? 0.2 : ST === 2 ? 0.5 : 0.35)) {
       var digits = ST <= 2 ? '123456789'.slice(0, plan(lvl).max).split('') : '0123456789'.split('');
@@ -6178,11 +6200,12 @@
     return bag.length ? pickOf(bag) : null;
   }
   /* pop one letter or digit: against those the child took for it, then against look-alikes, then against any known one.
-     The narrator names it at the start, on every pop and after a wrong balloon. */
+     The narrator names it at the start and on every pop; a wrong balloon is named by its own sign (2.59). */
   function signGame(ch, known, digit) {
     var he = LANG === 'he', pop = he ? (tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ') : 'Лопни';
     function base(l) { return l.replace(/[\u0591-\u05C7]/g, ''); }
-    var spoken = digit ? ch : he ? heLetterName(ch) : ruLetter(ch);
+    function nameOf(l) { return digit ? l : he ? heLetterName(l) : ruLetter(l); }
+    var spoken = nameOf(ch);
     var mixed = digit ? [] : Object.keys(P.mix[ch] || {}).filter(function (l) { return l !== ch && Logic.ORDER.indexOf(l) >= 0; });
     var others = known.filter(function (l) { return base(l) !== base(ch); });
     var alike = (digit ? B_LOOK.d : B_LOOK[LANG])[base(ch)] || '', look = others.filter(function (l) { return alike.indexOf(base(l)) >= 0; });
@@ -6193,7 +6216,8 @@
       make: function (ok) {
         if (ok) return { label: ch, say: spoken };
         var q = Math.random();
-        return { label: pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others) };
+        var l = pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others);
+        return { label: l, say: nameOf(l) };
       } };
   }
   /* 2.43, Hebrew: one letter with different vowel signs, pop only the asked one; the narrator reads the syllable.
@@ -6215,7 +6239,7 @@
     var rest = NIKUD.filter(function (v) { return v !== q; });
     return { title: pop + ' בָּלוֹנִים עִם <b class="is-nikud">' + u + sign + '</b>',
       say: pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + LogicHe.NAME[l] + ' ' + LogicHe.SIGN_NAME[sign] + '! ' + syl + '!', again: syl,
-      make: function (ok) { return ok ? { label: u + sign, say: syl, big: true } : { label: u + pickOf(pickOf(rest).signs), big: true }; } };
+      make: function (ok) { var v = ok ? q : pickOf(rest); return { label: u + (ok ? sign : pickOf(v.signs)), say: nikudSay(l, v), big: true }; } };
   }
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
   /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
@@ -6639,7 +6663,7 @@
   /* ---------- "report a mistake" (2.48, src/js/080_bug.js): what the report knows about the moment ---------- */
   function atTask() { return S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster'; }
   BugReport.init({
-    cloud: CLOUD, mail: CONTACT_MAIL, id: randomId, lang: function () { return LANG; },
+    cloud: CLOUD, mail: CONTACT_MAIL, id: randomId, lang: function () { return LANG; }, leave: function () { leaveParents(); },
     secrets: function () {
       Voice.stop();
       var words = [];

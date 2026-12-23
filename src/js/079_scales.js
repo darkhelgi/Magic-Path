@@ -1,6 +1,6 @@
 /* "The chest on the scales" (2.45): a chest on the path is locked with a bolt, and the bolt hangs on a pair of scales.
    A load lies on the left pan; the child puts weights (or things) on the right one. When both pans weigh the same,
-   the beam comes level, the rope pulls the bolt out and the chest opens. The parts are painted (2.60, art/scales.json). Nothing is lost by trying: a pan that is
+   the beam comes level, the rope pulls the bolt out and the chest opens. The parts are painted (2.63, art/scales.json). Nothing is lost by trying: a pan that is
    too heavy goes down, and any weight can be taken off again.
    Scales.make(stage, max, level, r) gives a puzzle, Scales.open(o) shows it. */
 var Scales = (function () {

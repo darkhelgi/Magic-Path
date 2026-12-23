@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.50';
+  var GAME_VERSION = '2.51';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -146,6 +146,7 @@
     /* a parent with an account stays even when the last child was deleted */
     if (raw && Array.isArray(raw.players) && (raw.players.length || (Array.isArray(raw.parents) && raw.parents.some(function (q) { return q && q.email; })))) {
       DB.players = raw.players.filter(function (q) { return q && q.id && q.name; });
+      DB.players.forEach(function (q) { delete q.rateName; }); /* typed by hand before 2.51 */
       DB.data = raw.data && typeof raw.data === 'object' ? raw.data : {};
       DB.parents = Array.isArray(raw.parents) ? raw.parents.filter(function (q) { return q && q.id && q.name; }) : [];
       DB.parent = DB.parents.some(function (q) { return q.id === raw.parent; }) ? raw.parent : (DB.parents[0] ? DB.parents[0].id : '');
@@ -2162,6 +2163,7 @@
     if (DB.current) renderStart(); else renderWho();
   }
   function renderWho(note) {
+    if ($('parents').hidden) unlocked = false;
     /* a new player belongs to a parent's account, so the account comes first */
     var ready = !!(parentNow() || {}).email;
     if (!ready && !DB.players.length) { renderAccount(note); return; }
@@ -2357,6 +2359,7 @@
         '<form class="acc" id="acc-form" autocomplete="on">' +
         '<div class="acc-two">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr" value="' + esc((sess && sess.email) || '') + '"') +
         passField('acc-pass', tr('Пароль (не короче 6 знаков):')) + '</div>' +
+        (statsAsked() ? '' : '<label class="acc-ok"><input type="checkbox" id="acc-stats"><span>' + statsAsk() + '</span></label>') +
         '<p class="row">' + enter + (sess ? '' : '<button type="button" class="tool" id="acc-new"><span>' + tr('Создать аккаунт') + '</span></button>') + '</p></form>' +
         '<p class="hint">' + ruHe('Какие данные хранит игра и как их удалить: ', 'אילו נתונים המשחק שומר ואיך מוחקים אותם: ') +
         '<button type="button" class="linkish" id="acc-privacy">' + privacyName() + '</button></p>';
@@ -2365,7 +2368,8 @@
         field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" dir="ltr" readonly value="' + esc(f.email) + '"') +
         passField('acc-pass', ruHe('Пароль:', 'סיסמה:')) + '<p class="row">' + enter + '</p></form>' +
         '<p class="row acc-links"><button type="button" class="linkish" id="acc-forgot">' + ruHe('Забыли пароль?', 'שכחתם את הסיסמה?') + '</button>' +
-        (o.other ? '<button type="button" class="linkish" id="acc-other">' + ruHe('Другой родитель', 'הורה אחר') + '</button>' : '') + '</p>';
+        (o.other ? '<button type="button" class="linkish" id="acc-other">' + ruHe('Другой родитель', 'הורה אחר') + '</button>' : '') + '</p>' +
+        (o.other ? '<p class="hint">' + ruHe('Пароль нужен при каждом входе. Не сохраняйте его в браузере, если на этом устройстве играет ребёнок.', 'הסיסמה נדרשת בכל כניסה. אל תשמרו אותה בדפדפן אם ילד משחק במכשיר הזה.') + '</p>' : '');
     } else {
       var a = 100 + Math.floor(Math.random() * 400), b = 100 + Math.floor(Math.random() * 400); sum = a + b;
       h += '<p>' + ruHe('Решите пример, чтобы мы знали, что это взрослый, и придумайте новый пароль для ', 'פתרו את התרגיל כדי שנדע שזה מבוגר, ובחרו סיסמה חדשה עבור ') + '<b dir="ltr">' + esc(f.email) + '</b>.</p>' +
@@ -2393,7 +2397,11 @@
     function go(create) {
       var mail = mailKey(el('acc-mail').value), pass;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { say(tr('Проверьте адрес почты.')); el('acc-mail').focus(); return; }
-      if ((pass = passed())) wait(function () { return accEnter(mail, pass, create, f); });
+      var yes = el('acc-stats') && el('acc-stats').checked;
+      if ((pass = passed())) wait(function () {
+        var asked = el('acc-stats');
+        return accEnter(mail, pass, create, f).then(function (n) { if (asked) statsSet(yes); return n; });
+      });
     }
     if (kind === 'code') {
       onSend(el('lock'), function (e) {
@@ -2685,7 +2693,7 @@
   /* ---------- the common rating and the cloud (2.29) ----------
      A parent signs in with e-mail and password (Supabase, the game's own project). The family's children are copied
      to the cloud after every path; a child shows up in the common rating only if the parent ticks it.
-     Everybody sees only the rating name, the hero, the stage, the experience and the rank. */
+     Everybody sees only a name from the ready lists, the hero, the stage, the experience and the rank. */
   var CLOUD = { url: (window.TROPINKA_CLOUD_URL || 'https://xylhyphdrbcwyllojfav.supabase.co'), key: (window.TROPINKA_CLOUD_KEY || 'sb_publishable_q6f9sumI1OcbYSm24YIUBw_8dgWM7F7') };
   var cloudNote = '', cloudSynced = 0, cloudBusy = false;
   function cloudSlot() { return 'zl-cloud:' + (DB.parent || '-'); }
@@ -2749,22 +2757,30 @@
     if (e && (e.status === 404 || c === 'PGRST205' || c === '42P01')) return tr('Сервер рейтинга ещё не настроен.');
     return tr('Не получилось: ') + m;
   }
-  function rateName(q) { return String(q.rateName || q.name).trim().slice(0, 20); }
+  /* the pair of numbers from the ready lists (src/js/081_ratename.js), never the child's own name; q.rt = when the parent last
+     changed the name or the tick, so that the newest decision wins on all devices */
+  function rateCode(q) { if (!RateName.pair(q.rn)) q.rn = RateName.any(); return q.rn; }
+  function rateName(q) { return bare(RateName.show(rateCode(q), LANG)); }
+  function bare(t) { return t.replace(/[\u0591-\u05C7]/g, ''); }
   function kidRow(q, v) {
     var d = clean(DB.data[q.id]), xp = xpOf(d);
-    return { family: v.uid, local_id: q.id, name: rateName(q), face: d.hero || {}, stage: stageOf(q), xp: xp, rank: rankOf(xp).n,
+    return { family: v.uid, local_id: q.id, name: rateCode(q), face: d.hero || {}, stage: stageOf(q), xp: xp, rank: rankOf(xp).n,
       stars: d.stars | 0, public: !!q.share };
   }
-  function pushKid(q, v) {
+  function pushKid(q, v, tries) {
     var up = { method: 'POST', token: v.at, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } };
     up.body = kidRow(q, v);
     return net('/rest/v1/tropinka_kids?on_conflict=family,local_id', up).catch(function (e) {
       if (e.code !== '23505' || !q.share) throw e;
-      /* the name is taken in the common rating: keep the child, but out of the rating */
-      q.share = false; store();
-      cloudNote = tr('Имя «') + rateName(q) + tr('» в общем рейтинге уже занято. Придумайте другое имя для рейтинга и включите снова.');
-      up.body = kidRow(q, v);
-      return net('/rest/v1/tropinka_kids?on_conflict=family,local_id', up);
+      /* two children in the rating never have the same name: take another one from the lists */
+      var was = rateName(q); tries = tries || 0;
+      if (tries < 8) q.rn = RateName.any(); else q.share = false;
+      q.rt = Date.now(); store();
+      return pushKid(q, v, tries + 1).then(function () {
+        cloudNote = q.share ? ruHe('Имя «', 'השם «') + was + ruHe('» в рейтинге уже занято, поэтому стоит «', '» כבר תפוס בדירוג, ולכן נבחר «') + rateName(q) + ruHe('». Можно выбрать другое.', '». אפשר לבחור שם אחר.')
+          : ruHe('Свободное имя не нашлось. Выберите другое и включите рейтинг снова.', 'לא נמצא שם פנוי. בחרו שם אחר והפעילו את הדירוג שוב.');
+        cloudPush();
+      });
     });
   }
   /* copy the family to the cloud: the whole save, then a row per child. The copy replaces what is there, so the children
@@ -2778,7 +2794,7 @@
       if (!v) return false;
       var f = parentNow(), kids = kidsOf().filter(function (q) { return !isGone(f, q); }), data = {};
       /* one number for the statistics on all devices, so that they can be erased together with the child */
-      kids.forEach(function (q) { data[q.id] = DB.data[q.id] || null; if (!q.sid) q.sid = randomId(); });
+      kids.forEach(function (q) { data[q.id] = DB.data[q.id] || null; if (!q.sid) q.sid = randomId(); rateCode(q); });
       store();
       return net('/rest/v1/tropinka_saves?on_conflict=family', { method: 'POST', token: v.at,
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -2830,11 +2846,17 @@
             lq.was = sidsOf(lq).concat(sidsOf(cq).slice(1)).filter(function (id, i, all) { return id !== cq.sid && all.indexOf(id) === i; });
             lq.sid = cq.sid; store();
           }
+          delete cq.rateName;
+          if (lq && (+cq.rt || 0) >= (+lq.rt || 0) && RateName.pair(cq.rn) && (lq.rn !== cq.rn || +cq.rt > (+lq.rt || 0))) {
+            lq.rn = cq.rn;
+            if (cq.rt) { lq.rt = cq.rt; lq.share = !!cq.share; }
+            store();
+          }
           if (!lq) {
             var nq = JSON.parse(JSON.stringify(cq)); nq.parent = DB.parent || nq.parent;
             DB.players.push(nq); DB.data[cq.id] = cd; got++;
           } else if (xpOf(clean(cd)) > xpOf(clean(DB.data[cq.id]))) {
-            ['name', 'born', 'stage', 'share', 'rateName', 'at'].forEach(function (k) { if (cq[k] !== undefined) lq[k] = cq[k]; });
+            ['name', 'born', 'stage', 'at'].concat(lq.rt || cq.rt ? [] : ['share']).forEach(function (k) { if (cq[k] !== undefined) lq[k] = cq[k]; });
             DB.data[cq.id] = cd; got++;
             if (cq.id === DB.current) { P = clean(cd); setStage(); }
           }
@@ -2844,12 +2866,19 @@
       });
     });
   }
-  /* ---------- anonymous usage statistics for the authors ----------
+  /* ---------- usage statistics for the authors, without names ----------
      Every child gets a random number that says nothing about them. Per day the game sends how many paths were
      walked, how many answers were given and how many seconds went to tasks, plus the stage, the language and
-     the version. No names, no heroes, no family, no e-mail. Parents can switch it off. */
+     the version. No names, no heroes, no family, no e-mail. It is off until a parent allows it. */
   var STATS_DAYS = 30;
-  function statsOn() { try { return ZLS.getItem('zl-stats') !== '0'; } catch (e) { return true; } }
+  /* nothing is sent until a parent has said yes (2.51): on the account form or on the parents' page */
+  function statsOn() { try { return ZLS.getItem('zl-stats') === '1'; } catch (e) { return false; } }
+  function statsAsked() { try { return ZLS.getItem('zl-stats') !== null; } catch (e) { return true; } }
+  function statsSet(on) { try { ZLS.setItem('zl-stats', on ? '1' : '0'); } catch (e) {} if (on) statsSend(true); }
+  function statsAsk() {
+    return ruHe('Разрешаю отправлять авторам игры статистику без имён: сколько троп, ответов и минут в день, ступень и язык. Это необязательно, решение можно изменить в настройках.',
+      'לאפשר שליחת סטטיסטיקה בלי שמות ליוצרי המשחק: כמה שבילים, תשובות ודקות ביום, שלב ושפה. זו לא חובה, ואפשר לשנות את ההחלטה בהגדרות.');
+  }
   function randomId() {
     var b = new Uint8Array(16), i;
     if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b); else for (i = 0; i < 16; i++) b[i] = Math.random() * 256 | 0;
@@ -2913,12 +2942,22 @@
         '<p>' + ruHe('Если прогресс ещё пригодится, сначала сохраните его в файл: блок «Перенос прогресса» ниже.', 'אם ההתקדמות עוד תידרש, שמרו אותה קודם לקובץ: החלק «העברת ההתקדמות» למטה.') + '</p>' +
         byeForm('bye', '', ruHe('Удалить аккаунт навсегда', 'מחיקת החשבון לתמיד'))) +
       '<p class="row"><button type="button" class="tool" id="cloud-out"><span>' + ruHe('Выйти', 'יציאה') + '</span></button></p></section>';
-    if (v && kids.length) out += '<section class="cloudbox" id="ratebox"><h3>' + ruHe('Общий рейтинг', 'דירוג משותף') + '</h3><p>' + tr('Кого показывать в общем рейтинге. Там видны только имя для рейтинга, герой и звание. Лучше выбрать прозвище, а не полное имя.') + '</p>' +
+    if (v && kids.length) out += '<section class="cloudbox" id="ratebox"><h3>' + ruHe('Общий рейтинг', 'דירוג משותף') + '</h3><p>' + ruHe('Отметьте, кого показывать всем игрокам. Они увидят имя из готового списка, героя, ступень, опыт и звание. Настоящее имя ребёнка туда не попадает.', 'סמנו את מי להציג לכל השחקנים. הם יראו שם מתוך רשימה מוכנה, את הדמות, השלב, הניסיון והדרגה. השם האמיתי של הילד לא מופיע שם.') + '</p>' +
       '<ul class="cloudkids">' + kids.map(function (q) {
         return '<li><label><input type="checkbox" data-share="' + esc(q.id) + '"' + (q.share ? ' checked' : '') + '> <b>' + esc(q.name) + '</b></label> ' +
-          '<input type="text" maxlength="20" data-rname="' + esc(q.id) + '" value="' + esc(q.rateName || '') + '" placeholder="' + esc(q.name) + '" aria-label="' + tr('Имя в рейтинге: ') + esc(q.name) + '"></li>';
+          rateSelects(q) + '</li>';
       }).join('') + '</ul><p id="rate-msg" role="status">' + esc(rateNote) + '</p></section>';
     return out;
+  }
+  /* two lists side by side in the order of the language: «Смелый» «Ёжик», in Hebrew the animal comes first */
+  function rateSelects(q) {
+    var p = RateName.pair(rateCode(q));
+    function list(part, label, words, on) {
+      return '<select data-' + part + '="' + esc(q.id) + '" aria-label="' + label + ': ' + esc(q.name) + '">' + words.map(function (w, i) {
+        return '<option value="' + i + '"' + (i === on ? ' selected' : '') + '>' + bare(w) + '</option>'; }).join('') + '</select>';
+    }
+    var how = list('rhow', ruHe('Имя в рейтинге, какой', 'שם בדירוג, תואר'), RateName.how(p[1], LANG), p[0]), who = list('rwho', ruHe('Имя в рейтинге, кто', 'שם בדירוג, חיה'), RateName.who(LANG), p[1]);
+    return '<span class="rname">' + ruHe(how + who, who + how) + '</span>';
   }
   var rateNote = '', kidNote = '';
   function byeForm(id, extra, label) {
@@ -2945,7 +2984,7 @@
         setTimeout(function () {
           job(f, pass, here).then(function (n) { cloudBusy = false; done(n); }, function (er) {
             cloudBusy = false; m.textContent = er.own || cloudWhy(er);
-            if (!er.here) return;
+            if (!er.here || !$(id + '-form')) return;
             here = true;
             $(id + '-form').querySelector('button span').textContent = ruHe('Удалить только с этого устройства', 'מחיקה מהמכשיר הזה בלבד');
           });
@@ -3002,16 +3041,20 @@
       }, function (e) { cloudBusy = false; tell(cloudWhy(e)); });
     }
     Array.prototype.forEach.call(box.querySelectorAll('[data-share]'), function (c) {
-      c.addEventListener('change', function () { var q = kidRec(c.getAttribute('data-share')); if (!q) return; q.share = c.checked; store(); sync(true); });
+      c.addEventListener('change', function () { var q = kidRec(c.getAttribute('data-share')); if (!q) return; q.share = c.checked; q.rt = Date.now(); store(); rated(); });
     });
-    Array.prototype.forEach.call(box.querySelectorAll('[data-rname]'), function (c) {
+    Array.prototype.forEach.call(box.querySelectorAll('.rname'), function (c) {
+      var how = c.querySelector('[data-rhow]'), who = c.querySelector('[data-rwho]');
       c.addEventListener('change', function () {
-        var q = kidRec(c.getAttribute('data-rname')); if (!q) return;
-        var t = c.value.replace(/\s+/g, ' ').trim().slice(0, 20);
-        if (t) q.rateName = t; else delete q.rateName;
-        store(); sync(true);
+        var q = kidRec(how.getAttribute('data-rhow')); if (!q) return;
+        q.rn = how.value + '-' + who.value; q.rt = Date.now(); store();
+        /* the first word agrees with the animal */
+        RateName.how(+who.value, LANG).forEach(function (w, i) { how.options[i].textContent = bare(w); });
+        rated();
       });
     });
+    /* a change made while the last one is still on its way goes out right after it */
+    function rated() { if (cloudBusy) cloudPush(); else sync(true); }
     $('cloud-sync').addEventListener('click', function () { sync(); });
     $('cloud-pull').addEventListener('click', function () {
       if (cloudBusy) return;
@@ -3054,16 +3097,17 @@
     $('btn-back').addEventListener('click', function () { renderStart(); });
     updateBar(); updateSound();
     var asked = worldStage, mine = {};
-    kidsOf().forEach(function (q) { if (q.share) mine[rateName(q).toLowerCase()] = q; });
+    kidsOf().forEach(function (q) { if (q.share) mine[rateCode(q)] = q; });
     var stageQ = worldStage === 4 ? 'in.(4,5)' : 'eq.' + worldStage;
     net('/rest/v1/tropinka_board?select=id,name,face,stage,xp,rank,stars&stage=' + stageQ + '&order=xp.desc,updated_at.asc&limit=30')
       .then(function (list) {
         if (asked !== worldStage || boardTab !== 'world' || !$('world-list')) return;
-        list = Array.isArray(list) ? list : [];
+        /* a name typed by hand in an older version is not shown */
+        list = (Array.isArray(list) ? list : []).filter(function (k) { k.code = k.name; k.name = RateName.show(k.code, LANG); return k.name; });
         var places = worldStage > 2;
         if (!places) list.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
         $('world-list').innerHTML = list.length ? '<div class="board">' + list.map(function (k, n) {
-          var r = RANKS[Math.max(0, Math.min(RANKS.length, k.rank | 0) - 1)] || RANKS[0], my = !!mine[String(k.name).toLowerCase()];
+          var r = RANKS[Math.max(0, Math.min(RANKS.length, k.rank | 0) - 1)] || RANKS[0], my = !!mine[k.code];
           return '<div class="card' + (my ? ' is-me' : '') + '">' + (places ? '<div class="rank">' + (n + 1) + '</div>' : '') +
             '<canvas class="face" width="180" height="150" data-w="' + n + '" role="img" aria-label="' + esc(k.name) + '"></canvas>' +
             '<b>' + esc(k.name) + '</b>' +
@@ -4532,9 +4576,12 @@
     var q = kidRec(viewKid), method = '<section class="wide teach"><h3>' + ruHe('Как игра учит', 'איך המשחק מלמד') + '</h3><p>' +
       ruHe('На чём основаны задания, что нужно знать в каждом возрасте и чем заняться дома без экрана.', 'על מה מבוססות המשימות, מה צריך לדעת בכל גיל ומה לעשות בבית בלי מסך.') +
       '</p><p>' + '<button type="button" class="tool" id="btn-method-p"><span>📖 ' + ruHe('Открыть страницу', 'לפתוח את הדף') + '</span></button>' + '</p></section>';
-    var nudge = (parentNow() || {}).email ? '' : '<section class="wide teach"><h3>' + ruHe('Один вход вместо двух', 'כניסה אחת במקום שתיים') + '</h3><p>' +
+    var nudge = (statsAsked() ? '' : '<section class="wide teach" id="stats-ask"><h3>' + ruHe('Можно отправлять статистику?', 'אפשר לשלוח סטטיסטיקה?') + '</h3><p>' +
+      ruHe('Авторам помогает знать, сколько троп, ответов и минут в день проходят дети, на какой ступени и на каком языке. Имён и почты там нет, у ребёнка случайный номер. Без вашего согласия игра ничего не отправляет.', 'ליוצרים עוזר לדעת כמה שבילים, תשובות ודקות ביום עוברים הילדים, באיזה שלב ובאיזו שפה. אין שם שמות או דוא״ל, לילד יש מספר אקראי. בלי הסכמתכם המשחק לא שולח דבר.') +
+      '</p><p class="row"><button type="button" class="tool" data-stats="1"><span>' + ruHe('Разрешить', 'לאשר') + '</span></button><button type="button" class="tool" data-stats="0"><span>' + ruHe('Не отправлять', 'לא לשלוח') + '</span></button></p></section>') +
+      ((parentNow() || {}).email ? '' : '<section class="wide teach"><h3>' + ruHe('Один вход вместо двух', 'כניסה אחת במקום שתיים') + '</h3><p>' +
       ruHe('Вместо кода теперь почта и пароль. С ними можно добавлять игроков и открывать их на другом устройстве.', 'במקום קוד יש עכשיו דוא״ל וסיסמה. איתם אפשר להוסיף שחקנים ולפתוח אותם במכשיר אחר.') +
-      '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Указать почту', 'להזין דוא״ל') + '</span></button></p></section>';
+      '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Указать почту', 'להזין דוא״ל') + '</span></button></p></section>');
     if (!q) return nudge + '<section class="wide"><h3>' + ruHe('Пока нет ни одного игрока', 'עדיין אין שחקנים') + '</h3><p>' +
       ruHe('Вернитесь к игре и введите имя ребёнка. Если дети уже играли на другом устройстве, загрузите их на вкладке «Семья».', 'חזרו למשחק והקלידו את שם הילד. אם הילדים כבר שיחקו במכשיר אחר, טענו אותם בלשונית «משפחה».') +
       '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Открыть «Семья»', 'לפתוח את «משפחה»') + '</span></button></p></section>' + method;
@@ -4731,7 +4778,10 @@
     $('btn-privacy').addEventListener('click', openPrivacy);
     $('btn-bug').hidden = false;
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
-    if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
+    if ($('stats-on')) $('stats-on').addEventListener('change', function () { statsSet(this.checked); if ($('stats-ask')) $('stats-ask').remove(); });
+    Array.prototype.forEach.call($('parents-body').querySelectorAll('[data-stats]'), function (b) {
+      b.addEventListener('click', function () { statsSet(b.getAttribute('data-stats') === '1'); renderParents(); });
+    });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('paint-on')) $('paint-on').addEventListener('change', function () { Hero.Paint.setRig(this.checked); if (!this.checked) Hero.Paint.set(false); });
     /* resetting asks for the answer to a three-digit sum, so a child cannot do it by accident */
@@ -4764,16 +4814,18 @@
     });
   }
   var parents = $('parents'), cameFrom = null;
+  /* the password every time (2.51): what a parent typed before must not open the page for the child who holds the button next */
   function openParents(tab) {
     pTab = tab || 'main'; pOpen = {};
-    if (unlocked && parentNow()) renderParents(); else renderLock();
+    unlocked = false; renderLock();
     cameFrom = document.activeElement;
     parents.hidden = false;
     parents.scrollTop = 0;
     $('btn-parents-close').focus();
   }
   function closeParents() {
-    parents.hidden = true;
+    parents.hidden = true; unlocked = false;
+    $('parents-body').innerHTML = '';
     if (cameFrom && cameFrom.focus) cameFrom.focus();
   }
   /* the parents' page opens only after the button is held for five seconds */
@@ -6486,7 +6538,7 @@
     secrets: function () {
       Voice.stop();
       var words = [];
-      DB.players.forEach(function (q) { words.push(q.name, q.rateName); });
+      DB.players.forEach(function (q) { words.push(q.name); });
       DB.parents.forEach(function (f) { words.push(f.name, f.email); });
       return { words: words, task: atTask() };
     },

@@ -37,7 +37,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
       players: [{ id: 'a', name: 'Мия', born: '2019-03', parent: 'f1' }, { id: 'b', name: 'Кфир', born: '2023-01', parent: 'f1' }, { id: 'c', name: 'Новый', parent: 'f1' }],
       data: { a: { lang: 'ru', stars: 9, days: { [day(0)]: { n: 3, r: 40, w: 5, ms: 1200000 }, [day(2)]: { n: 2, r: 30, w: 2, ms: 600000 }, [day(90)]: { n: 1, r: 9, w: 0, ms: 1 } } },
               b: { lang: 'he', stars: 2, days: { [day(1)]: { n: 1, r: 12, w: 0, ms: 300000 } } }, c: { lang: 'ru', days: {} } } };
-    await p.evaluate(s => { ZLS.setItem('zl-players', JSON.stringify(s)); ZLS.removeItem('zl-stats-at'); }, seed);
+    await p.evaluate(s => { ZLS.setItem('zl-players', JSON.stringify(s)); ZLS.setItem('zl-stats', '1'); ZLS.removeItem('zl-stats-at'); }, seed);
     await p.reload(); await p.waitForTimeout(7000);
     const rows = psql('-At', '-c', 'select stage, lang, day, paths, answers, rights, secs from public.tropinka_stats order by day').trim().split('\n');
     console.log(rows.join('\n'));

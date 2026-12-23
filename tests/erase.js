@@ -22,7 +22,7 @@ async function run(part) {
   const saved = p => p.evaluate(() => JSON.parse(ZLS.getItem('zl-players')));
   const net = (p, on) => p.context().setOffline(!on);
   const names = async p => (await saved(p)).players.map(q => q.name).sort().join();
-  const cloud = async () => (await dump()).kids.map(k => k.name).sort().join();
+  const cloud = async () => { const d = await dump(), n = [].concat(...Object.values(d.saves).map(s => (s.data || s).players.map(q => q.name))); ok(n.length === d.kids.length && !d.kids.some(k => !/^\d+-\d+$/.test(k.name)), 'a row per child, without the real name'); return n.sort().join(); };
   const kid = async (p, n) => { await p.fill('#new-name', n); await p.click('#new-player .go'); await p.click('[data-age="6"]'); await p.waitForSelector('#btn-go'); };
   const family = async (p, pass) => {
     if (!await p.isVisible('#btn-parents')) { await p.click('.player'); await p.waitForSelector('#btn-go'); }
@@ -47,7 +47,7 @@ async function run(part) {
     let t = await A.textContent('#method-body'); ok(/@/.test(t) && t.length > 2500, 'the policy opens'); ok(!/@@/.test(await A.innerHTML('#method-body')), 'marks left in the policy');
     if (lang === 'he') ok(!/[А-Яа-я]{4,}/.test(t.replace('«Заколдованная тропинка»', '')), 'Russian in the Hebrew policy');
     await shot(A, 'policy'); await A.click('#btn-method-close');
-    await A.fill('#acc-mail', 'one@example.com'); await A.fill('#acc-pass', P); await A.click('#acc-new'); await A.waitForSelector('#new-name');
+    await A.fill('#acc-mail', 'one@example.com'); await A.fill('#acc-pass', P); await A.check('#acc-stats'); await A.click('#acc-new'); await A.waitForSelector('#new-name');
     await kid(A, 'Anna'); await A.click('#btn-who'); await kid(A, 'Ben'); await A.waitForTimeout(300);
     const day = await A.evaluate(() => { const d = JSON.parse(ZLS.getItem('zl-players')), n = new Date(), k = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
       d.players.forEach(q => { d.data[q.id].days = { [k]: { n: 2, r: 9, w: 1, ms: 60000 } }; }); d.players[1].share = true; ZLS.setItem('zl-players', JSON.stringify(d)); return k; });

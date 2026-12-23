@@ -31,19 +31,20 @@ const log = (...a) => console.log(...a);
   await A.$eval('#cloudbox', e => e.scrollIntoView());
   log('A after signup:', await A.textContent('#cloud-msg'));
   await A.check('[data-share="a"]'); await A.waitForTimeout(1200);
-  await A.fill('[data-rname="b"]', 'Кфирчик'); await A.dispatchEvent('[data-rname="b"]', 'change'); await A.waitForTimeout(1200);
+  await A.selectOption('[data-rhow="b"]', '4'); await A.waitForTimeout(1200); await A.selectOption('[data-rwho="b"]', '1'); await A.waitForTimeout(1200);
   await A.check('[data-share="b"]'); await A.waitForTimeout(1200);
   await A.$eval('#cloudbox', e => e.scrollIntoView());
   await A.screenshot({ path: OUT + '-A-parents.png' });
   log('A msg:', await A.textContent('#rate-msg'));
-  // device C: another family, a child with the same name
+  // device C: another family, a child who asks for the same name
   const C0 = fam('f9', 'z'); C0.players = [{ id: 'z', name: 'мия', born: '2019-05', parent: 'f9' }]; C0.data = { z: { lang: 'ru', stars: 40, days: { d: { r: 900 } } } };
   const C = await dev(C0);
   await openParents(C);
   await C.fill('#acc-mail', 'other@example.com'); await C.fill('#acc-pass', 'secret88'); await C.click('#acc-new'); await C.waitForTimeout(1500);
+  await C.selectOption('[data-rhow="z"]', '4'); await C.waitForTimeout(1200); await C.selectOption('[data-rwho="z"]', '1'); await C.waitForTimeout(1200);
   await C.check('[data-share="z"]'); await C.waitForTimeout(1500);
   log('C name-taken msg:', await C.textContent('#rate-msg'), 'checked:', await C.isChecked('[data-share="z"]'));
-  await C.fill('[data-rname="z"]', 'Мия Ц'); await C.dispatchEvent('[data-rname="z"]', 'change'); await C.waitForTimeout(1200);
+  await C.selectOption('[data-rwho="z"]', '7'); await C.waitForTimeout(1200);
   await C.check('[data-share="z"]'); await C.waitForTimeout(1500);
   log('C after rename:', await C.textContent('#rate-msg'));
   // device B: same family on a new tablet, no children yet

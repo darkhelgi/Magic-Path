@@ -34,7 +34,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     await A.click('#acc-new'); await A.waitForSelector('#new-name');
     await kid(A, 'Anna'); await A.waitForTimeout(4200);
     let d = await dump(); const uid = d.users['one@example.com'].id;
-    ok(d.kids.length === 1 && d.kids[0].name === 'Anna' && d.kids[0].family === uid, 'a new player goes to the account at once');
+    ok(d.kids.length === 1 && /^\d+-\d+$/.test(d.kids[0].name) && /Anna/.test(JSON.stringify(d.saves[uid])) && d.kids[0].family === uid, 'a new player goes to the account at once');
     let s = await saved(A); ok(s.players[0].parent === s.parents[0].id && !/secret77/.test(JSON.stringify(s)), 'the player is of this parent, the password is not kept');
 
     /* the parents' page: this password, with no internet too */
@@ -72,7 +72,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     await C.click('#acc-new'); await C.waitForSelector('#new-name'); await kid(C, 'Ben');
     ok(!(await dump()).users['two@example.com'], 'no account in the cloud yet');
     await net(C, true); await again(C); await menu(C); await enter(C, '', 'secret77'); await C.waitForSelector('.ptab'); await C.waitForTimeout(500);
-    d = await dump(); ok(d.users['two@example.com'] && d.kids.some(k => k.name === 'Ben'), 'joined later');
+    d = await dump(); ok(d.users['two@example.com'] && /"Ben"/.test(JSON.stringify(d.saves[d.users['two@example.com'].id])), 'joined later');
 
     /* a family from before 2.46: a name and a code; its children stay */
     const old = { current: '', parent: 'f', parents: [{ id: 'f', name: 'Папа', pin: '1234' }], players: [{ id: 'k', name: 'Kfir', parent: 'f', born: '2021-01' }], data: { k: { lang, stars: 7 } } };
@@ -85,7 +85,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     ok((await dump()).kids.filter(k => k.family === uid).length === 2, 'both in the cloud');
 
     /* two parents on one device see only their own children */
-    await D.click('.player'); await menu(D); await D.waitForSelector('.ptab'); await D.click('#ptab-family'); await D.click('#cloud-out');
+    await D.click('.player'); await menu(D); await enter(D, '', 'third333'); await D.waitForSelector('.ptab'); await D.click('#ptab-family'); await D.click('#cloud-out');
     await D.click('#acc-other'); await enter(D, 'two@example.com', 'secret77'); await D.waitForSelector('.ptab');
     await D.click('#btn-parents-close'); await D.waitForSelector('.player'); ok((await D.$$eval('.player b', l => l.map(x => x.textContent))).join() === 'Ben', 'only the children of the second parent');
     await D.click('#btn-family'); await shot(D, 'families'); await D.click('.player[data-id="f"]'); await enter(D, '', 'third333'); await D.waitForSelector('#new-name');

@@ -1,4 +1,4 @@
-/* 2.43: geometry — name a shape, count its corners and sides, put a shape together */
+/* 2.44: geometry — name a shape, count its corners and sides, put a shape together */
 .answer.is-look .gshape { width: 2.1em; height: 2.1em; }
 .pic.is-geo { line-height: 0; }
 .pic.is-geo .gshape { width: clamp(7rem, 21vh, 11rem); height: clamp(7rem, 21vh, 11rem); }

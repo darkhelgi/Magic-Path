@@ -1,4 +1,4 @@
-// Geometry (2.43): shapes by name, corners, sides, and a shape built from parts.
+// Geometry (2.44): shapes by name, corners, sides, and a shape built from parts.
 // Checks the tasks and the figures without a browser, then plays every kind of task at every age on the real page:
 // a right and a wrong answer, every figure put together by dragging, one by tapping, wrong places, the odd part.
 // node tests/geometry.js dist/index.html ru [shots/geo]

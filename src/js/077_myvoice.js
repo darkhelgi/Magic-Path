@@ -137,13 +137,15 @@ var MyVoice = (function () {
     });
   }
 
-  /* ---------- the voice the game has: built in, then what the parent loaded ---------- */
+  /* ---------- the voice the game has: built in ---------- */
   function b64(s) { var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
   function load() {
     if (ready) return ready;
     var el = document.getElementById('voice-pack'), txt = el ? el.textContent.replace(/\s+/g, '') : '';
     var built = txt ? readPack(b64(txt)).then(function (cl) { cl.forEach(remember); packCount = cl.length; }, function () {}) : Promise.resolve();
-    ready = built.then(function () { return loaded.all(); }).then(function (all) { all.forEach(remember); loadedCount = all.length; notify(); }, function () {});
+    /* 2.39: the game no longer loads a voice from a file (Oleg: the built-in voice is the one); anything loaded
+       before is forgotten, or the old home recordings would keep speaking over the built-in voice */
+    ready = built.then(function () { return loaded.clear(); }).then(function () { loadedCount = 0; notify(); }, function () { notify(); });
     return ready;
   }
   function importZip(file) {

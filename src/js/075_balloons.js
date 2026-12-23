@@ -2,7 +2,8 @@
    the asked sign pops, any other one bounces away from the finger. On a computer with a mouse the wrong balloons
    may also dodge the pointer before the click (a switch in the parents' menu).
    The game decides what is on the balloons: Balloons.open(o) asks o.make(ok) for each new balloon.
-   2.34: a balloon may carry a word to say (it.say) — the narrator names the letter or digit of every popped balloon. */
+   2.34: a balloon may carry a word to say (it.say) — the narrator names the letter or digit of every popped balloon.
+   2.42: with o.again (a letter being drilled) a button says it once more, and so does the narrator after a wrong balloon. */
 var Balloons = (function () {
   'use strict';
   var ac = null, quiet = function () { return false; };
@@ -47,7 +48,7 @@ var Balloons = (function () {
   var PALETTE = ['#e8524a', '#3d7be0', '#f4c430', '#3fae5a', '#f28c28', '#9b59d0', '#f06ba8', '#22b3a8'];
 
   /* o: { title, say, make(ok) -> {v, label, color, say}, goal, secs, max, rise (seconds to cross the field), share (of right balloons),
-          dodge, muted(), voice(text), praise() -> text, doneText(n) -> text, nextLabel, closeLabel, reduce } */
+          dodge, muted(), voice(text), praise() -> text, doneText(n) -> text, nextLabel, closeLabel, reduce, again, againLabel, againIcon } */
   function open(o) {
     quiet = o.muted || quiet;
     return new Promise(function (resolve) {
@@ -56,6 +57,7 @@ var Balloons = (function () {
       box.innerHTML = '<div class="bl-win" role="dialog" aria-modal="true" aria-label="' + (o.say || '').replace(/"/g, '') + '">' +
         '<div class="bl-head"><p class="bl-title">' + o.title + '</p>' +
         '<span class="bl-count" dir="ltr" aria-live="polite"><b>0</b> / ' + o.goal + '</span>' +
+        (o.again ? '<button type="button" class="bl-again" aria-label="' + o.againLabel + '">' + o.againIcon + '</button>' : '') +
         '<button type="button" class="bl-close" aria-label="' + o.closeLabel + '">×</button></div>' +
         '<div class="bl-time"><i></i></div>' +
         '<div class="bl-field"></div></div>';
@@ -125,6 +127,7 @@ var Balloons = (function () {
           best.boing = 0.45; missed++;
           best.el.classList.remove('is-boing'); void best.el.offsetWidth; best.el.classList.add('is-boing');
           boingSound();
+          if (o.voice && o.again) o.voice(o.again);
           speedK = Math.max(0.6, speedK * 0.9);
         }
       }
@@ -184,6 +187,7 @@ var Balloons = (function () {
         if (box.parentNode) box.parentNode.removeChild(box);
         resolve(res);
       }
+      if (o.again) box.querySelector('.bl-again').addEventListener('click', function () { if (!over) o.voice(o.again); });
       box.querySelector('.bl-close').addEventListener('click', function () {
         if (!over) { over = true; cancelAnimationFrame(raf); window.removeEventListener('resize', size); }
         close({ popped: popped, missed: missed, escaped: escaped, full: false, closed: true });

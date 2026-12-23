@@ -22,6 +22,7 @@ const { chromium } = require('playwright');
   await p.screenshot({ path: out + '-pre.png' });
   if (await p.$('#make-name')) { await p.fill('#make-name', 'Мама'); await p.fill('#make-pin', '1234'); await p.click('#make button'); await p.waitForTimeout(800); }
   else if (await p.$('#lock-pin')) { await p.fill('#lock-pin', '1234'); await p.click('#lock button'); await p.waitForTimeout(800); }
+  await p.click('#ptab-settings');
   const box = await p.$('.agebox');
   if (box) { await box.scrollIntoViewIfNeeded(); await p.screenshot({ path: out + '-parents.png' });
     await p.click('[data-stage-set="4"]'); await p.waitForTimeout(500); await (await p.$('.agebox')).scrollIntoViewIfNeeded(); await p.screenshot({ path: out + '-parents2.png' }); }

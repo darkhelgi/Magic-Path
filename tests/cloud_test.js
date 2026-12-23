@@ -17,7 +17,7 @@ const log = (...a) => console.log(...a);
   async function openParents(p) {
     const q = await p.$('#btn-parents'); const r = await q.boundingBox();
     await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(5600); await p.mouse.up(); await p.waitForTimeout(600);
-    await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); await p.waitForTimeout(800);
+    await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); await p.waitForTimeout(800); await p.click('#ptab-family');
   }
   const fam = (pid, cur) => ({ current: cur || '', parents: [{ id: pid, name: 'Олег', pin: '1234' }], parent: pid, players: [], data: {} });
   // device A: two kids

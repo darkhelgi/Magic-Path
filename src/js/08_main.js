@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.42';
+  var GAME_VERSION = '2.44';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2128,7 +2128,7 @@
       });
     });
     if ($('btn-family')) $('btn-family').addEventListener('click', function () { renderFamily(); });
-    if ($('btn-cloudkids')) $('btn-cloudkids').addEventListener('click', function () { openParents(); });
+    if ($('btn-cloudkids')) $('btn-cloudkids').addEventListener('click', function () { openParents('family'); });
     if ($('btn-oldsave')) $('btn-oldsave').addEventListener('click', function () { if (ZLS.takeOld()) location.reload(); });
     onSend($('new-player'), function (e) {
       e.preventDefault();
@@ -3892,13 +3892,6 @@
     if (MyVoice.on() && MyVoice.count(LANG) && !MyVoice.plan(LANG, tr('Привет, ') + name + '!')) full = LANG === 'he' ? 'שָׁלוֹם! יוֹצְאִים לַדֶּרֶךְ.' : 'Привет! Идём в путь.';
     Voice.say(full);
   }
-  /* the narrator's voice (2.39): built into the game; the parent can only switch it off */
-  function voiceHtml() {
-    var he = LANG === 'he';
-    return '<section class="voicebox"><h3>' + (he ? 'קוֹל הַמְּסַפֵּר' : 'Голос рассказчика') + '</h3>' +
-      '<p class="row"><label><input type="checkbox" id="myvoice-on"' + (MyVoice.on() ? ' checked' : '') + '> ' +
-      (he ? 'הַמְּסַפֵּר מְדַבֵּר בַּקּוֹל הַמֻּקְלָט (בְּלִי זֶה מַקְרִיא הַקּוֹל הַמְּמֻחְשָׁב)' : 'Рассказчик говорит записанным голосом (если выключить, читает синтезатор)') + '</label></p></section>';
-  }
   function backupHtml() {
     var he = LANG === 'he';
     return '<section><h3>' + (he ? 'העברת ההתקדמות' : 'Перенос прогресса') + '</h3><p>' +
@@ -3959,78 +3952,97 @@
   }
 
   /* ---------- parents' page: the week, speed, repetition ---------- */
+  function ruHe(ru, he) { return LANG === 'he' ? he : ru; }
   function keyLabel(k) {
     var m = /^([+−])(\d+)$/.exec(k);
-    if (m) return (m[1] === '+' ? (LANG === 'he' ? 'חיבור ' : 'сложение ') : (LANG === 'he' ? 'חיסור ' : 'вычитание ')) + bandLabel(+m[2]);
+    if (m) return (m[1] === '+' ? ruHe('сложение ', 'חיבור ') : ruHe('вычитание ', 'חיסור ')) + bandLabel(+m[2]);
     return statLabel(k);
   }
-  function weekHtml() {
-    var he = LANG === 'he', rows = '', tot = { n: 0, r: 0, w: 0, ms: 0 }, now = Date.now(), i;
+  /* what is hard now, the worst first; the picture tasks count too, or the youngest would never have anything here */
+  function hardKeys() {
+    return Object.keys(P.stats).filter(function (k) { return P.stats[k] && P.stats[k].w > 0; })
+      .sort(function (a, b) { return P.stats[b].w - P.stats[a].w; });
+  }
+  function hardItem(k) {
+    var c = mixTop(k), mx = !c ? '' : /\d/.test(k) ? tr(' · отвечает ') + esc(c) : tr(' · путает с ') + esc(c);
+    return '<li>' + statLabel(k) + tr(' · ошибок: ') + P.stats[k].w + mx + '</li>';
+  }
+  /* one thing to do together away from the screen, about what is hard now */
+  function homeTip(keys) {
+    var letter = keys.filter(function (k) { return !/\d/.test(k) && Logic.ORDER.indexOf(k) >= 0; })[0];
+    var math = keys.filter(function (k) { return /^\d+[+−]\d+$/.test(k); })[0];
+    return letter ? ruHe('Найдите вместе дома три предмета, которые начинаются на букву ', 'מצאו יחד בבית שלושה חפצים שמתחילים באות ') + letter + '.'
+      : math ? ruHe('Посчитайте вместе ложки, ступеньки или машинки: например, ', 'ספרו יחד כפיות, מדרגות או מכוניות צעצוע: למשל, ') +
+        '<span dir="ltr">' + math.replace(/([+−])/, ' $1 ') + '</span>.'
+      : ST === 1 ? ruHe('Разложите вместе игрушки по цвету или по форме.', 'מיינו יחד צעצועים לפי צבע או לפי צורה.')
+      : ruHe('Почитайте вместе вывески на улице и поищите знакомые буквы.', 'קראו יחד שלטים ברחוב וחפשו אותיות מוכרות.');
+  }
+  function lastWeek() {
+    var out = [], now = Date.now(), i;
     for (i = 6; i >= 0; i--) {
-      var k = dayKey(now - i * DAY), d = P.days[k] || { n: 0, r: 0, w: 0, ms: 0 };
-      tot.n += d.n; tot.r += d.r; tot.w += d.w; tot.ms += d.ms;
-      rows += '<tr><td>' + k.slice(8) + '.' + k.slice(5, 7) + '</td><td>' + d.n + '</td><td><span dir="ltr">' + d.r + ' / ' + (d.r + d.w) + '</span></td><td>' + Math.round(d.ms / 60000) + '</td></tr>';
+      var k = dayKey(now - i * DAY), d = P.days[k] || {}, r = d.r | 0;
+      out.push({ date: k.slice(8) + '.' + k.slice(5, 7), wd: new Date(now - i * DAY).getDay(), n: d.n | 0, r: r, all: r + (d.w | 0), min: Math.round((+d.ms || 0) / 60000), ms: +d.ms || 0 });
     }
-    var all = tot.r + tot.w, pc = all ? Math.round(tot.r / all * 100) : 0, mins = Math.round(tot.ms / 60000);
-    var learned = Object.keys(P.mastered).filter(function (k) { return now - P.mastered[k] < 7 * DAY; }).map(keyLabel);
-    var hardKeys = troubleKeys().sort(function (a, b) { return P.stats[b].w - P.stats[a].w; });
-    var hardLetter = hardKeys.filter(function (k) { return !/\d/.test(k) && k !== 'read' && !Logic.isSyl(k); })[0];
-    var hardMath = hardKeys.filter(function (k) { return /^\d+[+−]\d+$/.test(k); })[0];
-    var tip = hardLetter
-      ? (he ? 'מצאו יחד בבית שלושה חפצים שמתחילים באות ' + hardLetter + '.' : 'Найдите вместе дома три предмета, которые начинаются на букву ' + hardLetter + '.')
-      : hardMath
-        ? (he ? 'ספרו יחד כפיות, מדרגות או מכוניות צעצוע: למשל, ' : 'Посчитайте вместе ложки, ступеньки или машинки: например, ') + '<span dir="ltr">' + hardMath.replace(/([+−])/, ' $1 ') + '</span>.'
-        : (he ? 'קראו יחד שלטים ברחוב וחפשו אותיות מוכרות.' : 'Почитайте вместе вывески на улице и поищите знакомые буквы.');
-    return '<section><h3>' + (he ? 'השבוע' : 'Неделя') + '</h3>' +
-      '<p>' + (he ? 'בשבעת הימים האחרונים: שבילים ' + tot.n + ', דקות משחק ' + mins + ', תשובות נכונות ' + pc + '%.'
-        : 'За последние 7 дней: троп ' + tot.n + ', минут игры ' + mins + ', верных ответов ' + pc + '%.') + '</p>' +
-      '<table class="week"><tr><th>' + (he ? 'יום' : 'День') + '</th><th>' + (he ? 'שבילים' : 'Троп') + '</th><th>' +
-      (he ? 'נכון / הכול' : 'Верно / всего') + '</th><th>' + (he ? 'דקות' : 'Минут') + '</th></tr>' + rows + '</table>' +
-      '<p><b>' + (he ? 'נלמד השבוע: ' : 'Выучено за неделю: ') + '</b>' + (learned.length ? learned.join(', ') : (he ? 'עדיין אין' : 'пока ничего')) + '</p>' +
-      '<p><b>' + (he ? 'קשה כרגע: ' : 'Пока трудно: ') + '</b>' + (hardKeys.length ? hardKeys.slice(0, 3).map(keyLabel).join(', ') : (he ? 'אין' : 'нет')) + '</p>' +
-      '<p><b>' + (he ? 'רעיון בלי מסך: ' : 'Без планшета: ') + '</b>' + tip + '</p></section>';
+    return out;
+  }
+  function weekHtml() {
+    var days = lastWeek(), sum = function (f) { return days.reduce(function (a, d) { return a + d[f]; }, 0); };
+    var n = sum('n'), all = sum('all'), mins = Math.round(sum('ms') / 60000), top = Math.max.apply(null, days.map(function (d) { return d.min; }).concat(1));
+    var WD = ruHe(['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'], ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']);
+    function fig(v, t) { return '<div><b dir="ltr">' + v + '</b><span>' + t + '</span></div>'; }
+    var out = '<section><h3>' + ruHe('За 7 дней', 'בשבעת הימים האחרונים') + '</h3>';
+    if (!all && !n) return out + '<p>' + ruHe('На этой неделе ещё не играли.', 'השבוע עוד לא שיחקו.') + '</p></section>';
+    return out + '<div class="figs">' + fig(n, ruHe(ruNoun(n, ['тропа', 'тропы', 'троп']), 'שבילים')) + fig(mins, ruHe(ruNoun(mins, ['минута', 'минуты', 'минут']), 'דקות')) +
+      fig((all ? Math.round(sum('r') / all * 100) : 0) + '%', ruHe('верных ответов', 'תשובות נכונות')) + '</div>' +
+      '<p class="hint" id="wk-cap">' + ruHe('Минут игры по дням', 'דקות משחק בכל יום') + '</p>' +
+      '<div class="wk" role="img" aria-labelledby="wk-cap">' + days.map(function (d, i) {
+        return '<div class="wk-d' + (i === 6 ? ' is-today' : '') + '" title="' + d.date + ' · ' + ruHe('троп ', 'שבילים ') + d.n + ' · ' + ruHe('верно ', 'נכון ') + d.r + ruHe(' из ', ' מתוך ') + d.all + '">' +
+          '<span>' + (d.min || (d.n ? '<1' : '')) + '</span><i style="height:' + (d.n || d.min ? Math.max(4, Math.round(d.min / top * 72)) : 0) + 'px"></i><small>' + WD[d.wd] + '</small></div>';
+      }).join('') + '</div>' +
+      fold('days', ruHe('Таблица по дням', 'טבלה לפי ימים'), '<table class="week"><tr><th>' + ruHe('День', 'יום') + '</th><th>' + ruHe('Троп', 'שבילים') + '</th><th>' +
+        ruHe('Верно / всего', 'נכון / הכול') + '</th><th>' + ruHe('Минут', 'דקות') + '</th></tr>' + days.map(function (d) {
+          return '<tr><td>' + d.date + '</td><td>' + d.n + '</td><td><span dir="ltr">' + d.r + ' / ' + d.all + '</span></td><td>' + d.min + '</td></tr>';
+        }).join('') + '</table>') + '</section>';
   }
   function speedHtml() {
-    var he = LANG === 'he', fast = [], slow = [];
+    var fast = [], slow = [];
     Object.keys(P.speed).forEach(function (k) {
       var v = speedOf(k), math = /^\d+[+−]\d+$/.test(k);
       if (v == null || (!math && !(Logic.ORDER.indexOf(k) >= 0 || Logic.isSyl(k) || k === 'read'))) return;
-      if (math && !/^\d/.test(k)) return;
       if (v <= (math ? 4 : 6)) fast.push(k); else if (v > (math ? 9 : 12)) slow.push(k);
     });
-    function list(a) { return a.length ? a.slice(0, 16).map(statLabel).join(', ') + (a.length > 16 ? ' …' : '') : (he ? 'עדיין אין' : 'пока нет'); }
-    return '<section><h3>' + (he ? 'מהירות תשובה' : 'Скорость ответа') + '</h3>' +
-      '<p>' + (he ? 'לכל תרגיל ואות נשמר זמן חמש התשובות הנכונות האחרונות. תשובה מהירה ונכונה פירושה שהחומר ידוע בעל פה; תשובה איטית — שהילד עדיין סופר או נזכר.'
-        : 'Для каждого примера и буквы запоминается время пяти последних верных ответов. Быстрый верный ответ значит, что материал известен наизусть; медленный — что ребёнок пока считает или вспоминает.') + '</p>' +
-      '<p><b>' + (he ? 'יודע בעל פה: ' : 'Знает наизусть: ') + '</b>' + list(fast) + '</p>' +
-      '<p><b>' + (he ? 'עדיין חושב הרבה: ' : 'Пока думает долго: ') + '</b>' + list(slow) + '</p></section>';
+    function list(a) { return a.length ? a.slice(0, 16).map(statLabel).join(', ') + (a.length > 16 ? ' …' : '') : ruHe('пока нет', 'עדיין אין'); }
+    return '<p><b>' + ruHe('Знает наизусть: ', 'יודע בעל פה: ') + '</b>' + list(fast) + '</p>' +
+      '<p><b>' + ruHe('Пока думает долго: ', 'עדיין חושב הרבה: ') + '</b>' + list(slow) + '</p>' +
+      '<p class="hint">' + ruHe('Для каждого примера и буквы запоминается время пяти последних верных ответов. Быстрый верный ответ значит, что материал известен наизусть; медленный — что ребёнок пока считает или вспоминает.',
+        'לכל תרגיל ואות נשמר זמן חמש התשובות הנכונות האחרונות. תשובה מהירה ונכונה פירושה שהחומר ידוע בעל פה; תשובה איטית — שהילד עדיין סופר או נזכר.') + '</p>';
   }
   function repeatHtml() {
-    var he = LANG === 'he', n = dueCount();
-    return '<section><h3>' + (he ? 'חזרה לאורך ימים' : 'Повторение через дни') + '</h3><p>' +
-      (he ? 'אותיות ותרגילים שנלמדו חוזרים אחרי יום, אחרי כמה ימים, אחרי שבוע ופחות ופחות. טעות מקצרת את ההפסקה ליום אחד. מחכים לחזרה היום: ' + n + '.'
-        : 'Выученные буквы и примеры возвращаются через день, через несколько дней, через неделю и всё реже. Ошибка сокращает перерыв до одного дня. Сегодня ждут повторения: ' + n + '.') +
-      '</p><p>' + (ST <= 2 ? (he ? 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 80% מהחומר של הרמה נלמד. ' : 'Следующий уровень открывается после трёх троп, когда усвоено не меньше 80% материала уровня. ')
-        : he ? 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 70% מהאותיות ומקבוצות התרגילים של הרמה נלמדו. ' : 'Следующий уровень открывается после трёх троп, когда усвоено не меньше 70% букв и групп примеров уровня. ') +
-      (topLevel() < levelCount() ? masteryLine(topLevel()) : '') + '</p></section>';
+    return '<p>' + ruHe('Выученные буквы и примеры возвращаются через день, через несколько дней, через неделю и всё реже. Ошибка сокращает перерыв до одного дня. Сегодня ждут повторения: ',
+      'אותיות ותרגילים שנלמדו חוזרים אחרי יום, אחרי כמה ימים, אחרי שבוע ופחות ופחות. טעות מקצרת את ההפסקה ליום אחד. מחכים לחזרה היום: ') + dueCount() + '.</p>' +
+      '<p>' + (ST <= 2 ? ruHe('Следующий уровень открывается после трёх троп, когда усвоено не меньше 80% материала уровня. ', 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 80% מהחומר של הרמה נלמד. ')
+        : ruHe('Следующий уровень открывается после трёх троп, когда усвоено не меньше 70% букв и групп примеров уровня. ', 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 70% מהאותיות ומקבוצות התרגילים של הרמה נלמדו. ')) +
+      (topLevel() < levelCount() ? masteryLine(topLevel()) : '') + '</p>' +
+      tr('<p>По каждой букве и каждой группе примеров: три верных ответа подряд дают +') + GAIN + tr('%, ошибка снимает ') + LOSS +
+      tr('%, три ошибки подряд снимают ещё ') + STREAK_LOSS + '%.</p>';
   }
 
   /* ---------- parents' page: alphabet progress and maths statistics ---------- */
   function bandLabel(b) { return b === 0 ? tr('в пределах 5') : tr('от ') + (b * 5 + 1) + tr(' до ') + (b * 5 + 5); }
-  /* how the youngest do on shadows, colours, shapes and the rest: learned %, right and wrong answers (2.31) */
-  function lookHtml() {
-    function row(k) {
-      var g = P.prog['look:' + k] || { p: 0 }, tl = P.tally['look:' + k];
-      return '<li>' + lookName(k) + ': <b>' + Math.round(g.p) + '%</b> · ' + (LANG === 'he' ? 'נָכוֹן ' : 'верно ') + tl[0] + ', ' + (LANG === 'he' ? 'טָעוּת ' : 'ошибок ') + tl[1] + '</li>';
-    }
-    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && k !== 'coins' && P.tally['look:' + k]; }).map(row);
-    /* the clock and the shekel coins (2.38) are for the older ones, so each has its own line */
-    var clock = (P.tally['look:clock'] ? '<p class="hint">' + (LANG === 'he' ? 'שָׁעוֹן (נִלְמַד, נָכוֹן, טָעוּת):' : 'Часы (освоено, верно, ошибок):') +
-      '</p><ul class="hardlist">' + row('clock') + '</ul>' : '') +
-      (P.tally['look:coins'] ? '<p class="hint">' + (LANG === 'he' ? 'מַטְבְּעוֹת שֶׁקֶל (נִלְמַד, נָכוֹן, טָעוּת):' : 'Монеты-шекели (освоено, верно, ошибок):') +
-      '</p><ul class="hardlist">' + row('coins') + '</ul>' : '');
-    if (!rows.length) return clock;
-    return '<p class="hint">' + (LANG === 'he' ? 'מְשִׂימוֹת לַקְּטַנִּים (נִלְמַד, נָכוֹן, טָעוּת):' : 'Задания для малышей (освоено, верно, ошибок):') + '</p><ul class="hardlist">' + rows.join('') + '</ul>' + clock;
+  function meterRow(name, pc, t) {
+    var all = t ? t[0] + t[1] : 0;
+    return '<div class="meter"><span>' + name + '</span><div class="meter-bar"><i style="width:' + pc + '%"></i></div>' +
+      '<span class="meter-val">' + pc + '% · ' + (all ? tr('верно ') + t[0] + tr(' из ') + all : tr('ответов пока нет')) + '</span></div>';
+  }
+  /* the picture tasks among these that the child has met: learned %, right answers of all (2.31) */
+  function lookPart(subs) {
+    var seen = subs.filter(function (k) { return P.tally['look:' + k]; }), sum = 0;
+    var body = seen.map(function (k) {
+      var g = P.prog['look:' + k], pc = g ? Math.round(g.p) : 0;
+      sum += pc;
+      return meterRow(lookName(k), pc, P.tally['look:' + k]);
+    }).join('');
+    return { seen: seen.length, pc: seen.length ? Math.round(sum / seen.length) : 0, body: body };
   }
   /* age and stage of the child on view: the parent may change the age or fix the stage by hand (2.27) */
   function ageHtml() {
@@ -4043,13 +4055,13 @@
     }
     sts += '<button type="button" class="tool' + (!q.stage ? ' is-on' : '') + '" aria-pressed="' + !q.stage + '" data-stage-set="auto"><span>' + tr('По возрасту') + '</span></button>';
     for (i = 1; i <= 5; i++) sts += '<button type="button" class="tool' + (q.stage === i ? ' is-on' : '') + '" aria-pressed="' + (q.stage === i) + '" data-stage-set="' + i + '"><span>' + tr(STAGE_NAME[i]) + '</span></button>';
-    return '<section class="agebox"><h3>' + tr('Возраст и ступень') + '</h3>' +
+    return '<section class="agebox"><h3>' + esc(q.name) + ': ' + ruHe('возраст и ступень', 'גיל ושלב') + '</h3>' +
       '<p>' + tr('Возраст: ') + '<b>' + (a ? ageWords(a) : tr('не указан')) + '</b>. ' + tr('Ступень: ') + '<b>' + tr(STAGE_NAME[st]) + '</b>' +
       (q.stage ? tr(' (выбрана вручную)') : '') + '.</p>' +
       '<p>' + tr(STAGE_ABOUT[st]) + '</p>' +
       '<p class="hint">' + tr('Возраст:') + '</p><div class="row agerow">' + ages + '</div>' +
       '<p class="hint">' + tr('Ступень:') + '</p><div class="row agerow">' + sts + '</div>' +
-      '<p class="hint">' + tr('Возраст задаёт только начало. Дальше уровни открываются по успехам ребёнка, как и раньше.') + '</p>' + lookHtml() + '</section>';
+      '<p class="hint">' + tr('Возраст задаёт только начало. Дальше уровни открываются по успехам ребёнка, как и раньше.') + '</p></section>';
   }
   /* each child has own statistics; the parent switches between them with the name tabs on top */
   var viewKid = '';
@@ -4102,15 +4114,101 @@
           return '<td class="' + (pc >= 0.8 ? 'nik-ok' : pc >= 0.5 ? 'nik-mid' : 'nik-bad') + '"><span class="nik-s">' + syl + '</span><bdi class="nik-n" dir="ltr">' + t[0] + ' / ' + all + '</bdi></td>';
         }).join('') + '</tr>';
       }).join('') + '</table>' : '<p>עוֹד אֵין תְּשׁוּבוֹת לְפִי אוֹתִיּוֹת.</p>';
-    return '<section><h3>נִקּוּד: נִלְמַד ' + nikudPct() + '%</h3>' +
-      '<p>הַנִּקּוּד נִסְפָּר לְפִי צְלִילִים: קָמָץ וּפַתָּח נִשְׁמָעִים אוֹתוֹ דָּבָר (אַ), וְכָךְ גַּם צֵירֵי וְסֶגּוֹל (אֶ). בַּמְּשִׂימָה הַיֶּלֶד רוֹאֶה אוֹת אַחַת עִם נִקּוּד שׁוֹנֶה וּבוֹחֵר אֶת הַהֲבָרָה שֶׁבָּהּ מַתְחִילָה הַמִּלָּה.</p>' +
+    return '<p>הַנִּקּוּד נִסְפָּר לְפִי צְלִילִים: קָמָץ וּפַתָּח נִשְׁמָעִים אוֹתוֹ דָּבָר (אַ), וְכָךְ גַּם צֵירֵי וְסֶגּוֹל (אֶ). בַּמְּשִׂימָה הַיֶּלֶד רוֹאֶה אוֹת אַחַת עִם נִקּוּד שׁוֹנֶה וּבוֹחֵר אֶת הַהֲבָרָה שֶׁבָּהּ מַתְחִילָה הַמִּלָּה.</p>' +
       '<div class="abc nik">' + cells + '</div>' +
       '<div class="legend"><span><i class="is-hard"></i>הָיְתָה טָעוּת, כְּדַאי לַחֲזֹר</span><span><i class="is-known"></i>נִלְמַד ב־100%</span><span><i class="is-new"></i>עוֹד לֹא הוֹפִיעַ</span></div>' +
       '<h4>אוֹת וְנִקּוּד</h4><p>כַּמָּה פְּעָמִים הַהֲבָרָה נִבְחֲרָה נָכוֹן מִתּוֹךְ כֹּל הַפְּעָמִים. יָרֹק — נָכוֹן לְפָחוֹת 8 מִתּוֹךְ 10, צָהֹב — חֲצִי וּמַעְלָה, אָדֹם — פָּחוֹת מֵחֲצִי.</p>' +
-      '<div class="nik-wrap">' + table + '</div></section>';
+      '<div class="nik-wrap">' + table + '</div>';
   }
-  function renderParentsFor(note, kids) {
-    var bands = Math.ceil(levelMax(topLevel()) / 5), tot = { '+': [], '−': [] }, answered = 0, sum = 0, cells = '', i;
+  /* ---------- the parents' page in five tabs (2.44) ----------
+     It used to be one sheet of seventeen blocks. Now: how the child is doing this week, what is learned by subject,
+     the settings, the family with its cloud and backup, and about the game. The first three are about the child
+     chosen on top. All the tabs are in the page at once, only one is shown. */
+  var pTab = 'main', pOpen = {};
+  var P_TABS = [
+    ['main', 'Главное', 'סיכום', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],
+    ['progress', 'Успехи', 'התקדמות', '<path d="M5 20V11M12 20V4M19 20v-6"/>'],
+    ['settings', 'Настройки', 'הגדרות', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'],
+    ['family', 'Семья', 'משפחה', '<circle cx="8" cy="8" r="3.4"/><circle cx="17" cy="10.5" r="2.5"/><path d="M2 20c0-4 2.5-6 6-6s6 2 6 6M15.5 15.2c3.5-.7 6 1.3 6 4.8"/>'],
+    ['about', 'Об игре', 'על המשחק', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/>']
+  ];
+  function isKidTab(t) { return t === 'main' || t === 'progress' || t === 'settings'; }
+  /* a part that opens on a tap; it stays open while the page is redrawn */
+  function fold(id, title, body, cls, right) {
+    return '<details class="fold' + (cls ? ' ' + cls : '') + '" data-fold="' + id + '"' + (pOpen[id] ? ' open' : '') + '><summary><span class="fold-n">' + title + '</span>' + (right || '') +
+      '</summary><div class="fold-in">' + body + '</div></details>';
+  }
+  function tabsHtml() {
+    return '<div class="ptabs" role="tablist" aria-label="' + tr('Для родителей') + '">' + P_TABS.map(function (t) {
+      var on = t[0] === pTab;
+      return '<button type="button" role="tab" id="ptab-' + t[0] + '" class="ptab" data-ptab="' + t[0] + '" aria-controls="ppanel-' + t[0] + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t[3] + '</svg><span>' + ruHe(t[1], t[2]) + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function showTab(t) {
+    pTab = t;
+    P_TABS.forEach(function (x) {
+      var on = x[0] === t, b = $('ptab-' + x[0]);
+      b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+      $('ppanel-' + x[0]).hidden = !on;
+    });
+    if ($('p-kids')) $('p-kids').hidden = !isKidTab(t);
+    parents.scrollTop = 0;
+  }
+  function wireTabs() {
+    P_TABS.forEach(function (x, i) {
+      var b = $('ptab-' + x[0]);
+      b.addEventListener('click', function () { showTab(x[0]); });
+      b.addEventListener('keydown', function (e) {
+        var step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        if (LANG === 'he') step = -step;
+        var nx = P_TABS[(i + step + P_TABS.length) % P_TABS.length][0];
+        e.preventDefault(); showTab(nx); $('ptab-' + nx).focus();
+      });
+    });
+    Array.prototype.forEach.call($('parents-body').querySelectorAll('[data-go]'), function (b) {
+      b.addEventListener('click', function () { var t = b.getAttribute('data-go'); showTab(t); $('ptab-' + t).focus(); });
+    });
+  }
+  function levelOf(q, d) { var st = stageOf(q), m = d.small && d.small[st]; return st <= 2 ? (m && m.level) || 1 : d.level; }
+
+  /* the first tab: the answer to "how is my child doing?" on one screen */
+  function mainHtml() {
+    var q = kidRec(viewKid), method = '<section class="wide teach"><h3>' + ruHe('Как игра учит', 'איך המשחק מלמד') + '</h3><p>' +
+      ruHe('На чём основаны задания, что нужно знать в каждом возрасте и чем заняться дома без экрана.', 'על מה מבוססות המשימות, מה צריך לדעת בכל גיל ומה לעשות בבית בלי מסך.') +
+      '</p><p>' + '<button type="button" class="tool" id="btn-method-p"><span>📖 ' + ruHe('Открыть страницу', 'לפתוח את הדף') + '</span></button>' + '</p></section>';
+    if (!q) return '<section class="wide"><h3>' + ruHe('Пока нет ни одного игрока', 'עדיין אין שחקנים') + '</h3><p>' +
+      ruHe('Вернитесь к игре и введите имя ребёнка. Если дети уже играли на другом устройстве, загрузите их на вкладке «Семья».', 'חזרו למשחק והקלידו את שם הילד. אם הילדים כבר שיחקו במכשיר אחר, טענו אותם בלשונית «משפחה».') +
+      '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Открыть «Семья»', 'לפתוח את «משפחה»') + '</span></button></p></section>' + method;
+    var xp = xpOf(P), rk = rankOf(xp), lv = topLevel(), a = ageOf(q), hard = hardKeys(), now = Date.now();
+    var learned = Object.keys(P.mastered).filter(function (k) { return now - P.mastered[k] < 7 * DAY; }).map(keyLabel);
+    var next, m = mastery(lv), n = Math.min(passedAt(lv), FORESTS);
+    if (lv >= levelCount()) next = '<p>' + ruHe('Открыты все уровни этой ступени.', 'כל הרמות של השלב הזה פתוחות.') + '</p>';
+    else {
+      var known = Math.min(m.known, m.need), pcs = ST <= 2 ? '%' : '';
+      next = '<div class="meter"><span>' + ruHe('Выучено', 'נלמד') + '</span><div class="meter-bar"><i style="width:' + Math.round(100 * known / m.need) + '%"></i></div><span class="meter-val">' +
+        known + pcs + ruHe(' из ', ' מתוך ') + m.need + pcs + '</span></div>' +
+        '<div class="meter"><span>' + ruHe('Пройдено троп', 'שבילים') + '</span><div class="meter-bar"><i style="width:' + Math.round(100 * n / FORESTS) + '%"></i></div><span class="meter-val">' + n + ruHe(' из ', ' מתוך ') + FORESTS + '</span></div>' +
+        '<p class="hint">' + (ST <= 2 ? '' : ruHe('Считаются буквы и группы примеров этого уровня. ', 'נספרות האותיות וקבוצות התרגילים של הרמה. ')) + ruHe('Когда обе полоски заполнятся, откроется уровень ', 'כששני הפסים יתמלאו, תיפתח רמה ') + (lv + 1) + '.</p>';
+    }
+    return '<div class="wide kid-line"><span class="kid-rank" aria-hidden="true">' + rk.icon + '</span><div><h3>' + esc(q.name) + (a ? ', ' + ageWords(a) : '') + '</h3><p>' +
+        ruHe('Уровень ', 'רמה ') + lv + ruHe(' из ', ' מתוך ') + levelCount() + ' · ' + tr('звание «') + tr(rk.name) + '»</p></div></div>' +
+      weekHtml() +
+      '<section><h3>' + ruHe('До следующего уровня', 'עד הרמה הבאה') + '</h3><p>' + ruHe('Сейчас: примеры до ', 'עכשיו: תרגילים עד ') + levelMax(lv) + (ST <= 2 ? ', ' : tr(', буквы — ')) + teachOf(lv) + '.</p>' + next + '</section>' +
+      '<section><h3>' + ruHe('Сейчас трудно', 'קשה כרגע') + '</h3>' +
+        (hard.length ? '<ul class="hardlist">' + hard.slice(0, 4).map(hardItem).join('') + '</ul>' : '<p>' + ruHe('Трудных заданий нет.', 'אין משימות קשות.') + '</p>') +
+        '<p class="tip"><b>' + ruHe('Без планшета: ', 'רעיון בלי מסך: ') + '</b>' + homeTip(hard) + '</p>' +
+        (hard.length > 4 ? '<p><button type="button" class="linkish" data-go="progress">' + ruHe('Весь список', 'לרשימה המלאה') + ' (' + hard.length + ')</button></p>' : '') + '</section>' +
+      '<section><h3>' + ruHe('Выучено за неделю', 'נלמד השבוע') + '</h3>' +
+        (learned.length ? '<ul class="hardlist is-good">' + learned.slice(0, 12).map(function (x) { return '<li>' + x + '</li>'; }).join('') + (learned.length > 12 ? '<li>+' + (learned.length - 12) + '</li>' : '') + '</ul>'
+          : '<p>' + ruHe('Пока ничего нового. Так бывает: выученным считается то, на что ребёнок много раз ответил верно.', 'עדיין אין משהו חדש. זה בסדר: נלמד הוא מה שהילד ענה עליו נכון הרבה פעמים.') + '</p>') +
+        '<p><button type="button" class="linkish" data-go="progress">' + ruHe('Все успехи по темам', 'כל ההתקדמות לפי נושאים') + '</button></p></section>' + method;
+  }
+
+  /* the second tab: a line per subject with its share learned; a tap opens the details */
+  function progressHtml() {
+    var bands = Math.ceil(levelMax(topLevel()) / 5), tot = { '+': [], '−': [] }, answered = 0, i, list = [], he = LANG === 'he';
     for (i = 0; i < bands; i++) { tot['+'].push([0, 0]); tot['−'].push([0, 0]); }
     Object.keys(P.tally).forEach(function (k) {
       var m = /^(\d+)([+−])(\d+)$/.exec(k), t = P.tally[k];
@@ -4120,124 +4218,137 @@
       var row = tot[m[2]][bandOf(m[2] === '+' ? +m[1] + +m[3] : +m[1])];
       if (row) { row[0] += t[0]; row[1] += t[1]; }
     });
-    var syl = { seen: 0, pc: 0, cells: '' }, sylSum = 0;
-    Logic.SYL.forEach(function (k) {
-      var t = P.tally[k] || [0, 0], seen = t[0] + t[1], pc = P.prog[k] ? Math.round(P.prog[k].p) : 0;
-      if (!seen) return;
-      syl.seen++; sylSum += pc;
-      var cls = P.stats[k] ? 'is-hard' : (pc >= 100 ? 'is-known' : 'is-seen');
-      syl.cells += '<div class="abc-cell ' + cls + tr('" role="img" aria-label="Слог ') + k + ': ' + pc + tr('%, верно ') + t[0] + tr(' из ') + seen + '">' +
-        '<b>' + k + '</b><span>' + pc + '%</span><i style="width:' + pc + '%"></i></div>';
-    });
-    if (syl.seen) syl.pc = Math.round(sylSum / syl.seen);
-    var nik = LANG === 'he' ? nikudHtml() : '';
-    Logic.ORDER.forEach(function (l) {
-      var t = P.tally[l] || [0, 0], seen = t[0] + t[1], pc = P.prog[l] ? Math.round(P.prog[l].p) : 0;
-      var cls = !seen ? 'is-new' : (P.stats[l] ? 'is-hard' : (pc >= 100 ? 'is-known' : 'is-seen'));
-      sum += pc;
-      cells += '<div class="abc-cell ' + cls + tr('" role="img" aria-label="Буква ') + l + ': ' + pc + '%' +
-        (seen ? tr(', верно ') + t[0] + tr(' из ') + seen : tr(', ещё не встречалась')) + (P.stats[l] ? tr(', стоит повторить') : '') + '">' +
-        '<b>' + l + '</b><span>' + (seen ? pc + '%' : '—') + '</span><i style="width:' + pc + '%"></i></div>';
-    });
-    function rows(op) {
-      return tot[op].map(function (t, b) {
-        var all = t[0] + t[1], g = P.prog[op + b], pc = g ? Math.round(g.p) : 0;
-        return '<div class="meter"><span>' + bandLabel(b) + '</span><div class="meter-bar"><i style="width:' + pc + '%"></i></div>' +
-          '<span class="meter-val">' + pc + '% · ' + (all ? tr('верно ') + t[0] + tr(' из ') + all : tr('ответов пока нет')) + '</span></div>';
+    function subject(id, name, pc, seen, body, val) { list.push({ id: id, name: name, pc: pc, seen: seen, body: body, val: val }); }
+    function cellsOf(keys, aria) {
+      var sum = 0, seenN = 0, html = keys.map(function (l) {
+        var t = P.tally[l] || [0, 0], seen = t[0] + t[1], pc = P.prog[l] ? Math.round(P.prog[l].p) : 0;
+        var cls = !seen ? 'is-new' : (P.stats[l] ? 'is-hard' : (pc >= 100 ? 'is-known' : 'is-seen'));
+        sum += pc; if (seen) seenN++;
+        return '<div class="abc-cell ' + cls + tr(aria) + l + ': ' + pc + '%' +
+          (seen ? tr(', верно ') + t[0] + tr(' из ') + seen : tr(', ещё не встречалась')) + (P.stats[l] ? tr(', стоит повторить') : '') + '">' +
+          '<b>' + l + '</b><span>' + (seen ? pc + '%' : '—') + '</span><i style="width:' + pc + '%"></i></div>';
       }).join('');
+      return { html: '<div class="abc">' + html + '</div>', seen: seenN, pc: keys.length ? Math.round(sum / keys.length) : 0 };
     }
-    var keys = troubleKeys().sort(function (a, b) { return P.stats[b].w - P.stats[a].w; });
-    var hard = keys.slice(0, 8).map(function (k) {
-      var c = mixTop(k), mx = !c ? '' : /\d/.test(k) ? tr(' · отвечает ') + esc(c) : tr(' · путает с ') + esc(c);
-      return '<li>' + statLabel(k) + tr(' · ошибок: ') + P.stats[k].w + mx + '</li>';
+    var abc = cellsOf(Logic.ORDER, '" role="img" aria-label="Буква ');
+    subject('letters', ruHe('Буквы', 'אותיות'), abc.pc, abc.seen, abc.html +
+      tr('<div class="legend"><span><i class="is-hard"></i>была ошибка, стоит повторить</span><span><i class="is-known"></i>освоена на 100%</span>') +
+      tr('<span><i class="is-new"></i>ещё не встречалась</span></div>') +
+      tr('<p>Буквы идут не по алфавиту, а в порядке букваря Жуковой: от частых и простых в произношении к редким. ') +
+      (ST === 1 ? '' : tr('На уровне ') + topLevel() + tr(' в игре первые ') + plan(topLevel()).letters.length + tr(' из ') + Logic.ORDER.length + '.') + '</p>');
+    if (he) subject('nikud', 'ניקוד', nikudPct(), Logic.SYL.some(function (k) { return P.tally[k]; }), nikudHtml());
+    else {
+      var syl = cellsOf(Logic.SYL.filter(function (k) { return P.tally[k] && P.tally[k][0] + P.tally[k][1]; }), '" role="img" aria-label="Слог ');
+      subject('syl', 'Слоги', syl.pc, syl.seen, syl.html + '<p>Слог-слияние — основная единица чтения: ребёнок читает МА целиком, а не М и А по отдельности.</p>');
+    }
+    [['+', ruHe('Сложение', 'חיבור'), ruHe('Группы по сумме: например, 3 + 4 относится к группе «от 6 до 10».', 'הקבוצות לפי הסכום: למשל, <span dir="ltr">3 + 4</span> שייך לקבוצה «מ־6 עד 10».')],
+      ['−', ruHe('Вычитание', 'חיסור'), ruHe('Группы по числу, из которого вычитают: например, 9 − 5 относится к группе «от 6 до 10».', 'הקבוצות לפי המספר שממנו מחסרים: למשל, <span dir="ltr">9 − 5</span> שייך לקבוצה «מ־6 עד 10».')]].forEach(function (o) {
+      var sum = 0, seen = 0, body = tot[o[0]].map(function (t, b) {
+        var g = P.prog[o[0] + b], pc = g ? Math.round(g.p) : 0;
+        sum += pc; seen += t[0] + t[1];
+        return meterRow(bandLabel(b), pc, t);
+      }).join('');
+      subject(o[0] === '+' ? 'plus' : 'minus', o[1], Math.round(sum / bands), seen, body + '<p class="hint">' + o[2] + '</p>');
     });
+    /* the clock and the shekel coins (2.38) are for the older ones; the rest of the picture tasks began with the youngest */
+    var older = ['clock', 'coins'], lk = lookPart(older), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0; }));
+    subject('life', ruHe('Часы и монеты', 'שעון ומטבעות'), lk.pc, lk.seen, lk.body);
+    subject('look', ruHe('Цвета, формы, узоры', 'צבעים, צורות ודגמים'), ll.pc, ll.seen, ll.body);
+    var mine = Object.keys(P.write).filter(function (c) {
+      return c !== '_last' && (/\d/.test(c) || (he ? /[\u05D0-\u05EA]/ : /[А-ЯЁ]/).test(c));
+    }).sort(), wr = mine.reduce(function (a, c) { return [a[0] + P.write[c][0], a[1] + P.write[c][1]]; }, [0, 0]);
+    subject('write', ruHe('Письмо', 'כתיבה'), wr[1] ? Math.round(100 * wr[0] / wr[1]) : 0, mine.length,
+      '<div class="wchips">' + mine.map(function (c) { return '<span><b>' + c + '</b>' + P.write[c][0] + ' / ' + P.write[c][1] + '</span>'; }).join('') + '</div><p class="hint">' +
+      tr('На тропе может встретиться монстрик: чтобы его прогнать, ребёнок пишет пальцем букву или цифру. На 1–2 уровнях он обводит образец по точкам, на 3–4 пишет по образцу, на 5-м — под диктовку. Буквы печатные. Число рядом со знаком — сколько раз он написан верно из всех попыток.') + '</p>',
+      wr[0] + ruHe(' из ', ' מתוך ') + wr[1]);
+    var met = list.filter(function (x) { return x.seen; }), not = list.filter(function (x) { return !x.seen; });
+    var keys = hardKeys(), hard = keys.slice(0, 8).map(hardItem);
     if (keys.length > 8) hard.push(tr('<li>и ещё ') + (keys.length - 8) + '</li>');
-    $('parents-body').innerHTML =
-      (kids.length > 1 ? '<div class="kid-tabs" role="tablist" aria-label="' + tr('Чья статистика') + '">' + kids.map(function (q) {
-        var on = q.id === viewKid;
-        return '<button type="button" role="tab" class="tool kid-tab' + (on ? ' is-on' : '') + '" aria-selected="' + on + '" data-kid="' + esc(q.id) + '"><span>' + esc(q.name) + '</span></button>';
-      }).join('') + '</div>' : '') +
-      (viewKid ? '<h3 class="kid-now">' + tr('Статистика игрока: ') + '<b>' + esc(viewName()) + '</b></h3>' : '') + ageHtml() +
-      '<div class="tiles">' +
-      '<div class="tile"><b>' + topLevel() + tr('</b><span>уровень: примеры до ') + levelMax(topLevel()) + (ST <= 2 ? ', ' : tr(', буквы — ')) + teachOf(topLevel()) + '</span></div>' +
-      '<div class="tile"><b>' + rankOf(xpOf(P)).icon + '</b><span>' + tr('звание «') + tr(rankOf(xpOf(P)).name) + tr('», опыт ') + xpOf(P) + '</span></div>' +
-      '<div class="tile"><b>' + P.stars + tr('</b><span>пройдено троп</span></div>') +
-      (LANG === 'he' ? '<div class="tile"><b>' + Math.round(sum / Logic.ORDER.length) + '%</b><span>אוֹתִיּוֹת נִלְמְדוּ</span></div>' +
-        '<div class="tile"><b>' + nikudPct() + '%</b><span>נִקּוּד נִלְמַד (אַ, אִ, אֶ, אוֹ, אוּ)</span></div>' : '') +
-      '<div class="tile"><b>' + answered + tr('</b><span>решено заданий</span></div>') +
-      '<div class="tile"><b>' + P.wands + tr('</b><span>палочек-выручалочек в запасе</span></div>') +
-      '<div class="tile"><b>' + ((P.balloons && P.balloons.p) | 0) + '</b><span>' + (LANG === 'he' ? 'בָּלוֹנִים נִפְצְצוּ, מִשְׂחָקִים: ' : 'шариков лопнуто, игр: ') + ((P.balloons && P.balloons.g) | 0) +
-        (LANG === 'he' ? ', הַחְטָאוֹת: ' : ', промахов: ') + ((P.balloons && P.balloons.m) | 0) + '</span></div>' +
-      '<div class="tile"><b>' + (Hero.Paint.rigOn && P.rig ? P.rig.owned.length - RIG_START.length : P.items.length + (P.hero.wardrobe || []).length) + tr('</b><span>вещей найдено') +
-      ((Hero.Paint.rigOn && P.rig ? (P.rig.lost || []).length : P.lost.length) ? tr(', потеряно ') + (Hero.Paint.rigOn && P.rig ? (P.rig.lost || []).length : P.lost.length) : '') + tr(', животных ') + P.mounts.length + tr(' из ') + Hero.MOUNTS.length + '</span></div>' +
-      '<div class="tile"><b>' + P.clean + ' / ' + CLEAN_FOR_MOUNT + tr('</b><span>хороших троп подряд до животного; без единой ошибки ') + P.perfect + tr(' из ') + CLEAN_FOR_RARE + '</span></div>' +
-      '</div>' +
-      weekHtml() + repeatHtml() + speedHtml() +
+    var things = Hero.Paint.rigOn && P.rig ? P.rig.owned.length - RIG_START.length : P.items.length + (P.hero.wardrobe || []).length;
+    var lost = Hero.Paint.rigOn && P.rig ? (P.rig.lost || []).length : P.lost.length, bl = P.balloons || {}, xp = xpOf(P);
+    function tile(v, t) { return '<div class="tile"><b>' + v + '</b><span>' + t + '</span></div>'; }
+    return '<section><h3>' + ruHe('По темам', 'לפי נושאים') + '</h3><p class="hint">' + ruHe('Процент показывает, сколько выучено. Нажмите на тему, чтобы увидеть подробности.', 'האחוז מראה כמה נלמד. לחצו על נושא כדי לראות פרטים.') + '</p>' +
+      '<div class="folds">' + met.map(function (x) {
+        return fold(x.id, x.name, x.body, 'subj', '<span class="meter-bar"><i style="width:' + x.pc + '%"></i></span><span class="meter-val">' + (x.val || x.pc + '%') + '</span>');
+      }).join('') + '</div>' + (met.length ? '' : '<p>' + ruHe('Пока нет ни одного ответа.', 'עדיין אין תשובות.') + '</p>') +
+      (not.length ? '<p class="hint">' + ruHe('Ещё не встречались: ', 'עוד לא הופיעו: ') + not.map(function (x) { return x.name; }).join(', ') + '.</p>' : '') + '</section>' +
       tr('<section><h3>Стоит повторить</h3>') +
       (hard.length ? '<ul class="hardlist">' + hard.join('') + '</ul>' : tr('<p>Сейчас трудных заданий нет.</p>')) +
-      tr('<p>Пример или буква попадает сюда после ошибки и уходит после трёх верных ответов подряд. Ошибка возвращается на той же тропе через два-три задания, а потом чаще других, и чем больше ошибок, тем чаще. Если ребёнок путает букву или ответ, в повторе среди вариантов снова будет то, с чем он путает.</p></section>') +
-      tr('<section><h3>Буквы: освоены на ') + Math.round(sum / Logic.ORDER.length) + '%</h3>' +
-      tr('<p>Буквы идут не по алфавиту, а в порядке букваря Жуковой: от частых и простых в произношении к редким. ') +
-      (ST === 1 ? '' : tr('На уровне ') + topLevel() + tr(' в игре первые ') + plan(topLevel()).letters.length + tr(' из ') + Logic.ORDER.length + '.') + '</p>' +
-      '<div class="abc">' + cells + '</div>' +
-      tr('<div class="legend"><span><i class="is-hard"></i>была ошибка, стоит повторить</span><span><i class="is-known"></i>освоена на 100%</span>') +
-      tr('<span><i class="is-new"></i>ещё не встречалась</span></div></section>') +
-      nik + (LANG !== 'he' && syl.seen ? tr('<section><h3>Слоги: освоены на ') + syl.pc + '%</h3>' +
-        tr('<p>Слог-слияние — основная единица чтения: ребёнок читает МА целиком, а не М и А по отдельности.</p>') +
-        '<div class="abc">' + syl.cells + '</div></section>' : '') +
-      (function () {
-        var mine = Object.keys(P.write).filter(function (c) {
-          return c !== '_last' && (/\d/.test(c) || (LANG === 'he' ? /[\u05D0-\u05EA]/ : /[А-ЯЁ]/).test(c));
-        }).sort();
-        return tr('<section><h3>Письмо: буквы и цифры</h3>') + '<p>' + tr('На тропе может встретиться монстрик: чтобы его прогнать, ребёнок пишет пальцем букву или цифру. На 1–2 уровнях он обводит образец по точкам, на 3–4 пишет по образцу, на 5-м — под диктовку. Буквы печатные. Число рядом со знаком — сколько раз он написан верно из всех попыток.') + '</p>' +
-          (mine.length ? '<div class="wchips">' + mine.map(function (c) {
-            return '<span><b>' + c + '</b>' + P.write[c][0] + ' / ' + P.write[c][1] + '</span>';
-          }).join('') + '</div>' : '<p>' + tr('Пока ничего не написано.') + '</p>') + '</section>';
-      })() +
-      tr('<section><h3>Сложение</h3>') + rows('+') + tr('<p>Группы по сумме: например, 3 + 4 относится к группе «от 6 до 10».</p></section>') +
-      tr('<section><h3>Вычитание</h3>') + rows('−') + tr('<p>Группы по числу, из которого вычитают: например, 9 − 5 относится к группе «от 6 до 10».</p></section>') +
-      tr('<section><h3>Как считается прогресс</h3>') +
-      tr('<p>По каждой букве и каждой группе примеров: три верных ответа подряд дают +') + GAIN + tr('%, ошибка снимает ') + LOSS +
-      tr('%, три ошибки подряд снимают ещё ') + STREAK_LOSS + '%.</p></section>' +
-      tr('<section><h3>Игроки</h3>') +
-      tr('<p>У каждого игрока свой прогресс, уровни и палочки. Сейчас играет <b>') + esc(playerName() || '—') + '</b>.</p>' +
-      '<ul class="hardlist">' + kidsOf().map(function (q) {
-        var d = clean(DB.data[q.id]);
-        return '<li><button type="button" class="linkish" data-kid="' + esc(q.id) + '">' + esc(q.name) + '</button>' + tr(' · уровень ') + d.level + tr(' · троп ') + d.stars + (q.id === DB.current ? tr(' · играет сейчас') : '') + '</li>';
-      }).join('') + '</ul></section>' +
-      tr('<section><h3>Семья</h3>') +
+      fold('hardwhy', ruHe('Как задание попадает в этот список', 'איך משימה נכנסת לרשימה'),
+        tr('<p>Пример или буква попадает сюда после ошибки и уходит после трёх верных ответов подряд. Ошибка возвращается на той же тропе через два-три задания, а потом чаще других, и чем больше ошибок, тем чаще. Если ребёнок путает букву или ответ, в повторе среди вариантов снова будет то, с чем он путает.</p>')) + '</section>' +
+      '<section><h3>' + ruHe('Подробнее', 'עוד פרטים') + '</h3><div class="folds">' +
+      fold('speed', ruHe('Скорость ответа', 'מהירות תשובה'), speedHtml()) +
+      fold('repeat', ruHe('Как считается прогресс и когда повторять', 'איך נמדדת ההתקדמות ומתי חוזרים'), repeatHtml()) +
+      fold('finds', ruHe('Находки и награды', 'אוסף והישגים'), '<div class="tiles">' +
+        tile(rankOf(xp).icon, tr('звание «') + tr(rankOf(xp).name) + tr('», опыт ') + xp) +
+        tile(P.stars, ruHe('пройдено троп', 'שבילים הושלמו')) + tile(answered, ruHe('решено заданий', 'משימות נפתרו')) +
+        tile(P.wands, ruHe('палочек-выручалочек в запасе', 'שרביטי קסם במלאי')) +
+        tile(bl.p | 0, ruHe('шариков лопнуто, игр: ', 'בלונים פוצצו, משחקים: ') + (bl.g | 0) + ruHe(', промахов: ', ', החטאות: ') + (bl.m | 0)) +
+        tile(things, ruHe('вещей найдено', 'דברים נמצאו') + (lost ? tr(', потеряно ') + lost : '') + tr(', животных ') + P.mounts.length + tr(' из ') + Hero.MOUNTS.length) +
+        tile(P.clean + ' / ' + CLEAN_FOR_MOUNT, ruHe('хороших троп подряд до животного; без единой ошибки ', 'שבילים טובים ברצף עד חיה; בלי אף טעות ') + P.perfect + tr(' из ') + CLEAN_FOR_RARE) +
+        '</div>') + '</div></section>';
+  }
+
+  /* the third tab: the child's age and stage, then what is switched on or off for the whole device */
+  function switchRow(id, on, title, about, cls) {
+    return '<label class="sw' + (cls ? ' ' + cls : '') + '"><span><b>' + title + '</b><small>' + about + '</small></span><input type="checkbox" role="switch" id="' + id + '"' + (on ? ' checked' : '') + '></label>';
+  }
+  function settingsHtml(note) {
+    return ageHtml() + '<section><h3>' + ruHe('Игра на этом устройстве', 'המשחק במכשיר הזה') + '</h3><div class="sws">' +
+      switchRow('myvoice-on', MyVoice.on(), ruHe('Записанный голос рассказчика', 'קול מוקלט של המספר'), ruHe('Если выключить, задания читает синтезатор.', 'בלעדיו הקול הממוחשב מקריא את המשימות.'), 'voicebox') +
+      switchRow('paint-on', Hero.Paint.rigOn, ruHe('Рисованный герой', 'גיבור מצויר'), ruHe('Если планшет тормозит, выключите: герой станет проще.', 'אם הטאבלט איטי, כבו: הגיבור יהיה פשוט יותר.')) +
+      switchRow('dodge-on', balloonDodge(), ruHe('Шарики уворачиваются от мышки', 'הבלונים בורחים מהעכבר'), ruHe('Неверные шарики улетают ещё до нажатия. Для компьютера, так сложнее.', 'הבלונים הלא נכונים בורחים עוד לפני הלחיצה. למחשב, קשה יותר.')) +
+      switchRow('stats-on', statsOn(), ruHe('Анонимная статистика для авторов', 'סטטיסטיקה אנונימית ליוצרים'), ruHe('Сколько троп и минут в день, без имён. Помогает делать игру лучше.', 'כמה שבילים ודקות ביום, בלי שמות. עוזר לשפר את המשחק.')) +
+      '</div></section>' +
+      (kidRec(viewKid) ? '<section>' + fold('reset', ruHe('Сбросить статистику: ', 'איפוס הנתונים של ') + esc(viewName()),
+        tr('<p>Сбрасываются ответы, прогресс и трудные задания игрока ') + esc(viewName()) + tr('. Пройденные леса и палочки остаются.</p>') +
+        tr('<form class="gate" id="reset-form"><label for="reset-answer">Чтобы сбросить, решите пример: <b id="reset-task"></b></label>') +
+        '<input id="reset-answer" name="answer" type="text" inputmode="numeric" autocomplete="off" maxlength="4">' +
+        tr('<button type="submit" class="tool" id="btn-reset"><span>Сбросить статистику</span></button></form>') +
+        '<p id="reset-msg" role="status">' + (note || '') + '</p>') + '</section>' : '');
+  }
+
+  /* the fourth tab: the children, the cloud account, the backup file, the code */
+  function familyHtml(kids) {
+    return '<section><h3>' + ruHe('Дети', 'ילדים') + '</h3>' + (kids.length ? '<ul class="kidlist">' + kids.map(function (q) {
+      var d = clean(DB.data[q.id]), a = ageOf(q);
+      return '<li><button type="button" data-kid="' + esc(q.id) + '"><b>' + esc(q.name) + '</b><span>' + (a ? ageWords(a) + ' · ' : '') + ruHe('уровень ', 'רמה ') + levelOf(q, d) + tr(' · троп ') + d.stars +
+        (q.id === DB.current ? tr(' · играет сейчас') : '') + '</span></button></li>';
+    }).join('') + '</ul>' : '<p>' + ruHe('Пока нет ни одного игрока.', 'עדיין אין שחקנים.') + '</p>') + '</section>' +
+      cloudHtml() + backupHtml() +
+      '<section><h3>' + ruHe('Родители и код', 'הורים וקוד') + '</h3>' +
       tr('<p>Профиль родителя: <b>') + esc((parentNow() || {}).name || '—') + tr('</b>. Вы видите только своих детей. ') +
       tr('Другой родитель на этом же устройстве заводит свой профиль и свой код.</p>') +
       tr('<form class="gate" id="pin-form"><label for="pin-new">Новый код из 4 цифр:</label>') +
       '<input id="pin-new" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">' +
       tr('<button type="submit" class="tool"><span>Сменить код</span></button></form>') +
       tr('<p><button type="button" class="tool" id="btn-newfam"><span>Добавить профиль родителя</span></button></p>') +
-      '<p id="fam-msg" role="status"></p></section>' +
-      voiceHtml() + cloudHtml() + backupHtml() +
-      '<section><h3>' + (LANG === 'he' ? 'על המשחק' : 'О программе') + '</h3>' +
-      '<p>' + (LANG === 'he' ? 'השביל המכושף — גרסה ' : 'Заколдованная тропинка — версия ') + GAME_VERSION + '.</p>' +
-      '<p class="row">' + methodBtn('btn-method-p') + '</p>' +
-      '<p class="row"><label><input type="checkbox" id="paint-on"' + (Hero.Paint.rigOn ? ' checked' : '') + '> ' + tr('Рисованный герой (если планшет тормозит, выключите — будет простой герой)') + '</label></p>' +
-      '<p class="row"><label><input type="checkbox" id="dodge-on"' + (balloonDodge() ? ' checked' : '') + '> ' +
-        (LANG === 'he' ? 'בָּלוֹנִים: הַבָּלוֹנִים הַלֹּא נְכוֹנִים בּוֹרְחִים מֵהָעַכְבָּר עוֹד לִפְנֵי הַלְּחִיצָה (לְמַחְשֵׁב, קָשֶׁה יוֹתֵר)'
-          : 'Шарики: неверные шарики уворачиваются от мышки ещё до нажатия (для компьютера, сложнее)') + '</label></p>' +
-      '<p class="row"><label><input type="checkbox" id="stats-on"' + (statsOn() ? ' checked' : '') + '> ' +
-        (LANG === 'he' ? 'לִשְׁלוֹחַ לַיּוֹצְרִים סְטָטִיסְטִיקָה אֲנוֹנִימִית: כַּמָּה שְׁבִילִים וּדְקוֹת בַּיּוֹם, בְּלִי שֵׁמוֹת (עוֹזֵר לְשַׁפֵּר אֶת הַמִּשְׂחָק)'
-          : 'Отправлять авторам анонимную статистику: сколько троп и минут в день, без имён (помогает делать игру лучше)') + '</label></p>' +
-      '<p>' + (LANG === 'he' ? 'יוצרים: ' : 'Авторы разработки: ') + '<b dir="ltr">' + AUTHORS.replace(', ', LANG === 'he' ? ' · ' : ' и ') + '</b></p>' +
-      '<form class="gate contact" id="contact-form"><label for="contact-text">' + (LANG === 'he' ? 'כתבו לנו: שאלות, רעיונות, תקלות' : 'Написать авторам: вопросы, идеи, ошибки') + '</label>' +
+      '<p id="fam-msg" role="status"></p></section>';
+  }
+
+  /* the fifth tab: the method, a letter to the authors, the version */
+  function aboutHtml() {
+    return '<section class="teach"><h3>' + ruHe('Как игра учит', 'איך המשחק מלמד') + '</h3><p>' +
+      ruHe('Педагогическая основа игры: принципы, требования министерства по возрастам, советы для дома и источники.', 'הבסיס הפדגוגי של המשחק: עקרונות, דרישות המשרד לפי גיל, עצות לבית ומקורות.') + '</p><p>' + '<button type="button" class="tool" id="btn-method-a"><span>📖 ' + ruHe('Открыть страницу', 'לפתוח את הדף') + '</span></button>' + '</p></section>' +
+      '<section><h3>' + ruHe('Написать авторам', 'כתבו לנו') + '</h3><form class="gate contact" id="contact-form"><label for="contact-text">' + ruHe('Вопросы, идеи, ошибки', 'שאלות, רעיונות, תקלות') + '</label>' +
       '<textarea id="contact-text" rows="3" maxlength="2000"></textarea>' +
-      '<p class="row"><button type="submit" class="tool"><span>' + (LANG === 'he' ? 'שליחה במייל' : 'Отправить письмом') + '</span></button>' +
+      '<p class="row"><button type="submit" class="tool"><span>' + ruHe('Отправить письмом', 'שליחה במייל') + '</span></button>' +
       '<a class="tool" href="https://t.me/' + CONTACT_TG + '" target="_blank" rel="noopener"><span>Telegram</span></a></p>' +
-      '<p class="hint"><span dir="ltr">' + CONTACT_MAIL + ' · @' + CONTACT_TG + '</span></p></form>' +
-      '</section>' +
-      tr('<section><h3>Сброс статистики</h3>') +
-      tr('<p>Сбрасываются ответы, прогресс и трудные задания игрока ') + esc(viewName() || '—') +
-      tr('. Пройденные леса и палочки остаются.</p>') +
-      tr('<form class="gate" id="reset-form"><label for="reset-answer">Чтобы сбросить, решите пример: <b id="reset-task"></b></label>') +
-      '<input id="reset-answer" name="answer" type="text" inputmode="numeric" autocomplete="off" maxlength="4">' +
-      tr('<button type="submit" class="tool" id="btn-reset"><span>Сбросить статистику</span></button></form>') +
-      '<p id="reset-msg" role="status">' + (note || '') + '</p></section>';
+      '<p class="hint"><span dir="ltr">' + CONTACT_MAIL + ' · @' + CONTACT_TG + '</span></p></form></section>' +
+      '<section><h3>' + ruHe('О программе', 'על המשחק') + '</h3><p>' + ruHe('Заколдованная тропинка — версия ', 'השביל המכושף — גרסה ') + GAME_VERSION + '.</p>' +
+      '<p>' + ruHe('Авторы разработки: ', 'יוצרים: ') + '<b dir="ltr">' + AUTHORS.replace(', ', ruHe(' и ', ' · ')) + '</b></p></section>';
+  }
+
+  function renderParentsFor(note, kids) {
+    var body = { main: mainHtml(), progress: progressHtml(), settings: settingsHtml(note), family: familyHtml(kids), about: aboutHtml() };
+    $('parents-body').innerHTML = tabsHtml() +
+      (kids.length > 1 ? '<div class="kid-tabs" id="p-kids" role="group" aria-label="' + tr('Чья статистика') + '"' + (isKidTab(pTab) ? '' : ' hidden') + '>' + kids.map(function (q) {
+        var on = q.id === viewKid;
+        return '<button type="button" class="tool kid-tab' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" data-kid="' + esc(q.id) + '"><span>' + esc(q.name) + '</span></button>';
+      }).join('') + '</div>' : '') +
+      P_TABS.map(function (t) {
+        return '<div class="ppanel" id="ppanel-' + t[0] + '" role="tabpanel" aria-labelledby="ptab-' + t[0] + '"' + (t[0] === pTab ? '' : ' hidden') + '>' + body[t[0]] + '</div>';
+      }).join('');
     Array.prototype.forEach.call($('parents-body').querySelectorAll('[data-age-set],[data-stage-set]'), function (b) {
       b.addEventListener('click', function () {
         var q = kidRec(viewKid || DB.current);
@@ -4252,11 +4363,17 @@
     });
     Array.prototype.forEach.call($('parents-body').querySelectorAll('[data-kid]'), function (b) {
       b.addEventListener('click', function () {
-        viewKid = b.getAttribute('data-kid'); renderParents();
+        viewKid = b.getAttribute('data-kid');
+        if (!b.classList.contains('kid-tab')) pTab = 'main';
+        renderParents();
         var t = $('parents-body').querySelector('.kid-tab.is-on'); if (t) t.focus(); parents.scrollTop = 0;
       });
     });
-    $('btn-method-p').addEventListener('click', openMethod);
+    Array.prototype.forEach.call($('parents-body').querySelectorAll('details[data-fold]'), function (d) {
+      d.addEventListener('toggle', function () { pOpen[d.getAttribute('data-fold')] = d.open; });
+    });
+    wireTabs();
+    ['btn-method-p', 'btn-method-a'].forEach(function (id) { $(id).addEventListener('click', openMethod); });
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
     if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
@@ -4280,7 +4397,7 @@
       $('reset-task').textContent = ga + ' + ' + gb + ' =';
       $('reset-answer').value = '';
     }
-    newGate();
+    if ($('reset-form')) newGate();
     wireBackup();
     wireCloud();
     onSend($('contact-form'), function (e) {
@@ -4289,7 +4406,7 @@
       location.href = 'mailto:' + CONTACT_MAIL + '?subject=' + encodeURIComponent((LANG === 'he' ? 'השביל המכושף ' : 'Заколдованная тропинка ') + GAME_VERSION) +
         '&body=' + encodeURIComponent(body);
     });
-    onSend($('reset-form'), function (e) {
+    if ($('reset-form')) onSend($('reset-form'), function (e) {
       e.preventDefault();
       if (parseInt($('reset-answer').value, 10) === ga + gb) {
         if (!viewKid || viewKid === DB.current) { P.stats = {}; P.mix = {}; P.tally = {}; P.prog = {}; forgetSmall(P.small); save(); }
@@ -4302,7 +4419,8 @@
     });
   }
   var parents = $('parents'), cameFrom = null;
-  function openParents() {
+  function openParents(tab) {
+    pTab = tab || 'main'; pOpen = {};
     if (unlocked && parentNow()) renderParents(); else renderLock();
     cameFrom = document.activeElement;
     parents.hidden = false;

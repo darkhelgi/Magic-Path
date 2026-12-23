@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.42** (трудная буква иврита закрепляется игрой с шариками). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.44** (страница «Для родителей» разложена по пяти вкладкам). Что менялось — в [docs/reports](docs/reports).
 
 ## Как устроен репозиторий
 
@@ -60,6 +60,7 @@ node tests/tasks.js src/js                                   # генераци�
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
 node tests/levels.js dist/index.html ru                       # уровни малышей: открываются при 80% (ru или he)
 node tests/method.js dist/index.html ru                       # страница «Как игра учит» (ru или he)
+node tests/parents.js dist/index.html ru                      # страница «Для родителей»: вкладки, настройки, семья (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере
@@ -104,7 +105,7 @@ git push origin v2.29
 
 1. Открыть **старую** игру там, где играли (файл на планшете или установленную на Windows).
 2. Нажать и **держать 5 секунд** кнопку «Родителям».
-3. В разделе «Перенос прогресса» нажать **«Сохранить в файл»**. Файл `tropinka-<дата>.json` ляжет в «Загрузки».
+3. На вкладке «Семья», в разделе «Перенос прогресса», нажать **«Сохранить в файл»**. Файл `tropinka-<дата>.json` ляжет в «Загрузки».
 4. Открыть https://darkhelgi.github.io/Magic-Path/ в браузере того же устройства.
 5. Снова «Родителям» (5 секунд) → **«Загрузить из файла»** → выбрать файл → **«Да, загрузить»**.
 

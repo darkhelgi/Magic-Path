@@ -80,6 +80,7 @@ const fs = require('fs'), path = require('path');
   else if (await p.$('#lock-pin')) { await p.fill('#lock-pin', '1234'); await p.click('#lock button'); await p.waitForTimeout(800); }
   res.noVoiceUpload = !(await p.$('#voice-file, #btn-voice-load'));
   res.voiceSwitch = !!(await p.$('#myvoice-on'));
+  await p.click('#ptab-settings');
   await (await p.$('.voicebox')).scrollIntoViewIfNeeded();
   if (out) await p.screenshot({ path: out + '-parents.png' });
   await p.click('#btn-parents-close'); await p.waitForTimeout(800);

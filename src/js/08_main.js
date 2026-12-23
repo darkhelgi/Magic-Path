@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.49';
+  var GAME_VERSION = '2.50';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -142,7 +142,7 @@
   /* every child on this tablet has a name and their own progress */
   var DB = { current: '', players: [], data: {}, parents: [], parent: '' }, orphan = null, unlocked = false;
   try {
-    var raw = JSON.parse(ZLS.getItem('zl-players') || 'null');
+    var raw = Saves.read();
     /* a parent with an account stays even when the last child was deleted */
     if (raw && Array.isArray(raw.players) && (raw.players.length || (Array.isArray(raw.parents) && raw.parents.some(function (q) { return q && q.email; })))) {
       DB.players = raw.players.filter(function (q) { return q && q.id && q.name; });
@@ -203,9 +203,7 @@
   if (DB.current && kidsOf().indexOf(DB.players.filter(function (q) { return q.id === DB.current; })[0]) < 0) DB.current = '';
   var P = DB.current ? clean(DB.data[DB.current]) : blank();
   tr.girl = function () { return !!(P && P.hero && P.hero.gender === 'girl'); };
-  function store() {
-    try { ZLS.setItem('zl-players', JSON.stringify(DB)); } catch (e) {}
-  }
+  function store() { return Saves.write(DB); }
   function save() { if (DB.current) { DB.data[DB.current] = P; store(); } }
   function playerName() {
     for (var i = 0; i < DB.players.length; i++) if (DB.players[i].id === DB.current) return DB.players[i].name;
@@ -4291,7 +4289,10 @@
             '<button type="button" class="tool" id="btn-import-ok"><span>' + (he ? 'כן, לטעון' : 'Да, загрузить') + '</span></button>';
           $('btn-import-ok').addEventListener('click', function () {
             if (!pending) return;
-            try { ZLS.setItem('zl-players', JSON.stringify(pending)); } catch (e) {}
+            if (!Saves.write(pending)) {
+              note.textContent = he ? 'לא נטען: אין מקום בדפדפן. הנתונים הקודמים נשארו.' : 'Не загрузилось: в браузере нет места. Прежние данные остались.';
+              return;
+            }
             note.textContent = he ? 'נטען. המשחק נפתח מחדש…' : 'Загружено. Игра перезапускается…';
             setTimeout(function () { location.reload(); }, 900);
           });
@@ -5366,6 +5367,7 @@
     $('btn-lang').setAttribute('data-short', he ? 'RU' : 'עב');
     $('btn-lang').classList.remove('is-armed');
     $('btn-bug').querySelector('span').textContent = '🐞 ' + BugReport.title();
+    saveStrip();
     updateSound();
   }
   function setLang(to) {
@@ -6421,8 +6423,10 @@
   }
   function exitAsk() {
     if (document.querySelector('.exitbox')) return;
+    save();
     var box = document.createElement('div'); box.className = 'exitbox';
-    box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('Выйти из игры?') + '</h2><div class="ebtns">' +
+    box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('Выйти из игры?') + '</h2>' +
+      (Saves.failed ? '<p>' + ruHe('Последние успехи не сохранились. Сначала позови взрослых.', 'הַהַצְלָחוֹת הָאַחֲרוֹנוֹת לֹא נִשְׁמְרוּ. קֹדֶם קִרְאוּ לִמְבֻגָּר.') + '</p>' : '') + '<div class="ebtns">' +
       '<button type="button" class="e-no">' + PLAY + tr('Играть дальше') + '</button>' +
       '<button type="button" class="e-yes">' + DOOR + tr('Выйти') + '</button></div></div>';
     document.body.appendChild(box);
@@ -6432,7 +6436,7 @@
       Full.leave();
       /* a tab the child opened from the file manager cannot be closed by the page itself: then a goodbye screen stays */
       try { window.close(); } catch (e) {}
-      box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('До встречи!') + '</h2><p>' + tr('Всё сохранено. Эту вкладку можно закрыть.') + '</p><div class="ebtns">' +
+      box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('До встречи!') + '</h2><p>' + (Saves.failed ? ruHe('Последние успехи не сохранились. Эту вкладку можно закрыть.', 'הַהַצְלָחוֹת הָאַחֲרוֹנוֹת לֹא נִשְׁמְרוּ. אֶפְשָׁר לִסְגֹּר אֶת הַלַּשׁוֹנִית.') : tr('Всё сохранено. Эту вкладку можно закрыть.')) + '</p><div class="ebtns">' +
         '<button type="button" class="e-home">' + HOME + tr('На главную') + '</button>' +
         '<button type="button" class="e-no">' + PLAY + tr('Играть снова') + '</button></div></div>';
       box.querySelector('.e-no').addEventListener('click', function () { box.remove(); Full.enter(); });
@@ -6440,6 +6444,40 @@
     });
   }
   $('btn-exit').addEventListener('click', exitAsk);
+
+  /* ---------- saving went wrong (2.50, src/js/079_saves.js) ----------
+     While the browser refuses to save, a strip stays over the picture; the child sees whom to call, the grown-up sees why. */
+  function saveStrip() {
+    var b = $('save-warn');
+    b.hidden = !Saves.failed;
+    b.textContent = ruHe('Игра не сохраняется. Позови взрослых', 'הַמִּשְׂחָק לֹא נִשְׁמָר. קִרְאוּ לִמְבֻגָּר');
+  }
+  function saveWindow(title, text, again) {
+    var box = document.createElement('div'); box.className = 'exitbox savebox';
+    box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + title + '</h2><p>' + text + '</p><p class="s-msg" role="status"></p><div class="ebtns">' +
+      (again ? '<button type="button" class="e-home">' + ruHe('Проверить снова', 'לבדוק שוב') + '</button>' : '') +
+      '<button type="button" class="e-no">' + (again ? ruHe('Закрыть', 'סגירה') : ruHe('Понятно', 'הבנתי')) + '</button></div></div>';
+    document.body.appendChild(box);
+    box.querySelector('.e-no').addEventListener('click', function () { box.remove(); });
+    if (again) box.querySelector('.e-home').addEventListener('click', function () {
+      if (DB.current) DB.data[DB.current] = P;
+      box.querySelector('.s-msg').textContent = store() ? ruHe('Получилось, всё сохранено.', 'הצליח, הכול נשמר.') : ruHe('Пока не сохраняется.', 'עדיין לא נשמר.');
+    });
+  }
+  $('save-warn').addEventListener('click', function () {
+    Voice.stop();
+    saveWindow(ruHe('Прогресс не сохраняется', 'ההתקדמות לא נשמרת'), canStore
+      ? ruHe('В браузере кончилось место для игры. Всё новое может пропасть, когда игра закроется. Сначала сохраните прогресс в файл: «Родителям», вкладка «Семья». Потом освободите место на устройстве, но данные самой игры не удаляйте.',
+        'נגמר בדפדפן המקום למשחק. כל מה שחדש עלול להיעלם כשהמשחק ייסגר. קודם שמרו את ההתקדמות לקובץ: «להורים», הלשונית «משפחה». אחר כך פנו מקום במכשיר, אבל אל תמחקו את נתוני המשחק עצמו.')
+      : tr('Этот браузер не сохраняет данные игры: игроки и прогресс пропадут, когда страница закроется. Откройте игру там же, где играли раньше, или установите её как приложение.'), true);
+  });
+  Saves.onchange(saveStrip);
+  function savedNews() {
+    if (Saves.news === 'spare') saveWindow(ruHe('Игра взяла запасную копию', 'המשחק נפתח מעותק הגיבוי'),
+      ruHe('Последнее сохранение повредилось, поэтому открыта запасная копия. Могли пропасть успехи за последние минуты.', 'השמירה האחרונה נפגמה, ולכן נפתח עותק הגיבוי. ייתכן שההצלחות מהדקות האחרונות אבדו.'));
+    if (Saves.news === 'lost') saveWindow(ruHe('Сохранение повредилось', 'השמירה נפגמה'),
+      ruHe('Прочитать его не вышло, а запасной копии на этом устройстве ещё нет. Если у вас есть аккаунт, войдите: дети вернутся из облака. Если есть файл с прогрессом, загрузите его на странице «Родителям», вкладка «Семья».', 'לא הצלחנו לקרוא אותה, ועותק גיבוי עוד אין במכשיר הזה. אם יש לכם חשבון, היכנסו: הילדים יחזרו מהענן. אם יש קובץ התקדמות, טענו אותו בעמוד «להורים», הלשונית «משפחה».'));
+  }
 
   /* ---------- "report a mistake" (2.48, src/js/080_bug.js): what the report knows about the moment ---------- */
   function atTask() { return S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster'; }
@@ -6512,7 +6550,7 @@
   }, 30000);
   function idleNote() {
     var h = $('idle-note');
-    if (!h) return;
+    if (!h || Saves.failed) return;
     h.hidden = false;
     h.textContent = tr('Пока тебя не было, путник вернулся к началу леса. Всё, что ты уже выучил, сохранилось.');
   }
@@ -6558,6 +6596,8 @@
     });
   }
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+  if (!canStore) store();
+  savedNews();
   setTimeout(function () { statsForget(); statsSend(true); }, 5000);
   if (cloudSess()) setTimeout(function () {
     cloudPull().then(function (n) { if (n && (S.phase === 'who' || S.phase === 'start' || S.phase === 'rating')) (DB.current ? renderStart : renderWho)(); cloudPush(); }, function () {});

@@ -1,4 +1,4 @@
-// A hard Hebrew letter gets its own balloon game (2.41). A child misses every letter it is asked (takes one that is
+// A hard Hebrew letter gets its own balloon game (2.42). A child misses every letter it is asked (takes one that is
 // not in the word at all) and answers the rest with the first option; the game must open two tasks after a letter's second miss, ask for that letter by name, say the
 // name on a pop and after a wrong balloon, and give way to the next task.
 // node tests/drill.js dist/index.html he 7 shots/drill      also: ... ru 7 shots/drill (no such game may open)

@@ -13,25 +13,25 @@ var Geo = (function () {
      ru: name, genitive ("у ромба"), feminine?   he: name, "the" form, "to the" form, feminine?   n — corners and sides */
   var S = {
     circle: { n: 0, ru: ['круг', 'круга'], he: ['עִגּוּל', 'הָעִגּוּל', 'לָעִגּוּל'],
-      fact: ['У круга нет углов.', 'אֵין לָעִגּוּל פִּנּוֹת.'] },
+      fact: ['Круг катится, как колесо. У него нет углов.', 'הָעִגּוּל מִתְגַּלְגֵּל כְּמוֹ גַּלְגַּל. אֵין לוֹ פִּנּוֹת.'] },
     oval: { n: 0, ru: ['овал', 'овала'], he: ['אֶלִיפְּסָה', 'הָאֶלִיפְּסָה', 'לָאֶלִיפְּסָה', 1],
-      fact: ['Овал похож на вытянутый круг. Его ещё называют эллипс.', 'הָאֶלִיפְּסָה דּוֹמָה לְעִגּוּל מָתוּחַ.'] },
+      fact: ['Овал похож на вытянутый круг. Его ещё называют эллипс.', 'הָאֶלִיפְּסָה דּוֹמָה לְעִגּוּל מָתוּחַ. אֵין לָהּ פִּנּוֹת.'] },
     triangle: { n: 3, ru: ['треугольник', 'треугольника'], he: ['מְשֻׁלָּשׁ', 'הַמְּשֻׁלָּשׁ', 'לַמְּשֻׁלָּשׁ'],
       fact: ['У треугольника 3 угла и 3 стороны.', 'לַמְּשֻׁלָּשׁ שָׁלוֹשׁ צְלָעוֹת.'] },
     square: { n: 4, ru: ['квадрат', 'квадрата'], he: ['רִבּוּעַ', 'הָרִבּוּעַ', 'לָרִבּוּעַ'],
-      fact: ['У квадрата все 4 стороны равны и все углы прямые.', 'לָרִבּוּעַ אַרְבַּע צְלָעוֹת שָׁווֹת וְאַרְבַּע זָוִיּוֹת יְשָׁרוֹת.'] },
+      fact: ['У квадрата 4 стороны, и все одинаковые. Углы у него прямые, как у книжки.', 'לָרִבּוּעַ אַרְבַּע צְלָעוֹת שָׁווֹת. הַפִּנּוֹת שֶׁלּוֹ יְשָׁרוֹת, כְּמוֹ בְּסֵפֶר.'] },
     rect: { n: 4, ru: ['прямоугольник', 'прямоугольника'], he: ['מַלְבֵּן', 'הַמַּלְבֵּן', 'לַמַּלְבֵּן'],
-      fact: ['У прямоугольника 4 прямых угла.', 'לַמַּלְבֵּן אַרְבַּע זָוִיּוֹת יְשָׁרוֹת.'] },
+      fact: ['У прямоугольника 4 прямых угла, как у двери. Стороны напротив друг друга одинаковые.', 'לַמַּלְבֵּן אַרְבַּע פִּנּוֹת יְשָׁרוֹת, כְּמוֹ לְדֶלֶת. הַצְּלָעוֹת זוֹ מוּל זוֹ שָׁווֹת.'] },
     rhomb: { n: 4, ru: ['ромб', 'ромба'], he: ['מְעֻיָּן', 'הַמְּעֻיָּן', 'לַמְּעֻיָּן'],
-      fact: ['У ромба все 4 стороны равны.', 'לַמְּעֻיָּן אַרְבַּע צְלָעוֹת שָׁווֹת.'] },
+      fact: ['Ромб похож на квадрат, который наклонился. Все 4 стороны у него одинаковые.', 'הַמְּעֻיָּן דּוֹמֶה לְרִבּוּעַ שֶׁנָּטָה הַצִּדָּה. כָּל אַרְבַּע הַצְּלָעוֹת שֶׁלּוֹ שָׁווֹת.'] },
     para: { n: 4, ru: ['параллелограмм', 'параллелограмма'], he: ['מַקְבִּילִית', 'הַמַּקְבִּילִית', 'לַמַּקְבִּילִית', 1],
-      fact: ['У параллелограмма стороны идут парами, как рельсы.', 'בַּמַּקְבִּילִית הַצְּלָעוֹת הוֹלְכוֹת בְּזוּגוֹת, כְּמוֹ פַּסֵּי רַכֶּבֶת.'] },
+      fact: ['Параллелограмм похож на прямоугольник, который наклонился. Стороны напротив друг друга одинаковые.', 'הַמַּקְבִּילִית דּוֹמָה לְמַלְבֵּן שֶׁנָּטָה הַצִּדָּה. הַצְּלָעוֹת זוֹ מוּל זוֹ שָׁווֹת.'] },
     trap: { n: 4, ru: ['трапеция', 'трапеции', 1], he: ['טְרַפֵּז', 'הַטְּרַפֵּז', 'לַטְּרַפֵּז'],
-      fact: ['У трапеции только одна пара сторон идёт, как рельсы.', 'בַּטְּרַפֵּז רַק זוּג אֶחָד שֶׁל צְלָעוֹת הוֹלֵךְ כְּמוֹ פַּסֵּי רַכֶּבֶת.'] },
+      fact: ['У трапеции две стороны идут ровно, как рельсы. А две другие сближаются.', 'לַטְּרַפֵּז יֵשׁ שְׁתֵּי צְלָעוֹת כְּמוֹ פַּסֵּי רַכֶּבֶת. שְׁתֵּי הַצְּלָעוֹת הָאֲחֵרוֹת מִתְקָרְבוֹת זוֹ לָזוֹ.'] },
     pent: { n: 5, ru: ['пятиугольник', 'пятиугольника'], he: ['מְחֻמָּשׁ', 'הַמְּחֻמָּשׁ', 'לַמְּחֻמָּשׁ'],
       fact: ['У пятиугольника 5 углов и 5 сторон.', 'לַמְּחֻמָּשׁ חָמֵשׁ צְלָעוֹת.'] },
     hex: { n: 6, ru: ['шестиугольник', 'шестиугольника'], he: ['מְשֻׁשֶּׁה', 'הַמְּשֻׁשֶּׁה', 'לַמְּשֻׁשֶּׁה'],
-      fact: ['У шестиугольника 6 углов и 6 сторон.', 'לַמְּשֻׁשֶּׁה שֵׁשׁ צְלָעוֹת.'] },
+      fact: ['У шестиугольника 6 углов и 6 сторон. Такие соты строят пчёлы.', 'לַמְּשֻׁשֶּׁה שֵׁשׁ צְלָעוֹת. כָּאֵלֶּה הֵם הַתָּאִים בַּכַּוֶּרֶת.'] },
     hept: { n: 7, ru: ['семиугольник', 'семиугольника'], he: ['מְשֻׁבָּע', 'הַמְּשֻׁבָּע', 'לַמְּשֻׁבָּע'],
       fact: ['У семиугольника 7 углов и 7 сторон.', 'לַמְּשֻׁבָּע שֶׁבַע צְלָעוֹת.'] },
     oct: { n: 8, ru: ['восьмиугольник', 'восьмиугольника'], he: ['מְתֻמָּן', 'הַמְּתֻמָּן', 'לַמְּתֻמָּן'],
@@ -55,16 +55,18 @@ var Geo = (function () {
   var FIRST = ['circle', 'square', 'triangle', 'rect', 'oval'];
   var KINDER = FIRST.concat('rhomb', 'star', 'pent', 'hex'), SCHOOL = KINDER.concat('trap', 'para'), ALL = SCHOOL.concat('hept', 'oct');
   var PLAN = {
-    1: [{ names: FIRST, count: ['triangle', 'square'], parts: [2], hint: 2 }],
-    2: [{ names: FIRST, count: ['triangle', 'square', 'rect'], parts: [2], hint: 2 },
-      { names: FIRST.concat('rhomb', 'star'), count: ['triangle', 'square', 'rect', 'rhomb'], parts: [2, 3], hint: 1 },
-      { names: KINDER, count: ['triangle', 'square', 'rect', 'rhomb', 'pent'], parts: [3], hint: 1 }],
-    3: [{ names: KINDER, count: ['triangle', 'rect', 'rhomb', 'quad', 'pent', 'hex'], parts: [2, 3], hint: 1 },
-      { names: KINDER.concat('trap'), count: ['circle', 'triangle', 'rect', 'rhomb', 'quad', 'pent', 'hex'], parts: [3, 4], hint: 1 }],
-    4: [{ names: KINDER.concat('trap'), count: ['circle', 'triangle', 'rhomb', 'quad', 'pent', 'hex'], parts: [3], hint: 1 },
-      { names: SCHOOL, count: ['circle', 'triangle', 'quad', 'trap', 'pent', 'hex'], parts: [3, 4], hint: 0 },
-      { names: ALL, count: ['circle', 'triangle', 'quad', 'para', 'pent', 'hex', 'hept', 'oct'], parts: [3, 4], hint: 0, spare: 1 }],
-    5: [{ names: ALL, count: ['circle', 'triangle', 'quad', 'para', 'pent', 'hex', 'hept', 'oct'], parts: [3, 4], hint: 0 },
+    1: [{ names: FIRST, count: ['triangle', 'square'], parts: [2], hint: 2 },
+      { names: FIRST, count: ['triangle', 'square'], parts: [2, 3], hint: 2 },
+      { names: FIRST, count: ['triangle', 'square'], parts: [3], hint: 1 }],
+    2: [{ names: FIRST, count: ['triangle', 'square', 'rect'], parts: [3], hint: 1 },
+      { names: FIRST.concat('rhomb', 'star'), count: ['triangle', 'square', 'rect', 'rhomb'], parts: [3, 4], hint: 1 },
+      { names: KINDER, count: ['triangle', 'square', 'rect', 'rhomb', 'pent'], parts: [4], hint: 1 }],
+    3: [{ names: KINDER, count: ['triangle', 'rect', 'rhomb', 'quad', 'pent', 'hex'], parts: [3, 4], hint: 1 },
+      { names: KINDER.concat('trap'), count: ['circle', 'triangle', 'rect', 'rhomb', 'quad', 'pent', 'hex'], parts: [4], hint: 1 }],
+    4: [{ names: KINDER.concat('trap'), count: ['circle', 'triangle', 'rhomb', 'quad', 'pent', 'hex'], parts: [3, 4], hint: 0 },
+      { names: SCHOOL, count: ['circle', 'triangle', 'quad', 'trap', 'pent', 'hex'], parts: [4], hint: 0, spare: 1 },
+      { names: ALL, count: ['circle', 'triangle', 'quad', 'para', 'pent', 'hex', 'hept', 'oct'], parts: [4], hint: 0, spare: 1 }],
+    5: [{ names: ALL, count: ['circle', 'triangle', 'quad', 'para', 'pent', 'hex', 'hept', 'oct'], parts: [4], hint: 0, spare: 1 },
       { names: ALL, count: ['quad', 'trap', 'pent', 'hex', 'hept', 'oct'], parts: [4], hint: 0, spare: 1 }]
   };
   function planOf(st, level) { var a = PLAN[st] || PLAN[4]; return a[Math.max(0, Math.min(a.length, level | 0) - 1)]; }
@@ -120,7 +122,18 @@ var Geo = (function () {
   function picture(k, color, st, r) {
     var p = points(k, st, r);
     return '<svg class="lshape gshape" data-shape="' + k + '" viewBox="0 0 100 100" aria-hidden="true"><g fill="' + color + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round">' +
-      (p ? '<path d="' + d(fit(p, 100, 6)) + '"/>' : curve(k, r)) + '</g></svg>';
+      (p ? '<path d="' + d(fit(p, 100, 6)) + '"/>' : curve(k, r)) + '</g>' + (p ? tell(k, fit(p, 100, 6)) : '') + '</svg>';
+  }
+  /* what the explanation after the answer talks about, drawn on the shape and shown only then: equal sides in one colour,
+     sides facing each other in pairs, the two "rails" of a trapezium, the corners of the other shapes */
+  function tell(k, p) {
+    var h = '', sides = { square: 'aaaa', rhomb: 'aaaa', rect: 'abab', para: 'abab', trap: 'a-a-' }[k];
+    p.forEach(function (q, i) {
+      var n = p[(i + 1) % p.length], line = 'd="M' + q.map(num).join(' ') + 'L' + n.map(num).join(' ') + '"';
+      if (sides) { if (sides[i] !== '-') h += '<g style="--i:' + (sides === 'abab' ? i % 2 * 2 : i) + '"><path class="gcase" ' + line + '/><path class="gpair is-' + sides[i] + '" ' + line + '/></g>'; }
+      else if (k !== 'star' || i % 2 === 0) h += '<circle style="--i:' + i + '" cx="' + num(q[0]) + '" cy="' + num(q[1]) + '" r="5"/>';
+    });
+    return '<g class="gtell">' + h + '</g>';
   }
   /* the big shape of the counting tasks: every corner or side can be tapped, and then it carries its number */
   function countPicture(k, sub, color, st, r) {
@@ -307,7 +320,8 @@ var Geo = (function () {
         t.options.forEach(function (x) { t.labels[x] = picture(x, color, o.st, r); });
         t.q = where(k, he);
       }
-      t.ok = thisIs(k, he); t.no = hereIs(k, he);
+      /* what the shape is gets explained after every answer, right or wrong */
+      t.ok = thisIs(k, he) + ' ' + S[k].fact[he ? 1 : 0]; t.no = hereIs(k, he);
       return t;
     }
     k = pickNew(pl.count, sub, o);
@@ -354,8 +368,11 @@ var Geo = (function () {
       else { order.push(g); g.classList.add('is-on'); g.querySelector('text').textContent = order.length; }
     });
   }
-  /* after the answer all corners or sides are numbered in turn, so the child sees the count */
+  /* after the answer the named shape shows what makes it that shape, and in the counting tasks
+     all corners or sides are numbered in turn, so the child sees the count */
   function reveal() {
+    var named = document.querySelector('.pic.is-geo .gshape') || document.querySelector('.answer.is-right .gshape, .answer.is-answer .gshape');
+    if (named) named.classList.add('is-told');
     var svg = document.getElementById('gfig');
     if (!svg) return;
     svg.classList.add('is-shown');

@@ -21,6 +21,8 @@ const Geo = require('../src/js/079_geometry.js');
     ok(!/undefined|NaN/.test([t.q, t.ok, t.no, t.prompt, Object.values(t.labels)].join(' ')), 'text ' + who);
     ok(heard(t.q) && heard(t.ok) && (sub !== 'build' && heard(t.no) || sub === 'build'), 'not in the voice list ' + who);
     if (sub === 'geo') {
+      /* the shape is explained after a right answer as well as after a wrong one */
+      ok([t.ok, t.no].every(x => x.endsWith(Geo.SHAPES[t.answer].fact[lang === 'he' ? 1 : 0])), 'no explanation ' + who);
       ok(t.options.length >= 3, 'few answers ' + who);
       /* a square is a rectangle, a rhombus and a parallelogram: no second right answer */
       t.options.forEach(o => { if (o !== t.answer) ok(((t.back ? Geo.KIN[o] : Geo.KIN[t.answer]) || []).indexOf(t.back ? t.answer : o) < 0, 'two right answers ' + who + ' ' + o); });
@@ -122,6 +124,12 @@ const Geo = require('../src/js/079_geometry.js');
         await p.evaluate(right => { const a = [...document.querySelectorAll('.answer')], k = window.__t('S.task.answer'); a.find(x => (x.dataset.v === k) === right).click(); }, right);
         await p.waitForTimeout(right ? 300 : 1000); r = await phase();
         ok(right ? r.right === 1 : r.wrong === 1 && r.fb.length > 5, 'answer ' + [st, level, sub, right, JSON.stringify(r)].join(' '));
+        if (sub === 'geo') { /* and what the words are about is marked on the shape */
+          await p.waitForFunction(() => document.querySelector('.gshape.is-told'), null, { timeout: 2500 }).catch(() => {});
+          const told = await p.$$eval('.gshape.is-told', a => a.map(x => x.dataset.shape + ':' + getComputedStyle(x.querySelector('.gtell') || x).display)), k = await T('S.task.answer');
+          ok(told.length === 1 && told[0] === k + ':block', 'not explained ' + [st, level, k, told]);
+          if (right) { await p.waitForTimeout(1200); await shot('s' + st + level + '-geo-right'); }
+        }
         if (!right) await shot('s' + st + level + '-' + sub + '-wrong');
       }
     }

@@ -4,6 +4,17 @@
 .pic.is-geo .gshape { width: clamp(7rem, 21vh, 11rem); height: clamp(7rem, 21vh, 11rem); }
 .answer.is-look .gname { font-size: clamp(1rem, 2.6vh, 1.35rem); font-weight: 700; line-height: 1.15; white-space: nowrap; }
 .answer.is-look .gnum { font-weight: 700; }
+/* after the answer: the sides or corners that the explanation is about */
+.gtell { display: none; }
+.gshape.is-told { overflow: visible; }
+.gshape.is-told .gtell { display: block; }
+.gtell > * { animation: gcount .35s calc(var(--i, 0) * .25s + .2s) both; }
+.gcase, .gpair { fill: none; stroke-linecap: round; }
+.gcase { stroke: #22302a; stroke-width: 10; }
+.gpair { stroke-width: 6; }
+.gpair.is-a { stroke: #ffd34d; }
+.gpair.is-b { stroke: #6fe0ff; }
+.gtell circle { fill: #ffd34d; stroke: #22302a; stroke-width: 2; }
 .gfig { width: clamp(8.5rem, 21vh, 13rem); height: clamp(8.5rem, 21vh, 13rem); display: block; overflow: visible; filter: drop-shadow(0 3px 4px rgba(0,0,0,.25)); }
 body.is-soft .gfig { width: clamp(8rem, 18vh, 12rem); height: clamp(8rem, 18vh, 12rem); }
 .gmark { cursor: pointer; }

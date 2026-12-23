@@ -1,6 +1,6 @@
 // «Который час?» (2.38): plays paths with random answers at a given age and screenshots the clock tasks.
 // node tests/clock.js dist/index.html ru 8 shots/clock   -> JSON: page errors, clock tasks seen (question, options)
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), buildShape = require('./build_shape');
 (async () => {
   const [file, lang, age, out] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -16,6 +16,7 @@ const { chromium } = require('playwright');
   const clocks = []; let answered = 0, shots = 0;
   const t0 = Date.now();
   while (Date.now() - t0 < (+process.env.SECS || 150) * 1000 && clocks.length < 12) {
+    if (await buildShape(p)) continue;
     const isClock = await p.$('.task .clock') && await p.$('.answer:not([disabled])');
     if (isClock) {
       const q = await p.$eval('.question', e => e.textContent);
@@ -39,7 +40,7 @@ const { chromium } = require('playwright');
     }
     const r = await p.evaluate(() => {
       function vis(e) { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled; }
-      const pri = ['.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.gbox.has-sel .is-board', '.gpiece:not(.is-in)', '.answer:not(.is-gone)', '#btn-easier', '#btn-bonus', '.road', '.go'];
+      const pri = ['.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.answer:not(.is-gone)', '#btn-easier', '#btn-bonus', '.road', '.go'];
       for (const sel of pri) { const c = Array.from(document.querySelectorAll(sel)).filter(vis); if (c.length) { const e = c[Math.floor(Math.random() * c.length)]; e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, sel]; } }
       return null;
     });

@@ -6,7 +6,11 @@
 .kid-age { display: block; opacity: .8; font-size: .85em; }
 .agerow { display: flex; flex-wrap: wrap; gap: .4em; justify-content: flex-start; }
 .agebox .tool.is-on { background: rgba(255, 211, 77, .35); box-shadow: 0 0 0 2px #ffd34d inset; }
-body.is-soft .answer { min-height: clamp(110px, 21vh, 170px); font-size: 1.2em; }
+body.is-soft .answer { min-height: clamp(110px, 21vh, 170px); }
+/* 2.54: numbers and signs on the answers are larger; the youngest get the largest ones */
+.answer.is-num { font-size: clamp(2.6rem, min(8vw, 11vh), 4.25rem); line-height: 1.1; }
+body.is-soft .answer:not(.is-pic) { font-size: clamp(2.6rem, min(7vw, 11vh), 4rem); }
+body.is-soft .answer.is-num { font-size: clamp(3rem, min(9vw, 13vh), 5rem); }
 /* tasks for the youngest (2.31): shadows, shapes, groups to compare, patterns */
 .is-shadow .wpic { filter: brightness(0) opacity(.75); }
 .pic .lshape { width: 1em; height: 1em; display: block; }
@@ -45,6 +49,7 @@ body.is-soft .answer { min-height: clamp(110px, 21vh, 170px); font-size: 1.2em; 
 .clock.is-small text { font-size: 10px; }
 .ctime { unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .answer.is-look .ctime { font-size: .8em; font-weight: 700; }
+@media (min-width: 641px) { .answer.is-look .ctime { font-size: min(1em, 5.8vw); } } /* 12:00 still fits into a quarter of the row */
 .expr.ctime-big { font-variant-numeric: tabular-nums; }
 /* before 6 every written example stands over the same example in things (2.44) */
 .vis.is-twin { flex-direction: column; gap: .3em; }

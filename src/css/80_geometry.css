@@ -3,7 +3,7 @@
 .pic.is-geo { line-height: 0; }
 .pic.is-geo .gshape { width: clamp(7rem, 21vh, 11rem); height: clamp(7rem, 21vh, 11rem); }
 .answer.is-look .gname { font-size: clamp(1rem, 2.6vh, 1.35rem); font-weight: 700; line-height: 1.15; white-space: nowrap; }
-.answer.is-look .gnum { font-weight: 700; }
+.answer.is-look .gnum { font-size: 1.3em; font-weight: 700; }
 /* after the answer: the sides or corners that the explanation is about */
 .gtell { display: none; }
 .gshape.is-told { overflow: visible; }

@@ -62,6 +62,7 @@ node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот игра�
 node tests/levels.js dist/index.html ru                       # уровни малышей: открываются при 80% (ru или he)
 node tests/geometry.js dist/index.html ru                     # геометрия: фигуры, углы, стороны, сборка (ru или he)
 node tests/method.js dist/index.html ru                       # страница «Как игра учит» (ru или he)
+node tests/twin.js dist/index.html ru                         # до 6 лет примеры повторены предметами (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере

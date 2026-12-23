@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.55';
+  var GAME_VERSION = '2.58';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -6642,7 +6642,7 @@
   /* ---------- "report a mistake" (2.48, src/js/080_bug.js): what the report knows about the moment ---------- */
   function atTask() { return S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster'; }
   BugReport.init({
-    cloud: CLOUD, mail: CONTACT_MAIL, id: randomId, lang: function () { return LANG; },
+    cloud: CLOUD, mail: CONTACT_MAIL, id: randomId, lang: function () { return LANG; }, leave: function () { leaveParents(); },
     secrets: function () {
       Voice.stop();
       var words = [];

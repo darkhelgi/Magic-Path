@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.53** (почту подтверждают и забытый пароль меняют кодом из письма). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.58** (после отправки сообщения об ошибке «Вернуться к игре» открывает игру; в 2.55: приложение для Android; в 2.53: почту подтверждают и забытый пароль меняют кодом из письма). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

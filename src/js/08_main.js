@@ -2994,8 +2994,8 @@
   }
 
   /* ---------- a level opens when most of what it teaches is learned, not just walked ---------- */
-  var READY_SHARE = 0.7, KNOWN_AT = 50, SMALL_READY = 90;
-  /* the youngest (2.40): the level opens at 90% of what the level before teaches; a topic counts in full at KNOWN_AT */
+  var READY_SHARE = 0.7, KNOWN_AT = 50, SMALL_READY = 80;
+  /* the youngest (2.40): the level opens at 80% of what the level before teaches; a topic counts in full at KNOWN_AT */
   function smallKeys(level) {
     var q = little(level), keys = plan(level).letters.slice(), b;
     q.looks.forEach(function (x) { if (keys.indexOf('look:' + x) < 0) keys.push('look:' + x); });
@@ -3959,7 +3959,7 @@
     return '<section><h3>' + (he ? 'חזרה לאורך ימים' : 'Повторение через дни') + '</h3><p>' +
       (he ? 'אותיות ותרגילים שנלמדו חוזרים אחרי יום, אחרי כמה ימים, אחרי שבוע ופחות ופחות. טעות מקצרת את ההפסקה ליום אחד. מחכים לחזרה היום: ' + n + '.'
         : 'Выученные буквы и примеры возвращаются через день, через несколько дней, через неделю и всё реже. Ошибка сокращает перерыв до одного дня. Сегодня ждут повторения: ' + n + '.') +
-      '</p><p>' + (ST <= 2 ? (he ? 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 90% מהחומר של הרמה נלמד. ' : 'Следующий уровень открывается после трёх троп, когда усвоено не меньше 90% материала уровня. ')
+      '</p><p>' + (ST <= 2 ? (he ? 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 80% מהחומר של הרמה נלמד. ' : 'Следующий уровень открывается после трёх троп, когда усвоено не меньше 80% материала уровня. ')
         : he ? 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 70% מהאותיות ומקבוצות התרגילים של הרמה נלמדו. ' : 'Следующий уровень открывается после трёх троп, когда усвоено не меньше 70% букв и групп примеров уровня. ') +
       (topLevel() < levelCount() ? masteryLine(topLevel()) : '') + '</p></section>';
   }
@@ -5585,7 +5585,7 @@
         S.mount = awardMount(S.level);
         if (S.mount) { P.clean = 0; if (S.mount.need >= CLEAN_FOR_RARE) P.perfect = 0; }
         if (ST <= 2) {
-          /* the youngest meet no monsters: the next level opens by itself as soon as 90% is learned (2.40) */
+          /* the youngest meet no monsters: the next level opens by itself as soon as 80% is learned (2.40) */
           var sm = smallRec();
           P.passed[1] = (P.passed[1] || 0) + 1;
           sm.passed[S.level] = (sm.passed[S.level] || 0) + 1;

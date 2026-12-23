@@ -1,4 +1,4 @@
-// Levels of the youngest (2.40): stages 1–2 have three levels, the next one opens after three paths and 90% learned.
+// Levels of the youngest (2.40): stages 1–2 have three levels, the next one opens after three paths and 80% learned.
 // The page gets a small hook into the game's own code, so the paths can be played with right answers at a given rate.
 // node tests/levels.js dist/index.html ru [shots/levels]
 const { chromium } = require('playwright');
@@ -61,16 +61,16 @@ const fs = require('fs'), os = require('os'), path = require('path');
     })()`);
     ok(!res['stage' + st].bad.length, 'tasks of stage ' + st);
   }
-  /* 89% does not open the level, 90% and the third path do; played through the real end of a path */
+  /* 79% does not open the level, 80% and the third path do; played through the real end of a path */
   const walk = async (pct, passed) => {
     await T(`(function () { var l = S.level = topLevel(), ks = smallKeys(l), pr = smallProg(l), q = smallRec(); chosenLevel = l; q.passed[l] = ${passed};
       ks.forEach(function (k) { pr[k] = { p: 50 * ${pct} / 100, r: 0, w: 0 }; }); startGame(); S.done = S.total; S.right = S.total; finish(run); })()`);
     await p.waitForFunction(() => document.querySelector('.road'), null, { timeout: 15000 }); await p.waitForTimeout(500);
     return T('({ top: topLevel(), opened: S.opened, school: P.level, chosen: chosenLevel, goal: (document.querySelector(".ebar") || { parentNode: { getAttribute: function () { return ""; } } }).parentNode.getAttribute("aria-label") })');
   };
-  let q = res.at89 = await walk(89.5, 2); ok(q.top === 1 && !q.opened, '89% opened'); await shot('end89');
+  let q = res.at79 = await walk(79.5, 2); ok(q.top === 1 && !q.opened, '79% opened'); await shot('end79');
   q = res.twoPaths = await walk(95, 1); ok(q.top === 1, 'opened after two paths');
-  q = res.at90 = await walk(90, 2); ok(q.top === 2 && q.opened === 2 && q.school === 1 && q.chosen === 2, '90% did not open'); await shot('end90');
+  q = res.at80 = await walk(80, 2); ok(q.top === 2 && q.opened === 2 && q.school === 1 && q.chosen === 2, '80% did not open'); await shot('end80');
   await p.click('#btn-levels'); await p.waitForTimeout(500); await shot('start2');
   await p.click('#btn-go'); await p.waitForTimeout(800); ok(await T('S.level') === 2, 'plays level 2');
   await T('S.task = lookTask("sort"); showTask()'); await p.waitForTimeout(400); await shot('sort2');

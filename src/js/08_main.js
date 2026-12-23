@@ -2331,6 +2331,7 @@
   }
   /* the parents' page opens on the same account; the first visit makes one */
   function renderLock(note) {
+    $('btn-bug').hidden = true; /* only for the parent who signed in */
     $('parents-body').innerHTML = '<section id="lock-acc"></section>';
     accView($('lock-acc'), { f: parentNow(), locked: true, other: true, done: function (n) { cloudNote = n || ''; renderParents(); } }, note);
   }
@@ -4727,6 +4728,7 @@
     wireTabs();
     ['btn-method-p', 'btn-method-a'].forEach(function (id) { $(id).addEventListener('click', openMethod); });
     $('btn-privacy').addEventListener('click', openPrivacy);
+    $('btn-bug').hidden = false;
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
     if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
@@ -5363,6 +5365,7 @@
     $('btn-lang').setAttribute('aria-label', he ? 'Переключить на русский язык' : 'לעבור לעברית');
     $('btn-lang').setAttribute('data-short', he ? 'RU' : 'עב');
     $('btn-lang').classList.remove('is-armed');
+    $('btn-bug').querySelector('span').textContent = '🐞 ' + BugReport.title();
     updateSound();
   }
   function setLang(to) {
@@ -6437,6 +6440,35 @@
     });
   }
   $('btn-exit').addEventListener('click', exitAsk);
+
+  /* ---------- "report a mistake" (2.48, src/js/080_bug.js): what the report knows about the moment ---------- */
+  function atTask() { return S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster'; }
+  BugReport.init({
+    cloud: CLOUD, mail: CONTACT_MAIL, id: randomId, lang: function () { return LANG; },
+    secrets: function () {
+      Voice.stop();
+      var words = [];
+      DB.players.forEach(function (q) { words.push(q.name, q.rateName); });
+      DB.parents.forEach(function (f) { words.push(f.name, f.email); });
+      return { words: words, task: atTask() };
+    },
+    meta: function () {
+      var m = { version: GAME_VERSION, lang: LANG, phase: S.phase, stage: ST, level: S.level }, t = S.task;
+      if (atTask() && t) {
+        m.task = [t.kind, t.sub, t.stat, t.key].filter(Boolean).join(' · ').slice(0, 200);
+        m.answer = String(t.answer === undefined ? '' : t.answer).slice(0, 100);
+        m.text = (panel.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+      }
+      m.screen = window.innerWidth + '×' + window.innerHeight + ' @' + (window.devicePixelRatio || 1);
+      /* a file's path can hold the name of the computer's owner */
+      m.from = location.protocol === 'https:' ? location.host : location.protocol.replace(':', '');
+      m.ua = navigator.userAgent.slice(0, 300);
+      m.time = new Date().toISOString();
+      return m;
+    }
+  });
+  /* on the parents' page only: app shops let a children's game send words and pictures only after a grown-up acts */
+  $('btn-bug').addEventListener('click', function () { if (unlocked && parentNow()) BugReport.open(); });
 
   /* ---------- top bar ---------- */
   $('btn-sound').addEventListener('click', function () {

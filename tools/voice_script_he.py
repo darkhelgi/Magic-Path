@@ -54,12 +54,13 @@ def with_le(w, pre='ל'):
     return pre + ('ּ' if pre == 'ב' else '') + ('ִ' if v == SHVA else 'ַ' if v == '\u05b2' else 'ְ') + undag(w)
 
 MASC_NOUN = 'שְׁקָלִים|שְׁבִילִים|שַׁרְבִיטֵי|בָּלוֹנִים'
+FEM_NOUN = 'הֲבָרוֹת|תְּשׁוּבוֹת|מְשִׂימוֹת'
 def read(t):
     t = nfc(t)
-    mn = '|'.join(nfc(x) for x in MASC_NOUN.split('|')); hav = nfc('הֲבָרוֹת')
+    mn = '|'.join(nfc(x) for x in MASC_NOUN.split('|')); hav = '|'.join(nfc(x) for x in FEM_NOUN.split('|'))
     n = lambda m: int(re.search(r'\d+', m.group(0)).group())
     t = re.sub(r'\d+(?= (?:%s))' % mn, lambda m: construct(n(m), True), t)
-    t = re.sub(r'\d+(?= %s)' % hav, lambda m: construct(n(m), False), t)
+    t = re.sub(r'\d+(?= (?:%s))' % hav, lambda m: construct(n(m), False), t)
     t = re.sub(nfc('בְּ') + '־' + r'\d+', lambda m: with_le(word(n(m), True), 'ב'), t)
     t = re.sub(nfc('מִ') + '־' + r'\d+', lambda m: with_mi(word(n(m))), t)
     t = re.sub(nfc('לְ') + '־' + r'\d+', lambda m: with_le(word(n(m))), t)

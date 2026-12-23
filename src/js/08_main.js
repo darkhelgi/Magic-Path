@@ -2958,10 +2958,35 @@
     var m = mastery(level);
     return (P.passed[level] || 0) >= FORESTS && m.known >= m.need;
   }
+  /* what is still needed for the next level, said in plain words (2.39; it was "усвоено 12 из 40 (нужно 30)") */
   function masteryLine(level) {
-    var m = mastery(level), n = Math.min(P.passed[level] || 0, FORESTS);
-    if (LANG === 'he') return 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + ' מִתּוֹךְ ' + m.total + ' (צָרִיךְ ' + m.need + '), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.';
-    return 'До уровня ' + (level + 1) + ': усвоено ' + m.known + ' из ' + m.total + ' (нужно ' + m.need + '), пройдено троп ' + n + ' из ' + FORESTS + '.';
+    var m = mastery(level), n = Math.min(P.passed[level] || 0, FORESTS), left = Math.max(0, m.need - m.known), pl = Math.max(0, FORESTS - n), nx = level + 1;
+    if (LANG === 'he') {
+      var hl = left === 1 ? 'עוֹד מְשִׂימָה אַחַת' : 'עוֹד ' + left + ' מְשִׂימוֹת', hp = pl === 1 ? 'עוֹד שְׁבִיל אֶחָד' : 'עוֹד ' + pl + ' שְׁבִילִים';
+      if (!left && !pl) return 'רָמָה ' + nx + ' כִּמְעַט פְּתוּחָה!';
+      return 'כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + nx + ', ' + (left ? 'צָרִיךְ לִלְמֹד ' + hl + (pl ? ' וְלַעֲבֹר ' + hp : '') : 'צָרִיךְ לַעֲבֹר ' + hp) + '.';
+    }
+    if (!left && !pl) return 'Уровень ' + nx + ' вот-вот откроется!';
+    var paths = pl + ' ' + ruNoun(pl, ['тропу', 'тропы', 'троп']);
+    return 'Чтобы открыть уровень ' + nx + ', ' + (left ? 'нужно выучить ещё ' + left + ' ' + ruNoun(left, ['задание', 'задания', 'заданий']) +
+      (pl ? ' и пройти ещё ' + paths : '') : 'осталось пройти ещё ' + paths) + '.';
+  }
+  /* how many paths today, for the footprints on the end screen */
+  function pathsLine(n) {
+    if (LANG === 'he') return n === 1 ? 'זֶה הַשְּׁבִיל הָרִאשׁוֹן הַיּוֹם.' : 'הַיּוֹם עָבַרְנוּ ' + n + ' שְׁבִילִים.';
+    return n === 1 ? 'Это первая тропа за сегодня.' : 'Сегодня пройдено ' + n + ' ' + ruNoun(n, ['тропа', 'тропы', 'троп']) + '.';
+  }
+  function heRight(r) { return r === 1 ? 'תְּשׁוּבָה נְכוֹנָה אַחַת' : r + ' תְּשׁוּבוֹת נְכוֹנוֹת'; }
+  /* right and wrong answers on the green and red cards */
+  function scoreLine(r, e) {
+    if (LANG === 'he') return heRight(r) + (e ? ', טָעֻיּוֹת: ' + e + '.' : ' וּבְלִי אַף טָעוּת!');
+    return r + ' ' + ruNoun(r, ['верный ответ', 'верных ответа', 'верных ответов']) + (e ? ' и ' + e + ' ' + ruNoun(e, ['ошибка', 'ошибки', 'ошибок']) + '.' : ' и ни одной ошибки!');
+  }
+  /* good paths still needed before an animal to ride comes near */
+  function cleanLine(c) {
+    var k = Math.max(1, CLEAN_FOR_MOUNT - c);
+    if (LANG === 'he') return (k === 1 ? 'עוֹד שְׁבִיל טוֹב אֶחָד' : 'עוֹד ' + k + ' שְׁבִילִים טוֹבִים') + ', וְתוֹפִיעַ חַיָּה לִרְכִיבָה!';
+    return 'Ещё ' + k + ' ' + ruNoun(k, ['хорошая тропа', 'хорошие тропы', 'хороших троп']) + ' — и рядом появится ездовое животное!';
   }
 
   /* ---------- a day's walks, for the weekly report and for a timely rest ---------- */
@@ -3687,19 +3712,19 @@
       tr('Новое звание: ') + tr(S.rankUp.name) + '!', 'prize rank-up');
     /* green and red cards: right and wrong answers */
     signs += chip('<span class="ecard ok">' + S.right + '</span><span class="ecard no">' + S.errors + '</span>',
-      tr('Верных ответов: ') + S.right + tr(' · Ошибок: ') + S.errors);
+      scoreLine(S.right, S.errors));
     /* footprints: paths walked today; three earn a star, five ask for a rest */
     var dp = S.dayPaths || 0;
     if (dp) {
       var feet = ''; for (var f = 0; f < Math.min(dp, 5); f++) feet += ico('foot');
-      signs += chip(feet + (dp >= 5 ? ico('moon') : dp === 3 ? ico('star') : ''), restLine(dp) || ((he ? 'שְׁבִילִים הַיּוֹם: ' : 'Троп за сегодня: ') + dp));
+      signs += chip(feet + (dp >= 5 ? ico('moon') : dp === 3 ? ico('star') : ''), restLine(dp) || pathsLine(dp));
     }
     /* a paw: an animal is close (or how many good paths are still needed) */
     if (won && !S.mount && P.clean) {
       if (P.clean >= CLEAN_FOR_MOUNT) signs += chip(ico('paw') + '<b style="font-size:1.6rem;color:var(--firefly)">?</b>', tr('Ездовое животное где-то рядом — может встретиться на любой тропе. '));
       else {
         var pd = ''; for (var c = 0; c < CLEAN_FOR_MOUNT; c++) pd += '<span class="edot' + (c < P.clean ? ' on' : '') + '"></span>';
-        signs += chip(ico('paw') + pd, tr('Хороших троп подряд: ') + P.clean + tr(' из ') + CLEAN_FOR_MOUNT + '. ');
+        signs += chip(ico('paw') + pd, cleanLine(P.clean));
       }
     }
     /* the way to the next level: a bar of what is learned, the paths as dots, a lock with the number */
@@ -4604,6 +4629,16 @@
       add(S_WHOLE, 'Сколько здесь всего шекелей?'); add(S_WHOLE, 'Посчитаем вместе:');
       for (var cs = 1; cs <= 40; cs++) add(S_WHOLE, 'Всего ' + cs + ' ' + ruNoun(cs, ['шекель', 'шекеля', 'шекелей']) + '.');
       add(S_WHOLE, 'Сколько слогов в слове?'); add(S_WHOLE, 'Прохлопай!');
+      /* the end of a path (2.39): the cards, the footprints, the paw, the lock */
+      for (var sr = 1; sr <= 20; sr++) { add(S_WHOLE, sr + ' ' + ruNoun(sr, ['верный ответ', 'верных ответа', 'верных ответов']) + ' и ни одной ошибки!');
+        add(S_WHOLE, sr + ' ' + ruNoun(sr, ['верный ответ', 'верных ответа', 'верных ответов'])); add(S_WHOLE, 'и ' + sr + ' ' + ruNoun(sr, ['ошибка', 'ошибки', 'ошибок']) + '.'); }
+      for (var dn = 1; dn <= 12; dn++) add(S_WHOLE, pathsLine(dn));
+      for (var cl = 0; cl < CLEAN_FOR_MOUNT; cl++) add(S_WHOLE, cleanLine(cl));
+      for (var nl = 2; nl <= LEVELS; nl++) { add(S_WHOLE, 'Чтобы открыть уровень ' + nl + ','); add(S_WHOLE, 'Уровень ' + nl + ' вот-вот откроется!'); }
+      add(S_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
+      for (var bl2 = 2; bl2 <= LEVELS; bl2++) add(S_WHOLE, 'Победи его — и откроется уровень ' + bl2 + '.');
+      add(S_WHOLE, 'нужно выучить ещё'); ['задание', 'задания', 'заданий'].forEach(function (z) { add(S_WHOLE, z); });
+      for (var pt = 1; pt <= FORESTS; pt++) { var pw = pt + ' ' + ruNoun(pt, ['тропу', 'тропы', 'троп']) + '.'; add(S_WHOLE, 'и пройти ещё ' + pw); add(S_WHOLE, 'осталось пройти ещё ' + pw); }
     } else {
       /* Hebrew: a number takes the gender of what is counted, a short form before a noun and a joined preposition,
          so these are recorded whole; the reading of every line is made by tools/voice_script_he.py */
@@ -4627,6 +4662,19 @@
       for (var hl = 2; hl <= LEVELS; hl++) { add(H_WHOLE, tr('Открыт уровень ') + hl + tr(': примеры до ') + levelMax(hl) + '!'); add(H_WHOLE, tr('Открыт уровень ') + hl + '.'); }
       add(H_WHOLE, 'כַּמָּה שְׁקָלִים יֵשׁ כָּאן בְּסַךְ הַכֹּל?'); add(H_WHOLE, 'נִסְפֹּר יַחַד:');
       for (hq = 1; hq <= 40; hq++) add(H_WHOLE, 'בְּסַךְ הַכֹּל ' + (hq === 1 ? 'שֶׁקֶל אֶחָד' : hq + ' שְׁקָלִים') + '.');
+      /* the end of a path: the cards, the footprints, the paw, the lock */
+      for (hq = 0; hq <= CAP; hq++) {
+        add(H_WHOLE, heRight(hq)); add(H_WHOLE, heRight(hq) + ' וּבְלִי אַף טָעוּת!');
+        if (hq) add(H_WHOLE, 'טָעֻיּוֹת: ' + hq + '.');
+      }
+      [1, 2, 4].forEach(function (q) { add(H_WHOLE, pathsLine(q)); });
+      for (hq = 0; hq < CLEAN_FOR_MOUNT; hq++) add(H_WHOLE, cleanLine(hq));
+      add(H_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
+      add(H_WHOLE, tr('Зато в сундуке ') + WANDS_PER_CHEST + ' שַׁרְבִיטֵי קֶסֶם.');
+      for (hl = 2; hl <= LEVELS; hl++) ['כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + hl + ',', 'רָמָה ' + hl + ' כִּמְעַט פְּתוּחָה!', 'נַצְּחוּ אוֹתָהּ — וְתִפָּתַח רָמָה ' + hl + '.'].forEach(function (q) { add(H_WHOLE, q); });
+      add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד מְשִׂימָה אַחַת'); add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד'); add(H_WHOLE, 'מְשִׂימוֹת');
+      for (hq = 2; hq <= 20; hq++) add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד ' + hq + ' מְשִׂימוֹת');
+      for (hq = 1; hq <= FORESTS; hq++) ['וְלַעֲבֹר עוֹד ', 'צָרִיךְ לַעֲבֹר עוֹד '].forEach(function (q) { add(H_WHOLE, q + (hq === 1 ? 'שְׁבִיל אֶחָד.' : hq + ' שְׁבִילִים.')); });
       add(H_WHOLE, 'עָזַר לִמְצֹא:'); add(H_WHOLE, 'כַּמָּה הֲבָרוֹת יֵשׁ בַּמִּלָּה?');
     }
     return secs.filter(function (s) { return bySec[s].length; }).map(function (s) { return { sec: s, items: bySec[s] }; });

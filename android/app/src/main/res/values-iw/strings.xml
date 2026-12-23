@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">השביל המכושף</string>
+    <string name="no_app">אין במכשיר אפליקציה שיכולה לפתוח את זה</string>
+</resources>

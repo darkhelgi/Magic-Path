@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="spruce">#0E2A24</color>
+    <color name="icon_back">#CFE3D6</color>
+    <style name="Game" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/spruce</item>
+        <item name="android:colorBackground">@color/spruce</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

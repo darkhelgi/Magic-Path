@@ -101,12 +101,21 @@ var BugReport = (function () {
   }
   function letter(rep) {
     var t = T(), name = 'tropinka-' + rep.meta.time.replace(/[:.]/g, '-') + '.jpg', url = '';
+    /* in the Android app the picture is saved in a window of the system, and the letter opens after it */
+    if (rep.shot && App.on) {
+      App.save(name, rep.shot).then(function () { write(rep, name); }, function () { write(rep, ''); });
+      return;
+    }
     if (rep.shot) {
       url = URL.createObjectURL(rep.shot);
       var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     }
-    var body = rep.comment + '\n\n' + (rep.contact ? t.reply + rep.contact + '\n' : '') + (rep.shot ? t.attach + name + '\n' : '') + '---\n' +
+    write(rep, rep.shot ? name : '');
+  }
+  function write(rep, picture) {
+    var t = T();
+    var body = rep.comment + '\n\n' + (rep.contact ? t.reply + rep.contact + '\n' : '') + (picture ? t.attach + picture + '\n' : '') + '---\n' +
       Object.keys(rep.meta).map(function (k) { return k + ': ' + (typeof rep.meta[k] === 'string' ? rep.meta[k] : JSON.stringify(rep.meta[k])); }).join('\n');
     location.href = 'mailto:' + ctx.mail + '?subject=' + encodeURIComponent(t.subj + rep.meta.version) + '&body=' + encodeURIComponent(body.slice(0, 1800));
   }
@@ -125,12 +134,13 @@ var BugReport = (function () {
       '<p class="bug-status" id="bug-status" role="status"></p>' +
       '<div class="bug-btns"><button type="submit" class="bug-send">' + t.send + '</button><button type="button" class="tool bug-close"><span>' + t.cancel + '</span></button></div></form>';
     document.body.appendChild(box);
-    var form = box.firstChild, status = box.querySelector('#bug-status'), go = box.querySelector('.bug-send'), text = box.querySelector('#bug-text'), sending = false;
+    var form = box.firstChild, status = box.querySelector('#bug-status'), go = box.querySelector('.bug-send'), text = box.querySelector('#bug-text'), sending = false, sent = false;
     function close() {
       document.removeEventListener('keydown', esc27, true);
       if (url) URL.revokeObjectURL(url);
       box.remove();
       if (from && from.focus) from.focus();
+      if (sent) ctx.leave(); /* the button says "back to the game", so the parents' page closes too (2.58) */
     }
     /* before the parents' page hears it and closes as well */
     function esc27(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }
@@ -144,6 +154,7 @@ var BugReport = (function () {
       if (!rep.comment) { status.textContent = t.empty; text.focus(); return; }
       sending = true; go.disabled = true; status.textContent = t.sending;
       send(rep).then(function () {
+        sent = true;
         form.innerHTML = '<h2 id="bug-title">' + t.thanks + '</h2><p class="bug-done" role="status">' + t.done + '</p><div class="bug-btns"><button type="button" class="bug-send">' + t.back + '</button></div>';
         var b = form.querySelector('.bug-send'); b.addEventListener('click', close); b.focus();
       }, function (er) {

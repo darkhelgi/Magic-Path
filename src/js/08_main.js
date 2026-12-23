@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.56';
+  var GAME_VERSION = '2.61';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -4136,7 +4136,7 @@
     var i = LANG === 'he' ? 1 : 0, g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl', w = READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id];
     return w ? w[i] : tr(o.name);
   }
-  /* ages 3–4 cannot read yet (2.56): the narrator names the find and the child taps the same picture among three;
+  /* ages 3–4 cannot read yet (2.61): the narrator names the find and the child taps the same picture among three;
      a miss only takes the wrong picture away, so the find is never lost */
   function readFind(f, mine) {
     var it = f.it, he = LANG === 'he', soft = ST <= 2;
@@ -4430,7 +4430,9 @@
       }, 1);
       var name = 'tropinka-' + dayKey() + '.json', done = he ? 'הקובץ נשמר בתיקיית ההורדות.' : 'Файл сохранён в папку «Загрузки».';
       /* inside Claude the page saves through the viewer; on its own it uses an ordinary download */
-      var host = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
+      /* the Android app asks where to put the file */
+      var host = App.on ? Promise.resolve({ save: function (f) { done = he ? 'הקובץ נשמר.' : 'Файл сохранён.'; return App.save(f.filename, new Blob([f.data], { type: 'application/json' })); } }) :
+        window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
       host.then(function (dl) {
         if (dl) {
           return dl.save({ filename: name, data: data }).then(function () { note.textContent = done; }, function (e) {
@@ -6165,7 +6167,7 @@
       var c = pickOf(B_COLORS);
       return { title: (he ? pop + ' אֶת הַבָּלוֹנִים ' + c[2] : pop + ' ' + c[1] + ' шарики') + ' <i class="bl-swatch" style="background:' + c[0] + '"></i>',
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!' : pop + ' все ' + c[1] + ' шарики!',
-        make: function (ok) { return ok ? { color: c[0], say: he ? c[4] : c[3] } : { color: pickOf(B_COLORS.filter(function (x) { return x !== c; }))[0] }; } };
+        make: function (ok) { var x = ok ? c : pickOf(B_COLORS.filter(function (z) { return z !== c; })); return { color: x[0], say: he ? x[4] : x[3] }; } };
     }
     var known = plan(lvl).letters, hard = weighted(known, function (l) { return P.stats[l] ? P.stats[l].w : 0; });
     if (he && ST >= 3) {
@@ -6180,11 +6182,11 @@
         var b = 1 + Math.floor(Math.random() * Math.max(1, Math.min(9, mx - want))); return [want + b, '−', b];
       };
       /* a popped example is read out with its answer: "3 плюс 4 — 7" */
-      var exSay = function (e) { return e[0] + (he ? (e[1] === '+' ? ' וְעוֹד ' : ' פָּחוֹת ') : (e[1] === '+' ? ' плюс ' : ' минус ')) + e[2] + (he ? ' שָׁוֶה ' : ' равно ') + n; };
+      var exSay = function (e) { return e[0] + (he ? (e[1] === '+' ? ' וְעוֹד ' : ' פָּחוֹת ') : (e[1] === '+' ? ' плюс ' : ' минус ')) + e[2] + (he ? ' שָׁוֶה ' : ' равно ') + (e[1] === '+' ? e[0] + e[2] : e[0] - e[2]); };
       var other = function () { var w, k = 0; do { w = Math.random() < 0.6 ? n + pickOf([-2, -1, 1, 2]) : 1 + Math.floor(Math.random() * mx); k++; } while ((w === n || w < 1 || w > mx) && k < 30); return w === n ? n + 1 : w; };
       return { title: he ? pop + ' בָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם <b>' + n + '</b>' : pop + ' шарики, где получается <b>' + n + '</b>',
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם ' + n + '!' : pop + ' все шарики, где получается ' + n + '!',
-        make: function (ok) { var e = ex(ok ? n : other()); return ok ? { label: e.join(''), say: exSay(e) } : { label: e.join('') }; } };
+        make: function (ok) { var e = ex(ok ? n : other()); return { label: e.join(''), say: exSay(e) }; } };
     }
     if (ST === 1 || Math.random() < (hard ? 0.2 : ST === 2 ? 0.5 : 0.35)) {
       var digits = ST <= 2 ? '123456789'.slice(0, plan(lvl).max).split('') : '0123456789'.split('');
@@ -6201,11 +6203,12 @@
     return bag.length ? pickOf(bag) : null;
   }
   /* pop one letter or digit: against those the child took for it, then against look-alikes, then against any known one.
-     The narrator names it at the start, on every pop and after a wrong balloon. */
+     The narrator names it at the start and on every pop; a wrong balloon is named by its own sign (2.59). */
   function signGame(ch, known, digit) {
     var he = LANG === 'he', pop = he ? (tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ') : 'Лопни';
     function base(l) { return l.replace(/[\u0591-\u05C7]/g, ''); }
-    var spoken = digit ? ch : he ? heLetterName(ch) : ruLetter(ch);
+    function nameOf(l) { return digit ? l : he ? heLetterName(l) : ruLetter(l); }
+    var spoken = nameOf(ch);
     var mixed = digit ? [] : Object.keys(P.mix[ch] || {}).filter(function (l) { return l !== ch && Logic.ORDER.indexOf(l) >= 0; });
     var others = known.filter(function (l) { return base(l) !== base(ch); });
     var alike = (digit ? B_LOOK.d : B_LOOK[LANG])[base(ch)] || '', look = others.filter(function (l) { return alike.indexOf(base(l)) >= 0; });
@@ -6216,7 +6219,8 @@
       make: function (ok) {
         if (ok) return { label: ch, say: spoken };
         var q = Math.random();
-        return { label: pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others) };
+        var l = pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others);
+        return { label: l, say: nameOf(l) };
       } };
   }
   /* 2.43, Hebrew: one letter with different vowel signs, pop only the asked one; the narrator reads the syllable.
@@ -6238,7 +6242,7 @@
     var rest = NIKUD.filter(function (v) { return v !== q; });
     return { title: pop + ' בָּלוֹנִים עִם <b class="is-nikud">' + u + sign + '</b>',
       say: pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + LogicHe.NAME[l] + ' ' + LogicHe.SIGN_NAME[sign] + '! ' + syl + '!', again: syl,
-      make: function (ok) { return ok ? { label: u + sign, say: syl, big: true } : { label: u + pickOf(pickOf(rest).signs), big: true }; } };
+      make: function (ok) { var v = ok ? q : pickOf(rest); return { label: u + (ok ? sign : pickOf(v.signs)), say: nikudSay(l, v), big: true }; } };
   }
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
   /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
@@ -6662,7 +6666,7 @@
   /* ---------- "report a mistake" (2.48, src/js/080_bug.js): what the report knows about the moment ---------- */
   function atTask() { return S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster'; }
   BugReport.init({
-    cloud: CLOUD, mail: CONTACT_MAIL, id: randomId, lang: function () { return LANG; },
+    cloud: CLOUD, mail: CONTACT_MAIL, id: randomId, lang: function () { return LANG; }, leave: function () { leaveParents(); },
     secrets: function () {
       Voice.stop();
       var words = [];

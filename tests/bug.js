@@ -52,7 +52,7 @@ const KID = LANG === 'he' ? 'נועה' : 'Златослава', MAIL = 'secret.
     ok(row.image_path === row.id + '.jpg' && psql('-c', 'select count(*) from storage.objects') === '1', 'the picture is in the closed folder');
     ok(row.meta.version && row.meta.lang === LANG && row.meta.task && asked.indexOf(row.meta.text.slice(0, 20)) >= 0, 'the report says which task was on the screen');
     const all = JSON.stringify(row); ok(all.indexOf(KID) < 0 && all.indexOf(MAIL) < 0 && row.contact === null && all.indexOf(path.dirname(path.resolve(GAME))) < 0, 'no child name, e-mail or file path in it');
-    await p.click('.bugcard .bug-send'); ok(!await p.$('#bugbox'), 'back to the game');
+    await p.click('.bugcard .bug-send'); ok(!await p.$('#bugbox') && !await p.isVisible('#parents') && await p.isVisible('#panel'), 'back to the game, not to the parents page');
 
     // names on other screens are painted over
     const painted = async s => {
@@ -61,7 +61,7 @@ const KID = LANG === 'he' ? 'נועה' : 'Златослава', MAIL = 'secret.
       ok(seen.indexOf(KID) >= 0 && drawn.indexOf(KID) < 0 && drawn.indexOf(MAIL) < 0, s + ': the name is on the screen and not in the picture');
       await p.keyboard.press('Escape'); ok(!await p.$('#bugbox') && await p.isVisible('#parents'), s + ': Escape closes the window, not the page'); await p.click('#btn-parents-close');
     };
-    await p.click('#btn-parents-close'); await p.click('#btn-restart'); await p.click('#btn-restart'); await p.waitForSelector('#btn-rating');
+    await p.click('#btn-restart'); await p.click('#btn-restart'); await p.waitForSelector('#btn-rating');
     await p.click('#btn-rating'); await p.waitForTimeout(600); await painted('rating'); await p.click('#btn-back');
 
     // no server: the picture is saved and a letter is offered

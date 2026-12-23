@@ -1,0 +1,83 @@
+# Приложение для Android: собирает и проверяет на виртуальном планшете, когда меняется то, от чего оно зависит.
+# Готовый файл .apk для пробы: страница запуска → Artifacts. В Google Play отсюда ничего не отправляется.
+name: Приложение для Android
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'src/js/082_app.js'
+      - 'tests/android.js'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # 36 — то, чего требует Google Play; 31 — старые планшеты, где кнопка «Назад» работает иначе
+        api: [36, 31]
+    name: Android API ${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Собрать игру
+        run: python tools/build.py
+      - name: Собрать приложение
+        working-directory: android
+        run: ./gradlew --no-daemon --console=plain assembleDebug ${{ matrix.api == 36 && 'lintRelease bundleRelease' || '' }}
+      - name: Что внутри
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/tropinka-$(sed -n "s/.*GAME_VERSION = '\([0-9.]*\)'.*/\1/p" src/js/08_main.js)-test.apk"
+          ls -l out android/app/build/outputs/bundle/release 2>/dev/null || true
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2" dump badging out/*.apk | tee out/badging.txt
+          test "$(grep -c '^uses-permission' out/badging.txt)" = 1
+          grep -q "^uses-permission: name='android.permission.INTERNET'" out/badging.txt
+          grep -q "^targetSdkVersion:'36'" out/badging.txt
+      - name: Файл для пробы
+        if: matrix.api == 36
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.apk
+          archive: false
+      - name: Виртуальный планшет
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/avd
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          T="$ANDROID_HOME/cmdline-tools/latest/bin" I="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | "$T/sdkmanager" --install emulator platform-tools "$I" > /dev/null
+          echo no | "$T/avdmanager" create avd -n tablet -k "$I" -d pixel_tablet
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > out/emulator.txt 2>&1 &
+          sleep 15; tail -15 out/emulator.txt; pgrep -f 'avd tablet' > /dev/null
+          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 out/emulator.txt; exit 1; }
+      - name: Проверить
+        run: node tests/android.js out/*.apk out/shots
+      - name: Снимки экрана
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shots-${{ matrix.api }}
+          path: out/shots

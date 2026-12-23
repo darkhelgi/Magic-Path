@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.56** (в 3 и 4 года находку на тропинке выбирают по картинке, а не по слову). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.61** (в 3 и 4 года находку на тропинке выбирают по картинке, а не по слову; в 2.60: части фигуры можно перетаскивать пальцем; в 2.59: неверный шарик называет то, что на нём написано; в 2.58: после отправки сообщения об ошибке «Вернуться к игре» открывает игру; в 2.55: приложение для Android; в 2.53: почту подтверждают и забытый пароль меняют кодом из письма). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -34,12 +34,14 @@ src/
   js/079_scales.js   мини-игра «Сундук с весами»: задания по возрасту и окошко с весами
   js/081_ratename.js имена для общего рейтинга: два списка слов на двух языках (новые слова только в конец)
   js/079_saves.js    запись детей и её запасная копия, что делать, если браузер не сохраняет
+  js/082_app.js      игра внутри приложения для Android: «Назад», голос устройства, сохранение в файл
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
   privacy/          политика конфиденциальности на трёх языках: одни и те же файлы идут в игру и на privacy.html
   privacy.html, delete-account.html  страницы для взрослых рядом с игрой
   css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
+android/            приложение для Android: окно, которое показывает dist/index.html
 packaging/windows/  установщик для Windows (Install.cmd, install.ps1, значок)
 supabase/           база общего рейтинга и облака: schema.sql и инструкция
 tests/              проверки на Playwright
@@ -82,6 +84,8 @@ node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у �
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере
 node tests/stats_test.js dist/index.html dist/admin.html     # статистика и админка (нужен локальный PostgreSQL, база tropinka_test)
 node tests/bug.js dist/index.html dist/admin.html ru shots/bug # «Сообщить об ошибке» от кнопки до админки (ru или he; база tropinka_bugs_test)
+node tests/app.js dist/index.html ru                         # игра внутри приложения, вместо Android подставной мостик (ru или he)
+node tests/android.js <файл .apk>                             # само приложение на виртуальном или подключённом планшете (нужен adb)
 ```
 
 Первого игрока игра создаёт только после аккаунта родителя. Тесты делают его строкой `await require('./parent')(p);`
@@ -114,6 +118,31 @@ git push origin v2.29
 ```
 
 Архивы появятся в **Releases**: https://github.com/darkhelgi/Magic-Path/releases/latest
+
+## Приложение для Android
+
+Папка `android/`: одно окно, внутри которого открывается `dist/index.html`. Игра та же самая, интернет ей не нужен.
+Версия берётся из `GAME_VERSION`: 2.55 становится кодом 25500, и каждая следующая версия больше прежней, как требует Google Play.
+
+**Попробовать.** GitHub собирает приложение сам, когда в pull request меняется то, от чего оно зависит. Вручную:
+вкладка **Actions** → «Приложение для Android» → **Run workflow**. Готовый файл `tropinka-<версия>-test.apk` лежит внизу
+страницы запуска, в разделе **Artifacts** (нужно войти в GitHub). Скачать его на планшет, открыть и разрешить установку
+из этого источника. Пробная сборка подписана временным ключом, у каждого запуска он свой: перед установкой новой
+удалите старую, вместе с ней сотрутся и игроки на этом устройстве.
+
+**Собрать у себя.** Нужны JDK 17 и Android SDK 36:
+
+```
+python tools/build.py
+cd android && ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+```
+
+Что нельзя менять после первой загрузки в Google Play:
+
+- `applicationId` (`com.magicpath.game`) в `android/app/build.gradle`: это имя приложения в магазине;
+- `HOST` в `MainActivity.java`: к этому адресу привязаны сохранения на устройстве.
+
+Ключ для подписи делается перед загрузкой в Google Play и в репозиторий не кладётся.
 
 ## Перенос игроков на новый адрес
 

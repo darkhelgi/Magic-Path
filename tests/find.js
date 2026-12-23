@@ -1,4 +1,4 @@
-// A find on the path (2.56): at 3 and 4 the child gets pictures and the narrator names the find, no reading;
+// A find on the path (2.61): at 3 and 4 the child gets pictures and the narrator names the find, no reading;
 // from 5 up the words stay. Wrong pictures never take the find away from the little ones.
 // node tests/find.js dist/index.html ru|he 3|4|5 shots/find
 const { chromium } = require('playwright'), assert = require('assert');

@@ -1,6 +1,6 @@
 // A hard Hebrew letter gets its own balloon game (2.42). A child misses every letter it is asked (takes one that is
 // not in the word at all) and answers the rest with the first option; the game must open two tasks after a letter's second miss, ask for that letter by name, say the
-// name on a pop and after a wrong balloon, and give way to the next task.
+// name on a pop, name a wrong balloon by its own letter (2.59), and give way to the next task.
 // node tests/drill.js dist/index.html he 7 shots/drill      also: ... ru 7 shots/drill (no such game may open)
 // With CARRY=1 the path is left right after the second miss: the game must come at the start of the next path.
 const { chromium } = require('playwright');
@@ -87,7 +87,9 @@ const { chromium } = require('playwright');
     const decoys = new Set();
     for (let k = 0; k < 40 && !(game.saidOnWrong || []).length; k++) {
       const w = await at('.balloon:not([data-ok])');
-      if (w) game.saidOnWrong = await heard(() => p.mouse.click(w[0], w[1])); else await p.waitForTimeout(200);
+      if (!w) { await p.waitForTimeout(200); continue; }
+      game.saidOnWrong = await heard(() => p.mouse.click(w[0], w[1]));
+      game.wrongName = await p.evaluate(() => { const e = document.querySelector('.balloon.is-boing .bl-label'); return e && LogicHe.NAME[e.textContent]; });
     }
     game.saidOnButton = await heard(() => p.click('.bl-again'));
     for (let i = 0; i < 400 && !(await p.$('.bl-end')); i++) {
@@ -106,6 +108,7 @@ const { chromium } = require('playwright');
     const gap = carry ? game.afterTask : owedAt ? game.afterTask - owedAt.task : 0;
     if (gap < 2 || gap > 4) bad.push('wrong moment');
     if (!(game.saidOnWrong || []).length) bad.push('silent after a wrong balloon');
+    else if (game.saidOnWrong[0] !== game.wrongName) bad.push('a wrong balloon is not named by its own letter');
     if (!game.saidOnButton.length) bad.push('silent button');
     if (!game.saidOnPop) bad.push('silent on a pop');
     if (decoys.has(game.ch)) bad.push('the letter itself among the wrong balloons');

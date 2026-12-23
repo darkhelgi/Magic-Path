@@ -8,6 +8,8 @@
 .bl-title i.bl-swatch { display: inline-block; width: 1.1em; height: 1.3em; border-radius: 50% 50% 48% 48%; vertical-align: -.25em; box-shadow: inset -4px -6px 0 rgba(0, 0, 0, .15); }
 .bl-count { font-weight: 700; font-size: 1.3rem; color: #123b33; background: rgba(255, 255, 255, .7); padding: .2em .6em; border-radius: 1em; }
 .bl-close { width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .8); font-size: 30px; line-height: 1; color: #123b33; cursor: pointer; }
+.bl-again { width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 0; background: #ffd34d; color: #123b33; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.bl-again svg { width: 28px; height: 28px; }
 .bl-time { height: 8px; margin: 0 1em; border-radius: 4px; background: rgba(255, 255, 255, .5); overflow: hidden; }
 .bl-time i { display: block; height: 100%; width: 100%; background: #ffd34d; border-radius: 4px; }
 .bl-field { position: relative; flex: 1; overflow: hidden; touch-action: none; cursor: pointer;

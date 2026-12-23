@@ -46,7 +46,7 @@ body.is-soft .answer { min-height: clamp(110px, 21vh, 170px); font-size: 1.2em; 
 .ctime { unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .answer.is-look .ctime { font-size: .8em; font-weight: 700; }
 .expr.ctime-big { font-variant-numeric: tabular-nums; }
-/* before 6 every written example stands over the same example in things (2.42) */
+/* before 6 every written example stands over the same example in things (2.44) */
 .vis.is-twin { flex-direction: column; gap: .3em; }
 .is-twin .objs { font-size: min(clamp(1.5rem, 4.6vh, 2.4rem), 5vw); } /* both groups on one line on a phone */
 .is-twin.is-many .objs { font-size: min(clamp(1.2rem, 3.5vh, 1.9rem), 5vw); } /* three or four rows: the answers stay on the screen */

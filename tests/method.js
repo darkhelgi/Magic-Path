@@ -1,4 +1,4 @@
-// "How the game teaches" (2.41): opens from the parents' page only (2.42), in both languages; every number leads to a source.
+// "How the game teaches" (2.41): opens from the parents' page only (2.44), in both languages; every number leads to a source.
 // node tests/method.js dist/index.html ru|he [shots/method]
 const { chromium } = require('playwright');
 const path = require('path');

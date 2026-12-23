@@ -1,4 +1,4 @@
-// Examples doubled with things (2.42): at 5 every sum up to 20 stands over the same sum in things, at 6 it does not.
+// Examples doubled with things (2.44): at 5 every sum up to 20 stands over the same sum in things, at 6 it does not.
 // node tests/twin.js dist/index.html ru|he [shots/twin]
 const { chromium } = require('playwright');
 const path = require('path');
@@ -8,7 +8,7 @@ const path = require('path');
   for (const age of [5, 6]) {
    let sums = 0;
    /* a new player each time: the start of a path is all questions, without monsters and chests to get past */
-   for (let run = 0; run < 6 && sums < 8; run++) {
+   for (let run = 0; run < 8 && sums < 8; run++) {
     const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
     p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
     await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {}
@@ -19,7 +19,7 @@ const path = require('path');
     if (lang === 'he' && await p.evaluate(() => LANG !== 'he')) { await p.click('#btn-lang'); await p.waitForTimeout(1000); }
     await p.fill('#new-name', 'T'); await p.click('#new-player .go'); await p.waitForTimeout(300);
     await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(600);
-    await p.click('#btn-go'); await p.waitForTimeout(1200);
+    await p.click('#btn-sound'); /* the recorded voice reads in real time */ await p.click('#btn-go'); await p.waitForTimeout(1200);
     const t0 = Date.now();
     while (Date.now() - t0 < 20000 && sums < 8) {
       const q = await p.evaluate(() => {

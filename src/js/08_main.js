@@ -2053,7 +2053,7 @@
         Sfx.unlock();
         usePlayer(b.getAttribute('data-id'));
         renderStart();
-        Voice.say(tr('Привет, ') + playerName() + tr('! Идём в путь.'));
+        greet(playerName());
       });
     });
     if ($('btn-family')) $('btn-family').addEventListener('click', function () { renderFamily(); });
@@ -2094,7 +2094,7 @@
         Sfx.unlock();
         addPlayer(name, +btn.getAttribute('data-age'));
         renderStart();
-        Voice.say(tr('Привет, ') + name + tr('! Идём в путь.'));
+        greet(name);
       });
     });
     $('btn-age-back').addEventListener('click', function () { Voice.stop(); renderWho(); });
@@ -3791,19 +3791,25 @@
   }
 
   /* ---------- moving the whole family's progress to another device or into the installed app ---------- */
-  /* my voice (2.39): the narrator plays the parent's recordings; they are made on the recorder page, not in the game */
+  /* hello with the child's name; a name the recorded voice does not have is left out, so the voice does not change
+     to the synthesizer in the middle (2.39) */
+  var GREET_NAMES = ['Мия', 'Олег', 'Кфир', 'Маша', 'Миша', 'Саша', 'Даша', 'Аня', 'Ваня', 'Соня', 'Лиза', 'Алиса', 'Ева', 'Вера', 'Ника', 'Катя', 'Таня',
+    'Полина', 'Варя', 'Вика', 'Настя', 'Оля', 'Юля', 'Лена', 'Ира', 'Света', 'Наташа', 'Женя', 'Дима', 'Петя', 'Коля', 'Сережа', 'Серёжа', 'Андрей', 'Артём',
+    'Тёма', 'Лёва', 'Лев', 'Марк', 'Максим', 'Макс', 'Матвей', 'Тимур', 'Тимофей', 'Тима', 'Илья', 'Никита', 'Егор', 'Кирилл', 'Даня', 'Даниил', 'Давид',
+    'Денис', 'Рома', 'Роман', 'Миша', 'Михаил', 'Алёша', 'Паша', 'Слава', 'Вова', 'Федя', 'Гоша', 'Гриша', 'Боря', 'Яша', 'Эли', 'Ноа', 'Ноам', 'Ори',
+    'Амит', 'Йонатан', 'Яэль', 'Ноя', 'Шира', 'Тамар', 'Майя', 'Мила', 'Милана', 'Амелия', 'Эмма', 'Злата', 'Арина', 'Ксюша', 'Мама', 'Папа', 'Бабушка',
+    'Дедушка', 'Эмили', 'Адам', 'Ариэль', 'Лия', 'Дана', 'Рони', 'Итай', 'Идо', 'Авив', 'Нета', 'Хила', 'Гай', 'Том', 'Бен', 'Лиам', 'Рафаэль', 'Анна', 'Мира'];
+  function greet(name) {
+    var full = tr('Привет, ') + name + tr('! Идём в путь.');
+    if (MyVoice.on() && MyVoice.count(LANG) && !MyVoice.plan(LANG, tr('Привет, ') + name + '!')) full = LANG === 'he' ? 'שָׁלוֹם! יוֹצְאִים לַדֶּרֶךְ.' : 'Привет! Идём в путь.';
+    Voice.say(full);
+  }
+  /* the narrator's voice (2.39): built into the game; the parent can only switch it off */
   function voiceHtml() {
-    var he = LANG === 'he', n = MyVoice.count(LANG), ld = MyVoice.loadedCount();
-    return '<section class="voicebox"><h3>' + (he ? 'קוֹל הַמְּסַפֵּר' : 'Голос рассказчика') + '</h3><p>' +
-      (he ? 'הַמְּסַפֵּר מְדַבֵּר בְּקוֹל מֻקְלָט, וּמָה שֶׁלֹּא הֻקְלַט מַקְרִיא הַקּוֹל הַמְּמֻחְשָׁב. מַקְלִיטִים בְּדַף נִפְרָד (recorder.html) וְשׁוֹמְרִים לְקֹבֶץ zip.'
-        : 'Рассказчик говорит записанным голосом, а что не записано, читает синтезатор. Голос записывают на отдельной странице (recorder.html) и сохраняют в zip-файл.') +
-      '</p><p>' + (he ? 'מְשָׁפְטִים מֻקְלָטִים: ' : 'Записано фраз: ') + '<b>' + n + '</b>' +
-      (ld ? (he ? ' (מֵהֶם נִטְעֲנוּ מִקֹּבֶץ: ' : ' (из них загружено из файла: ') + ld + ')' : '') + '</p>' +
-      '<p class="row"><button type="button" class="tool" id="btn-voice-load"><span>' + (he ? 'טְעִינַת קוֹל מִקֹּבֶץ' : 'Загрузить голос из файла') + '</span></button>' +
-      (ld ? '<button type="button" class="tool" id="btn-voice-drop"><span>' + (he ? 'הֲסָרַת הַקּוֹל שֶׁנִּטְעַן' : 'Убрать загруженный голос') + '</span></button>' : '') +
-      '<input type="file" id="voice-file" accept=".zip,application/zip" hidden></p><p id="voice-msg" role="status"></p>' +
+    var he = LANG === 'he';
+    return '<section class="voicebox"><h3>' + (he ? 'קוֹל הַמְּסַפֵּר' : 'Голос рассказчика') + '</h3>' +
       '<p class="row"><label><input type="checkbox" id="myvoice-on"' + (MyVoice.on() ? ' checked' : '') + '> ' +
-      (he ? 'הַמְּסַפֵּר מְדַבֵּר בַּקּוֹל הַמֻּקְלָט' : 'Рассказчик говорит записанным голосом') + '</label></p></section>';
+      (he ? 'הַמְּסַפֵּר מְדַבֵּר בַּקּוֹל הַמֻּקְלָט (בְּלִי זֶה מַקְרִיא הַקּוֹל הַמְּמֻחְשָׁב)' : 'Рассказчик говорит записанным голосом (если выключить, читает синтезатор)') + '</label></p></section>';
   }
   function backupHtml() {
     var he = LANG === 'he';
@@ -4160,13 +4166,6 @@
       });
     });
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
-    if ($('btn-voice-load')) $('btn-voice-load').addEventListener('click', function () { $('voice-file').click(); });
-    if ($('voice-file')) $('voice-file').addEventListener('change', function () {
-      var f = this.files && this.files[0]; if (!f) return;
-      MyVoice.importZip(f).then(function (n) { renderParents(); $('voice-msg').textContent = (LANG === 'he' ? 'נִטְעֲנוּ: ' : 'Загружено фраз: ') + n; },
-        function () { $('voice-msg').textContent = LANG === 'he' ? 'לֹא הִצְלַחְנוּ לִקְרֹא אֶת הַקֹּבֶץ.' : 'Не получилось прочитать файл.'; });
-    });
-    if ($('btn-voice-drop')) $('btn-voice-drop').addEventListener('click', function () { MyVoice.dropLoaded().then(function () { renderParents(); }); });
     if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('paint-on')) $('paint-on').addEventListener('change', function () { Hero.Paint.setRig(this.checked); if (!this.checked) Hero.Paint.set(false); });
@@ -4629,6 +4628,7 @@
       for (var nl = 2; nl <= LEVELS; nl++) { add(S_WHOLE, 'Чтобы открыть уровень ' + nl + ','); add(S_WHOLE, 'Уровень ' + nl + ' вот-вот откроется!'); }
       add(S_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
       for (var bl2 = 2; bl2 <= LEVELS; bl2++) add(S_WHOLE, 'Победи его — и откроется уровень ' + bl2 + '.');
+      add(S_WHOLE, 'Привет!'); GREET_NAMES.forEach(function (gn) { add(S_WHOLE, 'Привет, ' + gn + '!'); });
       add(S_WHOLE, 'нужно выучить ещё'); ['задание', 'задания', 'заданий'].forEach(function (z) { add(S_WHOLE, z); });
       for (var pt = 1; pt <= FORESTS; pt++) { var pw = pt + ' ' + ruNoun(pt, ['тропу', 'тропы', 'троп']) + '.'; add(S_WHOLE, 'и пройти ещё ' + pw); add(S_WHOLE, 'осталось пройти ещё ' + pw); }
     }

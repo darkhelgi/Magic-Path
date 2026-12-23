@@ -1,0 +1,9 @@
+
+/* saving went wrong: the strip over the picture and its window (2.50) */
+.savewarn { position: absolute; z-index: 6; top: 8px; left: 8px; right: 8px; width: fit-content; margin: 0 auto;
+  min-height: 48px; padding: 6px 20px; border: 3px solid #14261e; border-radius: 24px; background: #ec8f86; color: #14261e;
+  font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.savewarn[hidden] { display: none; }
+.savebox .ecard2 { max-height: 92vh; overflow-y: auto; }
+.savebox p { font-size: 1.05rem; line-height: 1.45; }
+.savebox .s-msg:empty { display: none; }

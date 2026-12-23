@@ -16,6 +16,7 @@
 <style id="method-css">@@INLINE css/70_method.css@@</style>
 <style id="parents-css">@@INLINE css/80_parents.css@@</style>
 <style id="scales-css">@@INLINE css/80_scales.css@@</style>
+<style id="saves-css">@@INLINE css/85_saves.css@@</style>
 </head>
 <body>
 <div id="app" data-phase="start">
@@ -40,7 +41,7 @@
       <span id="exit-label">Выйти</span>
     </button>
   </header>
-  <div class="scene"><canvas id="forest" role="img" aria-label="Лесная тропинка"></canvas></div>
+  <div class="scene"><canvas id="forest" role="img" aria-label="Лесная тропинка"></canvas><button type="button" class="savewarn" id="save-warn" hidden></button></div>
   <main id="panel"></main>
 </div>
 <div class="sheet" id="parents" role="dialog" aria-modal="true" aria-labelledby="parents-title" hidden>
@@ -87,6 +88,7 @@
 <script id="geometry">@@INLINE js/079_geometry.js@@</script>
 <script id="account-pass">@@INLINE js/079_account.js@@</script>
 <script id="scales">@@INLINE js/079_scales.js@@</script>
+<script id="saves">@@INLINE js/079_saves.js@@</script>
 <script type="application/octet-stream" id="voice-pack">@@VOICEPACK@@</script>
 
 <script>@@INLINE js/08_main.js@@</script>

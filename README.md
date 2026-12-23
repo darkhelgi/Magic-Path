@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.47** (геометрия: названия фигур, углы, стороны и сборка фигуры из частей). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.50** (защита сохранений: предупреждение, если сохранить не вышло, и запасная копия). Что менялось — в [docs/reports](docs/reports).
 
 ## Как устроен репозиторий
 
@@ -30,6 +30,7 @@ src/
   js/078_method.js   страница «Как игра учит» для взрослых: тексты на двух языках и источники
   js/079_geometry.js геометрия: фигуры, углы, стороны, сборка из частей (что какому возрасту — таблица PLAN)
   js/079_scales.js   мини-игра «Сундук с весами»: задания по возрасту и окошко с весами
+  js/079_saves.js    запись детей и её запасная копия, что делать, если браузер не сохраняет
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
   css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики
@@ -66,6 +67,7 @@ node tests/method.js dist/index.html ru                       # страница
 node tests/twin.js dist/index.html ru                         # до 6 лет примеры повторены предметами (ru или he)
 node tests/parents.js dist/index.html ru                      # страница «Для родителей»: вкладки, настройки, семья (ru или he)
 node tests/account.js dist/index.html ru                     # аккаунт родителя: вход, регистрация, без интернета, старый код (ru или he)
+node tests/saves.js dist/index.html ru                       # сохранения: нет места, повреждённая запись, запасная копия (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания

@@ -47,6 +47,7 @@ const { chromium } = require('playwright');
   }
   await check('end of a path', ['won', 'lost']);
   await leave({ btn: '.e-home', shot: 'end' }); await p.waitForTimeout(4000); await check('home from the end', ['start']);
+  await p.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await p.waitForTimeout(500);
   await p.setViewportSize({ width: 390, height: 780 });
   await p.click('#btn-exit'); await p.click('.exitbox .e-yes'); await p.screenshot({ path: out + '-phone.png' });
   console.log(JSON.stringify(res));

@@ -3,7 +3,8 @@
    may also dodge the pointer before the click (a switch in the parents' menu).
    The game decides what is on the balloons: Balloons.open(o) asks o.make(ok) for each new balloon.
    2.34: a balloon may carry a word to say (it.say) — the narrator names the letter or digit of every popped balloon.
-   2.42: with o.again (a letter being drilled) a button says it once more, and so does the narrator after a wrong balloon. */
+   2.42: with o.again (a letter being drilled) a button says it once more.
+   2.53: a wrong balloon says what is on it, never the asked sign, or the child ties that sound to a wrong sign. */
 var Balloons = (function () {
   'use strict';
   var ac = null, quiet = function () { return false; };
@@ -127,7 +128,7 @@ var Balloons = (function () {
           best.boing = 0.45; missed++;
           best.el.classList.remove('is-boing'); void best.el.offsetWidth; best.el.classList.add('is-boing');
           boingSound();
-          if (o.voice && o.again) o.voice(o.again);
+          if (o.voice && best.say) o.voice(best.say);
           speedK = Math.max(0.6, speedK * 0.9);
         }
       }

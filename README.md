@@ -56,6 +56,7 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 ```
 node tests/tasks.js src/js                                   # генерация заданий, без браузера
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
+node tests/exit.js dist/index.html ru shots/exit              # окно выхода и возврат на заглавный экран
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере
 node tests/stats_test.js dist/index.html dist/admin.html     # анонимная статистика и админка (нужен локальный PostgreSQL, база tropinka_test)

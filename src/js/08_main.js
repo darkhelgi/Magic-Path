@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.55';
+  var GAME_VERSION = '2.56';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -4136,7 +4136,7 @@
     var i = LANG === 'he' ? 1 : 0, g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl', w = READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id];
     return w ? w[i] : tr(o.name);
   }
-  /* ages 3–4 cannot read yet (2.55): the narrator names the find and the child taps the same picture among three;
+  /* ages 3–4 cannot read yet (2.56): the narrator names the find and the child taps the same picture among three;
      a miss only takes the wrong picture away, so the find is never lost */
   function readFind(f, mine) {
     var it = f.it, he = LANG === 'he', soft = ST <= 2;

@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.55** (в 3 и 4 года находку на тропинке выбирают по картинке, а не по слову). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.56** (в 3 и 4 года находку на тропинке выбирают по картинке, а не по слову). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

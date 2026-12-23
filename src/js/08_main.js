@@ -2091,7 +2091,7 @@
   }
 
   function toStart() {
-    run++; Voice.stop(); S = fresh();
+    run++; Voice.stop(); S = fresh(); Scene.monster(-1);
     woods = newWoods(); woodsUsed = false; Scene.grow(woods.seed, woods.horizon, woods.kind);
     Scene.snap();
     if (DB.current) renderStart(); else renderWho();
@@ -5806,6 +5806,14 @@
   })();
   var DOOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M11 12h10M17 8l4 4-4 4"/></svg>';
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  var HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>';
+  /* the path goes on under the exit window, so a find or the balloons may have opened there meanwhile */
+  function goHome() {
+    toStart();
+    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close');
+    if (find) find.remove();
+    if (balloons) balloons.click();
+  }
   function exitAsk() {
     if (document.querySelector('.exitbox')) return;
     var box = document.createElement('div'); box.className = 'exitbox';
@@ -5820,8 +5828,10 @@
       /* a tab the child opened from the file manager cannot be closed by the page itself: then a goodbye screen stays */
       try { window.close(); } catch (e) {}
       box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('До встречи!') + '</h2><p>' + tr('Всё сохранено. Эту вкладку можно закрыть.') + '</p><div class="ebtns">' +
+        '<button type="button" class="e-home">' + HOME + tr('На главную') + '</button>' +
         '<button type="button" class="e-no">' + PLAY + tr('Играть снова') + '</button></div></div>';
       box.querySelector('.e-no').addEventListener('click', function () { box.remove(); Full.enter(); });
+      box.querySelector('.e-home').addEventListener('click', function () { box.remove(); goHome(); Full.enter(); });
     });
   }
   $('btn-exit').addEventListener('click', exitAsk);

@@ -81,19 +81,3 @@ jobs:
         with:
           name: shots-${{ matrix.api }}
           path: out/shots
-      - name: TEMP shots in the log
-        if: always()
-        run: |
-          cat android/app/build/reports/lint-results-release.txt || true
-          pip install -q pillow
-          python - <<'P'
-          import base64,glob,io
-          from PIL import Image
-          fs=sorted(glob.glob('out/shots/*.png')); W,H=640,400
-          s=Image.new('RGB',(W*2,H*((len(fs)+1)//2)))
-          for i,f in enumerate(fs):
-              m=Image.open(f).convert('RGB'); m.thumbnail((W,H)); s.paste(m,(i%2*W,i//2*H)); print(f,Image.open(f).size)
-          b=io.BytesIO(); s.save(b,'JPEG',quality=60); print('B64START'); t=base64.b64encode(b.getvalue()).decode()
-          for i in range(0,len(t),4000): print(t[i:i+4000])
-          print('B64END')
-          P

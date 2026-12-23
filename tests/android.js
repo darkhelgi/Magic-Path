@@ -115,7 +115,7 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   p.close(); const errs = p.errs.slice(); sh('am force-stop ' + APP); start(); p = await page();
   ok(await until(() => p.run(() => { const q = document.getElementById('panel'); return !!q && /K/.test(q.textContent) && !document.getElementById('acc-new'); }), 'the player'), 'the player is there after the app was stopped');
   await p.click('#btn-exit'); await p.run(() => document.querySelector('.exitbox .e-yes').click()).catch(() => {});
-  ok(await until(() => !inFront() && sh('dumpsys activity activities').indexOf(APP + '/com.magicpath.game.MainActivity') < 0, 'the app to close', 10000), '«Выйти» closes the app');
+  ok(await until(() => !inFront() && sh('dumpsys activity activities | grep "Hist "').indexOf(APP + '/') < 0, 'the app to close', 10000), '«Выйти» closes the app');
   errs.push(...p.errs); ok(!errs.length, 'no page errors ' + errs.join(' | '));
 })().catch(e => { fails++; console.log('FAIL ' + (e && e.stack || e)); try { shot('fail'); } catch (x) {} })
   .finally(() => {

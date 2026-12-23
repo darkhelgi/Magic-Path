@@ -12,10 +12,12 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.48';
+  var GAME_VERSION = '2.49';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
+  /* the site of the game: the privacy policy and the deletion page live there */
+  var SITE_URL = 'https://darkhelgi.github.io/Magic-Path/';
   var CONTACT_MAIL = 'okalachov@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
   var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, HOLD_MS = 5000;
   /* level 1 counts up to 10, each next level adds 5; three passed forests open the next level */
@@ -141,16 +143,25 @@
   var DB = { current: '', players: [], data: {}, parents: [], parent: '' }, orphan = null, unlocked = false;
   try {
     var raw = JSON.parse(ZLS.getItem('zl-players') || 'null');
-    if (raw && raw.players && raw.players.length) {
+    /* a parent with an account stays even when the last child was deleted */
+    if (raw && Array.isArray(raw.players) && (raw.players.length || (Array.isArray(raw.parents) && raw.parents.some(function (q) { return q && q.email; })))) {
       DB.players = raw.players.filter(function (q) { return q && q.id && q.name; });
       DB.data = raw.data && typeof raw.data === 'object' ? raw.data : {};
       DB.parents = Array.isArray(raw.parents) ? raw.parents.filter(function (q) { return q && q.id && q.name; }) : [];
       DB.parent = DB.parents.some(function (q) { return q.id === raw.parent; }) ? raw.parent : (DB.parents[0] ? DB.parents[0].id : '');
+      DB.players = DB.players.filter(function (q) {
+        var f = DB.parents.filter(function (x) { return x.id === q.parent; })[0], gone = isGone(f, q);
+        if (gone) delete DB.data[q.id];
+        return !gone;
+      });
       DB.current = DB.players.some(function (q) { return q.id === raw.current; }) ? raw.current : '';
     }
     /* progress saved before names existed goes to the first child who signs in */
     if (!DB.players.length) orphan = JSON.parse(ZLS.getItem('zl-save') || 'null');
   } catch (e) {}
+  /* A deleted child leaves only a number and a time on the parent (f.gone), so that another device or an old copy in the
+     cloud does not bring the child back. A child loaded from a file later than that (q.at) is wanted again. */
+  function isGone(f, q) { return !!(f && f.gone && +f.gone[q.id] > (+q.at || 0)); }
   /* a child belongs to the family that signed in when the child was created */
   function kidsOf() {
     if (!DB.parents.length) return DB.players;
@@ -185,6 +196,7 @@
   }
   function enterParent(f) {
     DB.parent = f.id; unlocked = true;
+    if (f.due) cloudPush();
     if (DB.current && !kidsOf().some(function (q) { return q.id === DB.current; })) { DB.current = ''; P = blank(); }
     store();
   }
@@ -201,7 +213,7 @@
   }
   function addPlayer(name, age) {
     var id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
-    var rec = { id: id, name: name, parent: DB.parent };
+    var rec = { id: id, name: name, parent: DB.parent, sid: randomId() };
     if (age) rec.born = bornFor(age);
     DB.players.push(rec);
     DB.current = id;
@@ -216,6 +228,7 @@
     DB.players = DB.players.filter(function (q) { return q.id !== id; });
     delete DB.data[id];
     if (DB.current === id) { DB.current = ''; P = blank(); }
+    ZLS.dropOld(id);
     store();
   }
   /* ---------- age and stage (2.27) ----------
@@ -2153,7 +2166,7 @@
   function renderWho(note) {
     /* a new player belongs to a parent's account, so the account comes first */
     var ready = !!(parentNow() || {}).email;
-    if (!ready && !DB.players.length) { renderAccount(); return; }
+    if (!ready && !DB.players.length) { renderAccount(note); return; }
     setPhase('who');
     var tiles = kidsOf().map(function (q) {
       var d = clean(DB.data[q.id]);
@@ -2306,12 +2319,12 @@
     updateBar(); updateSound();
   }
   /* the first screen of a new device, and the way to a new player while the parent has no account yet */
-  function renderAccount() {
+  function renderAccount(note) {
     setPhase('who');
     panel.innerHTML = '<section class="intro is-start">' +
       tr('<h1>Заколдованная <span>тропинка</span></h1>') + '<div id="start-acc"></div>' + storeNote() + oldSaveBtn() +
       (DB.players.length ? tr('<button type="button" class="tool" id="btn-cancel"><span>Назад</span></button>') : '') + '</section>';
-    accView($('start-acc'), { f: parentNow(), locked: !unlocked, mail: true, done: function (n) { renderWho(n); } });
+    accView($('start-acc'), { f: parentNow(), locked: !unlocked, mail: true, done: function (n) { renderWho(n); } }, note);
     if ($('btn-cancel')) $('btn-cancel').addEventListener('click', function () { renderWho(); });
     wireOldSave();
     updateBar(); updateSound();
@@ -2346,7 +2359,9 @@
         '<form class="acc" id="acc-form" autocomplete="on">' +
         '<div class="acc-two">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr" value="' + esc((sess && sess.email) || '') + '"') +
         passField('acc-pass', tr('Пароль (не короче 6 знаков):')) + '</div>' +
-        '<p class="row">' + enter + (sess ? '' : '<button type="button" class="tool" id="acc-new"><span>' + tr('Создать аккаунт') + '</span></button>') + '</p></form>';
+        '<p class="row">' + enter + (sess ? '' : '<button type="button" class="tool" id="acc-new"><span>' + tr('Создать аккаунт') + '</span></button>') + '</p></form>' +
+        '<p class="hint">' + ruHe('Какие данные хранит игра и как их удалить: ', 'אילו נתונים המשחק שומר ואיך מוחקים אותם: ') +
+        '<button type="button" class="linkish" id="acc-privacy">' + privacyName() + '</button></p>';
     } else if (kind === 'pass') {
       h += '<form class="acc" id="acc-form" autocomplete="on">' +
         field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" dir="ltr" readonly value="' + esc(f.email) + '"') +
@@ -2396,6 +2411,7 @@
       var pass = passed();
       if (pass) wait(function () { return kind === 'forgot' ? accChange(f, pass).then(function () { enterParent(f); return accNoteChanged(); }) : accUnlock(f, pass); });
     });
+    if (el('acc-privacy')) el('acc-privacy').addEventListener('click', openPrivacy);
     if (el('acc-new')) el('acc-new').addEventListener('click', function () { go(true); });
     if (el('acc-forgot')) el('acc-forgot').addEventListener('click', function () { accView(box, o, '', 'forgot'); });
     if (el('acc-back')) el('acc-back').addEventListener('click', function () { accView(box, o); });
@@ -2462,6 +2478,65 @@
     });
     return job.then(function () { f.h = PassHash.make(pass); store(); });
   }
+
+  /* ---------- deleting a child or the whole account (2.49) ----------
+     Nothing is reported as deleted before the server said so. The password is asked again: a sum would not do here. */
+  function accProve(f, pass) {
+    if (!f.email) return pass === f.pin ? Promise.resolve() : Promise.reject({ own: tr('Код не подошёл.') });
+    if (f.h && PassHash.check(pass, f.h)) return Promise.resolve();
+    if (!f.on) return Promise.reject(accBad());
+    return cloudAuth(f.email, pass, false).then(function () {}, function (e) { throw isWrong(e) || (f.h && isDown(e)) ? accBad() : e; });
+  }
+  function kidErase(f, id, pass) {
+    return accProve(f, pass).then(function () {
+      var q = kidRec(id);
+      if (!q) return '';
+      var done = ruHe('Удалено: ', 'נמחק: ') + q.name + '.';
+      clearTimeout(pushTimer);
+      f.gone = f.gone || {}; f.gone[id] = Date.now();
+      if (f.on || cloudSess()) f.due = 1;
+      dropPlayer(id); statsForget(sidsOf(q));
+      if (!f.due) return done;
+      function later() { return done + ' ' + ruHe('Копия в облаке удалится, когда вы войдёте с интернетом.', 'העותק בענן יימחק כשתיכנסו עם חיבור לאינטרנט.'); }
+      return cloudPushNow().then(function (ok) { return ok ? done : later(); }, later);
+    });
+  }
+  /* here: only this device, for an account the cloud no longer knows */
+  function accErase(f, pass, here) {
+    var fits = f.h && PassHash.check(pass, f.h);
+    clearTimeout(pushTimer);
+    if (here || !(f.on || cloudSess())) return fits ? Promise.resolve(famDrop(f)) : Promise.reject(accBad());
+    return cloudAuth(f.email, pass, false).then(function (v) {
+      /* another device may count the same child under its own number: the copy in the cloud knows it */
+      return net('/rest/v1/tropinka_saves?select=data&family=eq.' + v.uid, { token: v.at }).then(function (rows) {
+        var c = rows && rows[0] && rows[0].data;
+        return c && Array.isArray(c.players) ? allSids(c.players) : [];
+      }, function () { return []; }).then(function (sids) {
+        return net('/rest/v1/rpc/tropinka_delete_me', { method: 'POST', token: v.at, body: {} }).then(function () { famDrop(f, sids); }, function (e) {
+          e.own = e.code === 'offline' ? ruHe('Связь прервалась. Попробуйте ещё раз.', 'החיבור נקטע. נסו שוב.')
+            : ruHe('Сервер не удалил аккаунт, поэтому здесь тоже ничего не удалено. Напишите нам: ', 'השרת לא מחק את החשבון, ולכן גם כאן לא נמחק דבר. כתבו לנו: ') + CONTACT_MAIL;
+          throw e;
+        });
+      });
+    }, function (e) {
+      if (isWrong(e) && fits) { e.here = true; e.own = ruHe('В облаке нет аккаунта с такой почтой и паролем: его уже удалили или сменили пароль на другом устройстве. Можно удалить данные только здесь.', 'בענן אין חשבון עם הדוא״ל והסיסמה האלה: הוא כבר נמחק, או שהסיסמה הוחלפה במכשיר אחר. אפשר למחוק את הנתונים רק כאן.'); }
+      else if (isWrong(e)) e.own = accBad().own;
+      else if (e.code === 'offline') e.own = ruHe('Чтобы удалить аккаунт, нужен интернет: его копия хранится на сервере. Пока ничего не удалено.', 'כדי למחוק את החשבון צריך אינטרנט: העותק שלו נשמר בשרת. עדיין לא נמחק דבר.');
+      throw e;
+    });
+  }
+  /* the family leaves this device: the children, the e-mail, the password digest and the cloud session */
+  function famDrop(f, sids) {
+    var kids = DB.players.filter(function (q) { return q.parent === f.id; });
+    kids.forEach(function (q) { dropPlayer(q.id); });
+    DB.parent = f.id; cloudKeep(null);
+    DB.parents = DB.parents.filter(function (q) { return q !== f; });
+    DB.parent = DB.parents[0] ? DB.parents[0].id : '';
+    unlocked = false; pulledFor = ''; cloudNote = ''; cloudSynced = 0;
+    store();
+    statsForget(allSids(kids).concat(sids || []));
+  }
+  function allSids(kids) { return kids.reduce(function (l, q) { return q ? l.concat(sidsOf(q)) : l; }, []); }
 
   /* how much of the alphabet and the counting this child has mastered */
   function overall(d) {
@@ -2703,18 +2778,20 @@
       return v;
     }).then(function (v) {
       if (!v) return false;
-      var kids = kidsOf(), data = {};
-      kids.forEach(function (q) { data[q.id] = DB.data[q.id] || null; });
+      var f = parentNow(), kids = kidsOf().filter(function (q) { return !isGone(f, q); }), data = {};
+      /* one number for the statistics on all devices, so that they can be erased together with the child */
+      kids.forEach(function (q) { data[q.id] = DB.data[q.id] || null; if (!q.sid) q.sid = randomId(); });
+      store();
       return net('/rest/v1/tropinka_saves?on_conflict=family', { method: 'POST', token: v.at,
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: { family: v.uid, data: { players: kids, data: data, at: Date.now() }, version: GAME_VERSION } })
+        body: { family: v.uid, data: { players: kids, data: data, gone: (f && f.gone) || {}, at: Date.now() }, version: GAME_VERSION } })
         .then(function () { return Promise.all(kids.map(function (q) { return pushKid(q, v); })); })
         .then(function () {
           var keep = kids.map(function (q) { return '"' + String(q.id).replace(/["\\,()]/g, '') + '"'; }).join(',');
           return net('/rest/v1/tropinka_kids?family=eq.' + v.uid + (keep ? '&local_id=not.in.(' + encodeURIComponent(keep) + ')' : ''),
             { method: 'DELETE', token: v.at, headers: { Prefer: 'return=minimal' } });
         })
-        .then(function () { cloudSynced = Date.now(); return true; });
+        .then(function () { cloudSynced = Date.now(); if (f && f.due) { delete f.due; store(); } return true; });
     });
   }
   var pushTimer = 0;
@@ -2722,6 +2799,20 @@
     clearTimeout(pushTimer);
     if (!cloudSess()) return;
     pushTimer = setTimeout(function () { cloudPushNow().catch(function () {}); }, 3000);
+  }
+  /* children deleted on another device are deleted here too; the one who is on the path right now goes at the next start */
+  function pullGone(gone) {
+    var f = parentNow(), calm = S.phase === 'who' || S.phase === 'start' || S.phase === 'rating', shown = false;
+    if (!f || !gone || typeof gone !== 'object') return;
+    f.gone = f.gone || {};
+    Object.keys(gone).forEach(function (id) { f.gone[id] = Math.max(+f.gone[id] || 0, +gone[id] || 0); });
+    kidsOf().filter(function (q) { return isGone(f, q); }).forEach(function (q) {
+      statsForget(sidsOf(q));
+      if (q.id === DB.current && !calm) return;
+      dropPlayer(q.id); shown = true;
+    });
+    store();
+    if (shown && calm) renderWho();
   }
   /* bring children from the cloud: new ones are added, a child who has more experience in the cloud is taken from there */
   function cloudPull() {
@@ -2731,15 +2822,21 @@
         var c = rows && rows[0] && rows[0].data, got = 0;
         pulledFor = v.uid;
         if (!c || !Array.isArray(c.players)) return 0;
+        pullGone(c.gone);
+        var f = parentNow();
         c.players.forEach(function (cq) {
-          if (!cq || !cq.id || !cq.name) return;
+          if (!cq || !cq.id || !cq.name || isGone(f, cq)) return;
           var cd = c.data && c.data[cq.id], lq = kidRec(cq.id);
           if (!cd) return;
+          if (lq && cq.sid && lq.sid !== cq.sid) {
+            lq.was = sidsOf(lq).concat(sidsOf(cq).slice(1)).filter(function (id, i, all) { return id !== cq.sid && all.indexOf(id) === i; });
+            lq.sid = cq.sid; store();
+          }
           if (!lq) {
             var nq = JSON.parse(JSON.stringify(cq)); nq.parent = DB.parent || nq.parent;
             DB.players.push(nq); DB.data[cq.id] = cd; got++;
           } else if (xpOf(clean(cd)) > xpOf(clean(DB.data[cq.id]))) {
-            ['name', 'born', 'stage', 'share', 'rateName'].forEach(function (k) { if (cq[k] !== undefined) lq[k] = cq[k]; });
+            ['name', 'born', 'stage', 'share', 'rateName', 'at'].forEach(function (k) { if (cq[k] !== undefined) lq[k] = cq[k]; });
             DB.data[cq.id] = cd; got++;
             if (cq.id === DB.current) { P = clean(cd); setStage(); }
           }
@@ -2784,6 +2881,24 @@
     net('/rest/v1/rpc/tropinka_stat', { method: 'POST', body: { p: rows } })
       .then(function () { if (all) try { ZLS.setItem('zl-stats-at', dayKey()); } catch (e) {} }, function () {});
   }
+  /* the child's number, and the ones that other devices gave the same child before 2.49 */
+  function sidsOf(q) { return [q.sid].concat(Array.isArray(q.was) ? q.was : []).filter(Boolean); }
+  /* the numbers of deleted children wait here until the server has dropped their statistics */
+  function statsForget(list) {
+    var wait = [];
+    try { wait = JSON.parse(ZLS.getItem('zl-forget') || '[]'); } catch (e) {}
+    (list || []).forEach(function (id) { if (id && wait.indexOf(id) < 0) wait.push(id); });
+    function keep() { try { if (wait.length) ZLS.setItem('zl-forget', JSON.stringify(wait)); else ZLS.removeItem('zl-forget'); } catch (e) {} }
+    keep();
+    if (!wait.length) return;
+    var part = wait.slice(0, 24);
+    net('/rest/v1/rpc/tropinka_forget', { method: 'POST', body: { p: part } }).then(function () {
+      try { wait = JSON.parse(ZLS.getItem('zl-forget') || '[]'); } catch (e) {}
+      wait = wait.filter(function (id) { return part.indexOf(id) < 0; });
+      keep();
+      if (wait.length) statsForget();
+    }, function () {});
+  }
   function cloudHtml() {
     var f = parentNow() || {}, v = cloudSess(), kids = kidsOf();
     if (!f.email) return '<section class="cloudbox" id="cloudbox"></section>';
@@ -2796,6 +2911,9 @@
     out += '<p id="cloud-msg" role="status">' + esc(cloudNote || (cloudSynced ? tr('Сохранено в облако в ') + new Date(cloudSynced).toTimeString().slice(0, 5) + '.' : '')) + '</p>' +
       fold('pass', ruHe('Сменить пароль', 'החלפת סיסמה'), '<form class="gate" id="pass-form"><label for="pass-new">' + ruHe('Новый пароль (не короче 6 знаков):', 'סיסמה חדשה (לפחות 6 תווים):') + '</label>' +
         '<input id="pass-new" class="is-long" type="password" autocomplete="new-password" maxlength="72" dir="ltr"><button type="submit" class="tool"><span>' + ruHe('Сменить', 'החלפה') + '</span></button></form><p id="pass-msg" role="status"></p>') +
+      fold('bye', ruHe('Удалить аккаунт', 'מחיקת החשבון'), '<p>' + ruHe('Удалятся почта и пароль, все дети этого аккаунта, их прогресс, строки в общем рейтинге и статистика: и здесь, и в облаке. Вернуть их будет нельзя. На других устройствах аккаунт нужно удалить так же.', 'יימחקו הדוא״ל והסיסמה, כל הילדים בחשבון הזה, ההתקדמות שלהם, השורות בדירוג המשותף והסטטיסטיקה: גם כאן וגם בענן. אי אפשר יהיה לשחזר אותם. במכשירים אחרים צריך למחוק את החשבון באותה דרך.') + '</p>' +
+        '<p>' + ruHe('Если прогресс ещё пригодится, сначала сохраните его в файл: блок «Перенос прогресса» ниже.', 'אם ההתקדמות עוד תידרש, שמרו אותה קודם לקובץ: החלק «העברת ההתקדמות» למטה.') + '</p>' +
+        byeForm('bye', '', ruHe('Удалить аккаунт навсегда', 'מחיקת החשבון לתמיד'))) +
       '<p class="row"><button type="button" class="tool" id="cloud-out"><span>' + ruHe('Выйти', 'יציאה') + '</span></button></p></section>';
     if (v && kids.length) out += '<section class="cloudbox" id="ratebox"><h3>' + ruHe('Общий рейтинг', 'דירוג משותף') + '</h3><p>' + tr('Кого показывать в общем рейтинге. Там видны только имя для рейтинга, герой и звание. Лучше выбрать прозвище, а не полное имя.') + '</p>' +
       '<ul class="cloudkids">' + kids.map(function (q) {
@@ -2804,7 +2922,43 @@
       }).join('') + '</ul><p id="rate-msg" role="status">' + esc(rateNote) + '</p></section>';
     return out;
   }
-  var rateNote = '';
+  var rateNote = '', kidNote = '';
+  function byeForm(id, extra, label) {
+    var f = parentNow() || {}, code = !f.email;
+    return '<form class="acc" id="' + id + '-form">' + extra + '<div class="acc-f"><label for="' + id + '-pass">' + (code ? tr('Код:') : ruHe('Пароль от аккаунта:', 'סיסמת החשבון:')) + '</label>' +
+      '<input id="' + id + '-pass" type="password" autocomplete="off" maxlength="72" dir="ltr"' + (code ? ' inputmode="numeric"' : '') + '></div>' +
+      '<p class="row"><button type="submit" class="tool is-danger"><span>' + label + '</span></button></p></form><p class="acc-msg" id="' + id + '-msg" role="status"></p>';
+  }
+  function kidByeHtml(kids) {
+    return fold('kidbye', ruHe('Удалить ребёнка', 'מחיקת ילד'), '<p>' + ruHe('Удалятся имя, возраст, герой, прогресс, строка в общем рейтинге и статистика ребёнка: здесь, в облаке и на других устройствах этого аккаунта. Вернуть их будет нельзя.', 'יימחקו השם, הגיל, הדמות, ההתקדמות, השורה בדירוג המשותף והסטטיסטיקה של הילד: כאן, בענן ובמכשירים האחרים של החשבון. אי אפשר יהיה לשחזר אותם.') + '</p>' +
+      byeForm('kidbye', '<div class="acc-f"><label for="kidbye-kid">' + ruHe('Кого удалить:', 'את מי למחוק:') + '</label><select id="kidbye-kid"><option value="">' + ruHe('Выберите ребёнка', 'בחרו ילד') + '</option>' +
+        kids.map(function (q) { return '<option value="' + esc(q.id) + '">' + esc(q.name) + '</option>'; }).join('') + '</select></div>', ruHe('Удалить ребёнка навсегда', 'מחיקת הילד לתמיד')));
+  }
+  function wireBye() {
+    function form(id, job, done) {
+      var here = false;
+      onSend($(id + '-form'), function (e) {
+        e.preventDefault();
+        var f = parentNow(), pass = $(id + '-pass').value, m = $(id + '-msg');
+        if (cloudBusy || !f) return;
+        if (id === 'kidbye' && !$('kidbye-kid').value) { m.textContent = ruHe('Выберите ребёнка.', 'בחרו ילד.'); $('kidbye-kid').focus(); return; }
+        if (!pass) { $(id + '-pass').focus(); return; }
+        cloudBusy = true; m.textContent = ruHe('Удаляю…', 'מוחק…');
+        setTimeout(function () {
+          job(f, pass, here).then(function (n) { cloudBusy = false; done(n); }, function (er) {
+            cloudBusy = false; m.textContent = er.own || cloudWhy(er);
+            if (!er.here) return;
+            here = true;
+            $(id + '-form').querySelector('button span').textContent = ruHe('Удалить только с этого устройства', 'מחיקה מהמכשיר הזה בלבד');
+          });
+        }, 30);
+      });
+    }
+    form('kidbye', function (f, pass) { return kidErase(f, $('kidbye-kid').value, pass); }, function (n) { pOpen.kidbye = false; kidNote = n; renderParents(); kidNote = ''; });
+    form('bye', accErase, function () {
+      leaveParents(ruHe('Аккаунт и его данные удалены.', 'החשבון והנתונים שלו נמחקו.'));
+    });
+  }
   function wireCloud() {
     var box = $('parents-body'), f = parentNow();
     function say(t) { cloudNote = t; var m = $('cloud-msg'); if (m) m.textContent = t; }
@@ -4130,6 +4284,8 @@
           var d = JSON.parse(rd.result);
           if (!d || d.app !== 'tropinka' || !d.players || !Array.isArray(d.players.players)) throw new Error('format');
           pending = d.players;
+          /* loaded on purpose: a child deleted earlier may come back this way */
+          pending.players.forEach(function (q) { if (q) q.at = Date.now(); });
           note.innerHTML = (he ? 'בקובץ שחקנים: ' : 'В файле игроков: ') + d.players.players.length + '. ' +
             (he ? 'הנתונים במכשיר הזה יוחלפו. ' : 'Данные на этом устройстве будут заменены. ') +
             '<button type="button" class="tool" id="btn-import-ok"><span>' + (he ? 'כן, לטעון' : 'Да, загрузить') + '</span></button>';
@@ -4499,7 +4655,7 @@
       switchRow('myvoice-on', MyVoice.on(), ruHe('Записанный голос рассказчика', 'קול מוקלט של המספר'), ruHe('Если выключить, задания читает синтезатор.', 'בלעדיו הקול הממוחשב מקריא את המשימות.'), 'voicebox') +
       switchRow('paint-on', Hero.Paint.rigOn, ruHe('Рисованный герой', 'גיבור מצויר'), ruHe('Если планшет тормозит, выключите: герой станет проще.', 'אם הטאבלט איטי, כבו: הגיבור יהיה פשוט יותר.')) +
       switchRow('dodge-on', balloonDodge(), ruHe('Шарики уворачиваются от мышки', 'הבלונים בורחים מהעכבר'), ruHe('Неверные шарики улетают ещё до нажатия. Для компьютера, так сложнее.', 'הבלונים הלא נכונים בורחים עוד לפני הלחיצה. למחשב, קשה יותר.')) +
-      switchRow('stats-on', statsOn(), ruHe('Анонимная статистика для авторов', 'סטטיסטיקה אנונימית ליוצרים'), ruHe('Сколько троп и минут в день, без имён. Помогает делать игру лучше.', 'כמה שבילים ודקות ביום, בלי שמות. עוזר לשפר את המשחק.')) +
+      switchRow('stats-on', statsOn(), ruHe('Статистика для авторов, без имён', 'סטטיסטיקה ליוצרים, בלי שמות'), ruHe('Случайный номер ребёнка, сколько троп, ответов и минут в день, ступень и язык. Помогает делать игру лучше.', 'מספר אקראי של הילד, כמה שבילים, תשובות ודקות ביום, שלב ושפה. עוזר לשפר את המשחק.')) +
       '</div></section>' +
       (kidRec(viewKid) ? '<section>' + fold('reset', ruHe('Сбросить статистику: ', 'איפוס הנתונים של ') + esc(viewName()),
         tr('<p>Сбрасываются ответы, прогресс и трудные задания игрока ') + esc(viewName()) + tr('. Пройденные леса и палочки остаются.</p>') +
@@ -4515,7 +4671,8 @@
       var d = clean(DB.data[q.id]), a = ageOf(q);
       return '<li><button type="button" data-kid="' + esc(q.id) + '"><b>' + esc(q.name) + '</b><span>' + (a ? ageWords(a) + ' · ' : '') + ruHe('уровень ', 'רמה ') + levelOf(q, d) + tr(' · троп ') + d.stars +
         (q.id === DB.current ? tr(' · играет сейчас') : '') + '</span></button></li>';
-    }).join('') + '</ul>' : '<p>' + ruHe('Пока нет ни одного игрока.', 'עדיין אין שחקנים.') + '</p>') + '</section>' +
+    }).join('') + '</ul>' : '<p>' + ruHe('Пока нет ни одного игрока.', 'עדיין אין שחקנים.') + '</p>') + '<p id="kid-msg" role="status">' + esc(kidNote) + '</p>' +
+      (kids.length && parentNow() ? kidByeHtml(kids) : '') + '</section>' +
       cloudHtml() + backupHtml();
   }
 
@@ -4529,8 +4686,11 @@
       '<a class="tool" href="https://t.me/' + CONTACT_TG + '" target="_blank" rel="noopener"><span>Telegram</span></a></p>' +
       '<p class="hint"><span dir="ltr">' + CONTACT_MAIL + ' · @' + CONTACT_TG + '</span></p></form></section>' +
       '<section><h3>' + ruHe('О программе', 'על המשחק') + '</h3><p>' + ruHe('Заколдованная тропинка — версия ', 'השביל המכושף — גרסה ') + GAME_VERSION + '.</p>' +
-      '<p>' + ruHe('Авторы разработки: ', 'יוצרים: ') + '<b dir="ltr">' + AUTHORS.replace(', ', ruHe(' и ', ' · ')) + '</b></p></section>';
+      '<p>' + ruHe('Авторы разработки: ', 'יוצרים: ') + '<b dir="ltr">' + AUTHORS.replace(', ', ruHe(' и ', ' · ')) + '</b></p></section>' +
+      '<section><h3>' + ruHe('Данные и их удаление', 'נתונים ומחיקתם') + '</h3><p>' + ruHe('Что игра хранит, где и зачем. Удалить ребёнка или весь аккаунт можно на вкладке «Семья».', 'מה המשחק שומר, איפה ולמה. ילד או חשבון שלם אפשר למחוק בלשונית «משפחה».') + '</p>' +
+      '<p class="row"><button type="button" class="tool" id="btn-privacy"><span>' + privacyName() + '</span></button></p></section>';
   }
+  function privacyName() { return ruHe('Политика конфиденциальности', 'מדיניות פרטיות'); }
 
   function renderParentsFor(note, kids) {
     var body = { main: mainHtml(), progress: progressHtml(), settings: settingsHtml(note), family: familyHtml(kids), about: aboutHtml() };
@@ -4567,6 +4727,7 @@
     });
     wireTabs();
     ['btn-method-p', 'btn-method-a'].forEach(function (id) { $(id).addEventListener('click', openMethod); });
+    $('btn-privacy').addEventListener('click', openPrivacy);
     $('btn-bug').hidden = false;
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
     if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
@@ -4582,6 +4743,7 @@
     if ($('reset-form')) newGate();
     wireBackup();
     wireCloud();
+    wireBye();
     onSend($('contact-form'), function (e) {
       e.preventDefault();
       var body = ($('contact-text').value || '').trim() + '\n\n— ' + (LANG === 'he' ? 'השביל המכושף' : 'Заколдованная тропинка') + ' ' + GAME_VERSION;
@@ -4632,29 +4794,33 @@
     btn.addEventListener('keyup', stop);
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   })();
-  $('btn-parents-close').addEventListener('click', function () {
+  function leaveParents(note) {
     closeParents();
-    if (!DB.current) { if (DB.parents.length && !parentNow()) renderFamily(); else renderWho(); }
-  });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!method.hidden) closeMethod(); else if (!parents.hidden) closeParents(); });
+    if (!DB.current) { if (DB.parents.length && !parentNow()) renderFamily(); else renderWho(note); }
+  }
+  $('btn-parents-close').addEventListener('click', function () { leaveParents(); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!method.hidden) closeMethod(); else if (!parents.hidden) leaveParents(); });
 
   /* ---------- how the game teaches (2.41): the grounds of the method, opened from the parents' page ---------- */
-  var method = $('method'), methodFrom = null, methodLang = 'ru';
+  /* the same sheet shows the privacy policy (2.49); its text is in src/privacy, shared with the page privacy.html */
+  var method = $('method'), methodFrom = null, methodLang = 'ru', methodDoc = 'method';
   function renderMethod() {
-    var T = Method.TEXT[methodLang];
+    var T = Method.TEXT[methodLang], own = methodDoc === 'privacy';
     method.lang = methodLang; method.dir = methodLang === 'he' ? 'rtl' : 'ltr';
-    $('method-title').textContent = T.title;
+    $('method-title').textContent = own ? (methodLang === 'he' ? 'מדיניות פרטיות' : 'Политика конфиденциальности') : T.title;
     var other = $('btn-method-lang');
     other.firstElementChild.textContent = T.openIn; other.lang = methodLang === 'he' ? 'ru' : 'he';
     $('btn-method-close').firstElementChild.textContent = T.close;
-    $('method-body').innerHTML = Method.html(methodLang, CONTACT_MAIL, CONTACT_TG);
+    $('method-body').innerHTML = own ? $('privacy-' + methodLang).innerHTML : Method.html(methodLang, CONTACT_MAIL, CONTACT_TG);
     method.scrollTop = 0;
   }
-  function openMethod() {
+  function openSheet(doc) {
     Voice.stop();
-    methodLang = LANG; methodFrom = document.activeElement;
+    methodDoc = doc; methodLang = LANG; methodFrom = document.activeElement;
     renderMethod(); method.hidden = false; $('btn-method-close').focus();
   }
+  function openMethod() { openSheet('method'); }
+  function openPrivacy() { openSheet('privacy'); }
   function closeMethod() {
     method.hidden = true;
     if (methodFrom && methodFrom.focus) methodFrom.focus();
@@ -6392,7 +6558,7 @@
     });
   }
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  setTimeout(function () { statsSend(true); }, 5000);
+  setTimeout(function () { statsForget(); statsSend(true); }, 5000);
   if (cloudSess()) setTimeout(function () {
     cloudPull().then(function (n) { if (n && (S.phase === 'who' || S.phase === 'start' || S.phase === 'rating')) (DB.current ? renderStart : renderWho)(); cloudPush(); }, function () {});
   }, 1500);

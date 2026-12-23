@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.41';
+  var GAME_VERSION = '2.43';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -30,16 +30,16 @@
     { n: 3, max: 4, minus: false, top: 5, gap: 2, bins: 2, items: 4, letters: 0, math: 0.15, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
       looks: ['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'sort', 'sort'], teach: 'тени, цвета, формы' },
     { n: 4, max: 5, minus: false, top: 6, gap: 1, bins: 2, items: 6, letters: 0, math: 0.2, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
-      looks: ['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'odd', 'sort'], teach: 'что лишнее, счёт до 5' },
+      looks: ['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'build', 'odd', 'sort'], teach: 'что лишнее, фигуры из частей' },
     { n: 4, max: 5, minus: true, top: 8, gap: 1, bins: 3, items: 6, letters: 0, math: 0.25, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
-      looks: ['shadow', 'more', 'mcolor', 'mshape', 'odd', 'next', 'sort'], teach: 'узоры, вычитание' }
+      looks: ['shadow', 'more', 'geo', 'build', 'odd', 'next', 'sort'], teach: 'фигуры, узоры, вычитание' }
   ], 2: [
     { n: 4, max: 5, minus: true, top: 8, gap: 1, bins: 3, items: 6, letters: 4, math: 0.2, abc: 0.2, pats: ['AB', 'AB', 'AAB', 'ABB'],
-      looks: ['more', 'next', 'odd', 'mcolor', 'mshape', 'shadow', 'shape', 'sort', 'sort'], teach: 'первые 4 буквы' },
+      looks: ['more', 'next', 'odd', 'mcolor', 'geo', 'shadow', 'build', 'sort', 'sort'], teach: 'первые 4 буквы, фигуры' },
     { n: 4, max: 7, minus: true, top: 9, gap: 1, bins: 3, items: 8, letters: 6, math: 0.25, abc: 0.25, pats: ['AAB', 'ABB', 'ABC'],
-      looks: ['more', 'next', 'odd', 'mcolor', 'mshape', 'shadow', 'sort'], teach: 'первые 6 букв' },
+      looks: ['more', 'next', 'odd', 'geo', 'corners', 'build', 'shadow', 'sort'], teach: 'первые 6 букв, углы фигур' },
     { n: 4, max: 10, minus: true, top: 10, gap: 1, bins: 3, items: 8, letters: 8, math: 0.3, abc: 0.3, pats: ['ABC', 'AABB', 'ABB'],
-      looks: ['more', 'next', 'odd', 'shadow', 'sort'], teach: 'первые 8 букв' }
+      looks: ['more', 'next', 'odd', 'geo', 'sides', 'build', 'sort'], teach: 'первые 8 букв, стороны фигур' }
   ] };
   function little(level) { var a = LITTLE[ST === 1 ? 1 : 2]; return a[clamp(level | 0, 1, a.length) - 1]; }
   /* how many levels the child's stage has */
@@ -202,11 +202,11 @@
      A parent may fix the stage by hand; players from before 2.27 have no age and play as first graders. */
   var STAGE_NAME = ['', 'Малыш (3 года)', 'Дошкольник (4 года)', 'Подготовишка (5 лет)', '1-й класс (6–7 лет)', '2-й класс (8 лет и старше)'];
   var STAGE_ABOUT = ['',
-    'Тени, такая же картинка, цвета, формы, где больше и где меньше, фигура такого же цвета или формы, разложить по корзинкам, немного счёта до 4. Три уровня: дальше 4 варианта ответа, что лишнее, узоры, счёт до 5 и вычитание. Тропа из 6 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
-    'Примеры до 5 на картинках, первые 4 буквы, больше и меньше до 8, что дальше в узоре, что лишнее, фигуры по цвету и форме, разложить по корзинкам, тени. Три уровня: дальше первые 6 и 8 букв, примеры до 7 и до 10. Тропа из 8 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
-    'Уровни как у первоклассника, но тропа короче (8 заданий, не больше 12 с ошибками), лес темнеет меньше, все задания озвучиваются сами.',
-    'Обычная игра: 5 уровней.',
-    'Пока как 1-й класс; задания для 2-го класса появятся позже.'];
+    'Тени, такая же картинка, цвета, формы, где больше и где меньше, фигура такого же цвета или формы, разложить по корзинкам, немного счёта до 4. Три уровня: дальше 4 варианта ответа, что лишнее, собрать фигуру из 2 частей, овал и прямоугольник, узоры, счёт до 5 и вычитание. Тропа из 6 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
+    'Примеры до 5 на картинках, первые 4 буквы, больше и меньше до 8, что дальше в узоре, что лишнее, названия фигур, собрать фигуру из 2 частей, разложить по корзинкам, тени. Три уровня: дальше первые 6 и 8 букв, примеры до 7 и до 10, сколько у фигуры углов и сторон, фигуры из 3 частей. Тропа из 8 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
+    'Уровни как у первоклассника, но тропа короче (8 заданий, не больше 12 с ошибками), лес темнеет меньше, все задания озвучиваются сами. Геометрия: фигуры до шестиугольника, углы и стороны, сборка из 2–4 частей.',
+    'Обычная игра: 5 уровней. Геометрия: фигуры до восьмиугольника, углы и стороны, сборка из 3–4 частей.',
+    'Пока как 1-й класс, но в геометрии сразу все фигуры и сборка без подсказки. Другие задания для 2-го класса появятся позже.'];
   function kidRec(id) { return DB.players.filter(function (q) { return q.id === id; })[0] || null; }
   function ageOf(q) {
     var m = q && /^(\d{4})-(\d{2})$/.exec(q.born || '');
@@ -3458,7 +3458,7 @@
       t.options.map(function (o, i) {
         var gone = S.gone.indexOf(o) >= 0;
         return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
-          (gone ? ' disabled' : '') + (t.sort ? ' hidden' : '') + '>' + (t.labels && t.labels[o] ? t.labels[o] : t.sub === 'read' ? emo(o) : o) + '</button>';
+          (gone ? ' disabled' : '') + (t.sort || t.hide ? ' hidden' : '') + '>' + (t.labels && t.labels[o] ? t.labels[o] : t.sub === 'read' ? emo(o) : o) + '</button>';
       }).join('') +
       '</div>' +
       '<p class="feedback" id="feedback" aria-live="polite"></p>' +
@@ -3469,6 +3469,7 @@
       b.addEventListener('click', function () { answer(b); });
     });
     if (t.sort) setupSort(t);
+    if (t.geo) setupGeo(t);
     S.shownAt = Date.now();
     updateBar(); updateSound(); updateWand();
   }
@@ -3974,12 +3975,15 @@
       var g = P.prog['look:' + k] || { p: 0 }, tl = P.tally['look:' + k];
       return '<li>' + lookName(k) + ': <b>' + Math.round(g.p) + '%</b> · ' + (LANG === 'he' ? 'נָכוֹן ' : 'верно ') + tl[0] + ', ' + (LANG === 'he' ? 'טָעוּת ' : 'ошибок ') + tl[1] + '</li>';
     }
-    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && k !== 'coins' && P.tally['look:' + k]; }).map(row);
+    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && k !== 'coins' && Geo.SUBS.indexOf(k) < 0 && P.tally['look:' + k]; }).map(row);
     /* the clock and the shekel coins (2.38) are for the older ones, so each has its own line */
     var clock = (P.tally['look:clock'] ? '<p class="hint">' + (LANG === 'he' ? 'שָׁעוֹן (נִלְמַד, נָכוֹן, טָעוּת):' : 'Часы (освоено, верно, ошибок):') +
       '</p><ul class="hardlist">' + row('clock') + '</ul>' : '') +
       (P.tally['look:coins'] ? '<p class="hint">' + (LANG === 'he' ? 'מַטְבְּעוֹת שֶׁקֶל (נִלְמַד, נָכוֹן, טָעוּת):' : 'Монеты-шекели (освоено, верно, ошибок):') +
       '</p><ul class="hardlist">' + row('coins') + '</ul>' : '');
+    /* geometry (2.43) goes through all ages */
+    var geo = Geo.SUBS.filter(function (k) { return P.tally['look:' + k]; }).map(row);
+    if (geo.length) clock += '<p class="hint">' + (LANG === 'he' ? 'גֵּאוֹמֶטְרִיָּה (נִלְמַד, נָכוֹן, טָעוּת):' : 'Геометрия (освоено, верно, ошибок):') + '</p><ul class="hardlist">' + geo.join('') + '</ul>';
     if (!rows.length) return clock;
     return '<p class="hint">' + (LANG === 'he' ? 'מְשִׂימוֹת לַקְּטַנִּים (נִלְמַד, נָכוֹן, טָעוּת):' : 'Задания для малышей (освоено, верно, ошибок):') + '</p><ul class="hardlist">' + rows.join('') + '</ul>' + clock;
   }
@@ -4640,6 +4644,8 @@
           if (q) [taskSpeech(q), q.ok, q.no].forEach(function (s) { if (/\d/.test(s || '')) cutInto(s, []); else sentences(s).forEach(function (z) { add(S_LOOK, z); }); });
         }
       });
+      /* geometry (2.43): every phrase is whole, with the name of the shape in it */
+      Geo.lines(LANG).forEach(function (z) { add(S_LOOK, z); });
       /* the clock (2.38): the hours are said in words ("три часа", "половина четвёртого") */
       for (var c = 0; c < 200; c++) {
         ST = 4 + c % 2; S.recent = [];
@@ -4875,9 +4881,26 @@
   var LOOK_NAME = { shadow: ['тени', 'צְלָלִים'], same: ['такая же картинка', 'אוֹתָהּ תְּמוּנָה'], color: ['цвета', 'צְבָעִים'],
     shape: ['формы', 'צוּרוֹת'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
     mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
-    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'] };
+    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'],
+    geo: ['названия фигур', 'שְׁמוֹת הַצּוּרוֹת'], corners: ['сколько углов', 'כַּמָּה פִּנּוֹת'], sides: ['сколько сторон', 'כַּמָּה צְלָעוֹת'],
+    build: ['собрать фигуру из частей', 'הַרְכָּבַת צוּרָה מֵחֲלָקִים'] };
   /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
   function coinChance() { return typeof window.TROPINKA_COINS_P === 'number' ? window.TROPINKA_COINS_P : 0.15; }
+  /* geometry (2.43), from five up: instead of a counting task, more often while something in it goes wrong, never twice
+     running; what is known less comes more often. Tests may set window.TROPINKA_GEO_P */
+  function geoTurn() {
+    if (ST < 3) return '';
+    var recent = S.recent.slice(-3).map(function (k) { return String(k).split(':')[0]; });
+    if (recent.some(function (k) { return Geo.SUBS.indexOf(k) >= 0; }) && window.TROPINKA_GEO_P !== 1) return '';
+    var wrong = Geo.SUBS.some(function (k) { var st = P.stats['look:' + k]; return st && st.w > 0; });
+    if (Math.random() >= (typeof window.TROPINKA_GEO_P === 'number' ? window.TROPINKA_GEO_P : wrong ? 0.22 : 0.15)) return '';
+    var pool = [], last = S.geoLast;
+    Geo.SUBS.forEach(function (k) {
+      var g = P.prog['look:' + k], n = k === last ? 0 : g && g.p >= KNOWN_AT ? 1 : 2;
+      while (n--) pool.push(k);
+    });
+    return (S.geoLast = pool[Math.floor(Math.random() * pool.length)]);
+  }
   function lookName(sub) { var n = LOOK_NAME[sub]; return n ? n[LANG === 'he' ? 1 : 0] : sub; }
   function shapeSvg(sh, col) {
     var d = { circle: '<circle cx="24" cy="24" r="19"/>', square: '<rect x="6" y="6" width="36" height="36" rx="3"/>',
@@ -4893,6 +4916,9 @@
     if (sub === 'coins') {
       for (var ci = 0, ct; ci < 8; ci++) { ct = Coins.make(plan(S.level).max, LANG, Math.random); if (S.recent.indexOf(ct.key) < 0) break; }
       return ct;
+    }
+    if (Geo.SUBS.indexOf(sub) >= 0) {
+      return Geo.make(sub, { st: ST, level: S.level, lang: LANG, recent: S.recent, n: ST <= 2 ? n3 : 4 });
     }
     if (sub === 'shadow' || sub === 'same') {
       var ps = shuffled(L_PICS.filter(function (e) { return WORD_PIC[e]; })).slice(0, n3), a = ps[0];
@@ -5129,6 +5155,20 @@
       bin.addEventListener('click', function () { if (sel) put(sel, bin); });
     });
   }
+  /* geometry (2.43): counting marks on the corners and sides, and the frame where a shape is put together */
+  function setupGeo(t) {
+    var mine = run, here = function () { return S.phase === 'play' && mine === run && S.task === t; };
+    if (!t.build) return Geo.setupCount(here);
+    Geo.setupBuild(t, { open: here,
+      drop: function () { Sfx.drop(); },
+      miss: function (n, words, spare) { Sfx.nope(); if (n === 1 || spare) Voice.say(words); },
+      done: function (miss) {
+        if (!here()) return;
+        var b = panel.querySelector('.answer');
+        b.setAttribute('data-v', miss <= (ST <= 2 ? 2 : 1) ? 'done' : 'miss');
+        answer(b);
+      } });
+  }
   /* a kind of task that did not come in the last two */
   function lookPick(list) {
     var lastSubs = S.recent.slice(-2).map(function (k) { return String(k).split(':')[0]; });
@@ -5157,9 +5197,11 @@
   function newTask() {
     if (ST <= 2) { S.task = littleTask(); return showTask(); }
     var back = takeRedo();
+    var geo;
     S.task = contrast(back || Logic.nextTask(plan(S.level), S.recent, S.kinds, Math.random, troubleList().concat(dueKeys()), S.lastStats));
     if (back) { /* the returning task stays as it is */ }
     else if (S.task.kind === 'math' && clockTurn()) S.task = clockTask();
+    else if (S.task.kind === 'math' && (geo = geoTurn())) S.task = lookTask(geo);
     else if (S.task.kind === 'letter' && S.level >= 3 && Math.random() < 0.25) S.task = readTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && Math.random() < 0.15) S.task = soundTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && S.level >= 2 && Math.random() < 0.12) S.task = syllTask() || S.task;
@@ -5179,10 +5221,11 @@
     S.kinds.push(S.task.kind); if (S.kinds.length > 2) S.kinds.shift();
     setPhase('play');
     renderTask();
-    if (S.task.kind === 'letter' || S.task.visual || S.task.sub === 'clock' || ST <= 3) Voice.say(taskSpeech(S.task)); /* words not written out, or a little story, are read aloud; for the young every task */
+    if (S.task.kind === 'letter' || S.task.visual || S.task.sub === 'clock' || S.task.geo || ST <= 3) Voice.say(taskSpeech(S.task)); /* words not written out, or a little story, are read aloud; for the young every task */
   }
   function fillSlot(v) {
     var s = $('slot');
+    if (S.task && S.task.geo) Geo.reveal();
     if (s && S.task && S.task.kind === 'look') { if (S.task.labels[v]) { s.innerHTML = S.task.labels[v]; s.classList.add('is-filled'); } return; }
     if (s) { s.textContent = v; s.classList.add('is-filled'); }
   }

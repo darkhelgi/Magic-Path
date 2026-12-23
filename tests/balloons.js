@@ -3,14 +3,14 @@
 // node tests/balloons.js dist/index.html ru 3 shots/bl [path]
 // With "path" the child walks the path until the balloons come (2.34: a rare surprise at any age, forced here with
 // window.TROPINKA_BALLOONS_P = 1); a full set brings a thing only sometimes. "said" lists what the narrator spoke.
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), buildShape = require('./build_shape');
 (async () => {
   const [file, lang, age, out, mode] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => {
-    window.TROPINKA_BALLOONS_P = 1; window.__said = [];
+    window.TROPINKA_BALLOONS_P = 1; window.TROPINKA_GEO_P = 0; window.__said = [];
     try { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { window.__said.push(u.text); return sp(u); }; } catch (e) {}
   });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
@@ -20,6 +20,7 @@ const { chromium } = require('playwright');
   if (mode === 'path') {
     await p.click('#btn-go'); await p.waitForTimeout(1500);
     for (let i = 0; i < 200 && !(await p.$('.bl-field')); i++) {
+      if (await buildShape(p)) continue;
       const a = await p.$$('.answer:not([disabled])');
       if (a.length) await a[0].click(); else { const r = await p.$('.road'); if (r) await r.click(); }
       await p.waitForTimeout(400);

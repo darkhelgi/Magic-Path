@@ -1,6 +1,6 @@
 // Tasks for the youngest (2.31): plays a 3- or 4-year-old's paths with random answers and takes a screenshot
 // of every new kind of question. node tests/look.js dist/index.html ru 3 shots/look
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), buildShape = require('./build_shape');
 (async () => {
   const [file, lang, age, out] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -19,6 +19,7 @@ const { chromium } = require('playwright');
     if (q) {
       const k = q.replace(/[0-9]+/g, '#').split(' ').slice(0, 2).join(' ');
       if (!seen[k]) { seen[k] = q; await p.screenshot({ path: out + '-' + Object.keys(seen).length + '.png' }); }
+      if (await buildShape(p)) { answered++; continue; }
       if (await p.$('#sbox')) { /* sorting: tap each thing, then a random basket, until all are in */
         for (let k = 0; k < 40 && await p.$('#sbox .sitem:not(.is-in)'); k++) { await p.click('#sbox .sitem:not(.is-in)'); const bs = await p.$$('.sbin'); await bs[Math.floor(Math.random() * bs.length)].click(); await p.waitForTimeout(250); }
         answered++; await p.waitForTimeout(600); continue;

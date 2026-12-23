@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.41** (страница «Как игра учит»: педагогическая основа игры на русском и на иврите). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.43** (геометрия: названия фигур, углы, стороны и сборка фигуры из частей). Что менялось — в [docs/reports](docs/reports).
 
 ## Как устроен репозиторий
 
@@ -28,6 +28,7 @@ src/
   js/075_balloons.js мини-игра «Лопни шарик» (окошко с шариками)
   js/076_coins.js    задания «Сколько шекелей?»: монеты 10, 5, 2 и 1 ₪
   js/078_method.js   страница «Как игра учит» для взрослых: тексты на двух языках и источники
+  js/079_geometry.js геометрия: фигуры, углы, стороны, сборка из частей (что какому возрасту — таблица PLAN)
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
   css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики
@@ -58,6 +59,7 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 node tests/tasks.js src/js                                   # генерация заданий, без браузера
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
 node tests/levels.js dist/index.html ru                       # уровни малышей: открываются при 80% (ru или he)
+node tests/geometry.js dist/index.html ru                     # геометрия: фигуры, углы, стороны, сборка (ru или he)
 node tests/method.js dist/index.html ru                       # страница «Как игра учит» (ru или he)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере

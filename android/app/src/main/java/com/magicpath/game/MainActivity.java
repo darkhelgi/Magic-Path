@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.res.ColorStateList;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
@@ -13,6 +14,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.util.Base64;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -27,6 +29,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
@@ -52,6 +57,7 @@ public class MainActivity extends Activity {
 
     private FrameLayout root;
     private WebView web;
+    private View cover;
     private boolean ready;
     private TextToSpeech tts;
     private volatile boolean ttsReady;
@@ -113,7 +119,27 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        cover();
         web.loadUrl(HOME);
+    }
+
+    /** The page is big and takes a few seconds: meanwhile the girl from the icon and a turning circle, not an empty window. */
+    private void cover() {
+        if (cover != null) root.removeView(cover);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackgroundColor(getColor(R.color.spruce));
+        ImageView girl = new ImageView(this);
+        girl.setImageResource(R.mipmap.ic_launcher);
+        int side = Math.round(160 * getResources().getDisplayMetrics().density);
+        box.addView(girl, side, side);
+        ProgressBar circle = new ProgressBar(this);
+        circle.setIndeterminateTintList(ColorStateList.valueOf(getColor(R.color.icon_back)));
+        circle.setPadding(0, side / 8, 0, 0);
+        box.addView(circle);
+        cover = box;
+        root.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     private class Pages extends WebViewClient {
@@ -141,7 +167,11 @@ public class MainActivity extends Activity {
         }
 
         @Override
-        public void onPageFinished(WebView view, String url) { ready = true; }
+        public void onPageFinished(WebView view, String url) {
+            ready = true;
+            if (cover != null) root.removeView(cover);
+            cover = null;
+        }
 
         /** The system took the page's memory away: open the game again instead of closing the app. */
         @Override

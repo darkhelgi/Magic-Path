@@ -54,7 +54,7 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   sh('settings put secure show_ime_with_hard_keyboard 1');
   sh('settings put secure immersive_mode_confirmations confirmed'); /* the hint of Android about full screen covers the first run, it takes the focus and the keys */
   sh('pm uninstall ' + APP); sh('rm -f /sdcard/Download/tropinka-*');
-  console.log(adb('install', '-r', APK)); const t0 = Date.now(); console.log(start());
+  console.log(adb('install', '-r', APK)); const t0 = Date.now(); console.log(start()); await wait(700); shot('0-loading');
   let p = await page();
   await p.seen('#acc-new'); console.log('  the first screen after', Date.now() - t0, 'ms');
   console.log(' ', await p.run(() => navigator.userAgent), await p.run(() => innerWidth + 'x' + innerHeight + ' of ' + screen.width + 'x' + screen.height + ', x' + devicePixelRatio));

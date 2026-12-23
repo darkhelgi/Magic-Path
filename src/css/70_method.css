@@ -1,0 +1,24 @@
+/* "How the game teaches" (2.41): a long page for reading, for parents */
+#method .sheet-in { width: min(100%, 980px); }
+#method .sheet-head { flex-wrap: wrap; position: sticky; top: -16px; z-index: 1; padding: 12px 0; background: var(--spruce); }
+#method .m-btns { display: flex; gap: 8px; }
+#method h3 { font-size: 1.4rem; }
+#method h4 { margin: 0; font-size: 1.1rem; color: var(--firefly); }
+#method p, #method li { color: var(--stone); font-size: 1.05rem; line-height: 1.6; }
+#method p.hint { color: var(--mist); font-size: .95rem; }
+#method p b { color: var(--mist); font-weight: 600; }
+#method ul { margin: 0; padding-inline-start: 1.3em; display: grid; gap: 8px; }
+#method a { color: var(--firefly); }
+.m-fore { padding: 20px 22px; border-radius: 18px; background: var(--moss); }
+#method .m-sign { font-weight: 700; color: var(--firefly); }
+.m-cards, .m-ages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+.m-card { display: grid; gap: 8px; align-content: start; padding: 16px 18px; border-radius: 16px; background: rgba(27, 70, 58, .6); }
+.m-game { padding-top: 8px; border-top: 1px solid rgba(180, 210, 198, .3); }
+.cite {
+  min-width: 24px; height: 24px; margin: 0 3px; padding: 0 5px;
+  border: 0; border-radius: 12px; background: rgba(180, 210, 198, .22); color: var(--stone);
+  font-size: .8rem; line-height: 24px; vertical-align: 2px; cursor: pointer;
+}
+.m-src { margin: 0; padding-inline-start: 2em; display: grid; gap: 8px; }
+#method .m-src li { font-size: .95rem; overflow-wrap: anywhere; }
+.m-src li:focus { outline: 2px solid var(--firefly); outline-offset: 4px; border-radius: 4px; }

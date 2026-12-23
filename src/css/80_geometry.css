@@ -34,14 +34,14 @@ path.ghit { fill: none; stroke: transparent; stroke-width: 15; stroke-linecap: r
 .gframe { stroke-width: 2.5; }
 .gframe.is-sample { fill: rgba(255,255,255,.1); stroke: rgba(255,255,255,.45); }
 .gframe.is-board { fill: rgba(255,255,255,.2); stroke: #ffd34d; }
-.gbox.has-sel .gframe.is-board { stroke-width: 5; cursor: pointer; }
 .gsample path { stroke: rgba(0,0,0,.45); stroke-width: 1.5; stroke-linejoin: round; }
 .gout { fill: rgba(20,30,40,.5); stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
 .gslot { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 1.6; stroke-dasharray: 5 4; stroke-linejoin: round; }
 .gout, .gslot, .gsample, .ghelp { pointer-events: none; }
-.gpiece { cursor: grab; touch-action: none; }
+.gpiece { cursor: grab; }
 .gpiece path { stroke: rgba(0,0,0,.5); stroke-width: 2; stroke-linejoin: round; }
-.gpiece.is-sel path { stroke: #ffd34d; stroke-width: 5; }
+.gpiece.is-stir path { animation: gstir .5s ease; }
+@keyframes gstir { 0%, 100% { transform: none; } 25% { transform: translate(-5px, -3px); } 50% { transform: translate(5px, -6px); } 75% { transform: translate(-3px, -2px); } }
 .gpiece.is-drag { cursor: grabbing; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
 .gpiece.is-back { transition: transform .25s ease; }
 .gpiece.is-in { cursor: default; pointer-events: none; }

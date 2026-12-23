@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+/* one version for the site and for the app: GAME_VERSION in src/js/08_main.js, 2.54 → code 25400 */
+def gameVersion = (file("$rootDir/../src/js/08_main.js").getText('UTF-8') =~ /GAME_VERSION = '([0-9.]+)'/)[0][1]
+def numbers = gameVersion.tokenize('.').collect { it as int }
+def gameCode = numbers[0] * 10000 + numbers[1] * 100 + (numbers.size() > 2 ? numbers[2] : 0)
+
+/* the game is one file made by tools/build.py; it goes into the app as it is */
+def gameAssets = tasks.register('gameAssets', Copy) {
+    def game = file("$rootDir/../dist/index.html")
+    doFirst {
+        if (!game.exists()) throw new GradleException('Сначала соберите игру: python3 tools/build.py')
+    }
+    from game
+    into layout.buildDirectory.dir('gameAssets')
+}
+
+android {
+    namespace 'com.magicpath.game'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.magicpath.game' // не менять после первой загрузки в Google Play
+        minSdk 26
+        targetSdk 36
+        versionCode gameCode
+        versionName gameVersion
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.test' // пробная сборка ставится рядом с настоящей
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('gameAssets')
+    bundle.language.enableSplit = false
+}
+
+tasks.named('preBuild') { dependsOn gameAssets }

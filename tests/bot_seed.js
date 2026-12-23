@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), buildShape = require('./build_shape');
 const fs = require('fs');
 (async () => {
   const [file, w, h, lang, secs, out, smart, age] = process.argv.slice(2);
@@ -39,6 +39,7 @@ const fs = require('fs');
   let n = 0, shots = 0, endShots = 0, last = '', same = 0, maxSame = 0;
   const mem = [];
   while (Date.now() - t0 < secs * 1000) {
+    if (await buildShape(p)) continue;
     n++;
     if (!global.rk && await p.$('.rank-up')) { global.rk = 1; await p.waitForTimeout(800); await p.screenshot({ path: out + '-rankup.png' }); }
     const r = await p.evaluate(() => {
@@ -57,7 +58,7 @@ const fs = require('fs');
           ['aria-label', 'data-say', 'title', 'placeholder'].forEach(a => { const v = e.getAttribute(a); if (v && /[А-Яа-яЁё]/.test(v)) texts.push(a + ':' + v.slice(0, 90)); });
         });
       }
-      const pri = ['.fword', '.gbox.has-sel .is-board', '.gpiece:not(.is-in)', '.answer:not(.is-gone)', '.prize', '#btn-easier', '.road', '.go'];
+      const pri = ['.fword', '.answer:not(.is-gone)', '.prize', '#btn-easier', '.road', '.go'];
       let cands = [];
       for (const sel of pri) { if (sel === '.prize' && Math.random() < 0.75) continue; cands = Array.from(document.querySelectorAll(sel)).filter(vis); if (cands.length) break; }
       let target = null;

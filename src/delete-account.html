@@ -28,7 +28,7 @@
 <p role="status"></p>
 </form></section>
 <section><h3>Забыли пароль</h3>
-<p>Напишите нам с почты аккаунта на <a href="mailto:@@MAIL@@?subject=Удалить%20аккаунт%20Тропинки" dir="ltr">@@MAIL@@</a>. Удалим в течение 30 дней и ответим.</p></section>
+<p>Откройте игру, нажмите «Забыли пароль?» и введите код, который придёт на почту. Потом удалите аккаунт в игре или здесь. Если это не подходит, напишите нам с почты аккаунта на <a href="mailto:@@MAIL@@?subject=Удалить%20аккаунт%20Тропинки" dir="ltr">@@MAIL@@</a>. Удалим в течение 30 дней и ответим.</p></section>
 <section><h3>Что удаляется</h3>
 <p>Почта и пароль, имена и возраст детей, герои, прогресс, строки в общем рейтинге и статистика этих детей. На сервере ничего из этого не остаётся. Копия на планшете или компьютере остаётся, пока вы не удалите аккаунт в игре на этом устройстве, не очистите данные браузера или не удалите приложение.</p>
 <p><a href="privacy.html#ru">Политика конфиденциальности</a></p></section>
@@ -52,7 +52,7 @@
 <p role="status"></p>
 </form></section>
 <section><h3>שכחתם את הסיסמה</h3>
-<p>כתבו לנו מהדוא״ל של החשבון אל <a href="mailto:@@MAIL@@?subject=מחיקת%20חשבון" dir="ltr">@@MAIL@@</a>. נמחק בתוך 30 יום ונשיב לכם.</p></section>
+<p>פתחו את המשחק, לחצו על ״שכחתם את הסיסמה?״ והזינו את הקוד שיגיע לדוא״ל. אחר כך מחקו את החשבון במשחק או כאן. אם זה לא מתאים, כתבו לנו מהדוא״ל של החשבון אל <a href="mailto:@@MAIL@@?subject=מחיקת%20חשבון" dir="ltr">@@MAIL@@</a>. נמחק בתוך 30 יום ונשיב לכם.</p></section>
 <section><h3>מה נמחק</h3>
 <p>הדוא״ל והסיסמה, השמות והגיל של הילדים, הדמויות, ההתקדמות, השורות בדירוג המשותף והסטטיסטיקה של הילדים האלה. שום דבר מזה לא נשאר בשרת. ההעתק שבטאבלט או במחשב נשאר עד שתמחקו את החשבון במשחק באותו מכשיר, תנקו את נתוני הדפדפן או תסירו את האפליקציה.</p>
 <p><a href="privacy.html#he">מדיניות פרטיות</a></p></section>
@@ -76,7 +76,7 @@
 <p role="status"></p>
 </form></section>
 <section><h3>Forgot the password</h3>
-<p>Write to us from the e-mail of the account: <a href="mailto:@@MAIL@@?subject=Delete%20my%20account">@@MAIL@@</a>. We will delete it within 30 days and reply.</p></section>
+<p>Open the game, press “forgot the password” and enter the code that comes by e-mail. Then delete the account in the game or here. If that does not work for you, write to us from the e-mail of the account: <a href="mailto:@@MAIL@@?subject=Delete%20my%20account">@@MAIL@@</a>. We will delete it within 30 days and reply.</p></section>
 <section><h3>What is deleted</h3>
 <p>The e-mail and the password, the children's names and ages, heroes, progress, lines in the common rating and the statistics of these children. None of it stays on the server. The copy on a tablet or a computer stays until you delete the account in the game on that device, clear the browser data or remove the app.</p>
 <p><a href="privacy.html#en">Privacy policy</a></p></section>
@@ -88,9 +88,9 @@
   /* the same server and the same public key as in the game, put here by tools/build.py */
   var URL_ = window.TROPINKA_CLOUD_URL || '@@CLOUD_URL@@', KEY = window.TROPINKA_CLOUD_KEY || '@@CLOUD_KEY@@', MAIL = '@@MAIL@@';
   var SAY = {
-    ru: {"wait": "Удаляю…", "ok": "Аккаунт и данные детей удалены с сервера.", "part": "Аккаунт и данные детей удалены с сервера. Статистику без имён стереть не получилось, напишите нам.", "bad": "Неверная почта или пароль. Аккаунт мог быть уже удалён.", "net": "Нет связи с сервером. Ничего не удалено, попробуйте позже.", "cut": "Связь прервалась. Попробуйте ещё раз: если аккаунт уже удалён, вход не сработает.", "fail": "Сервер не удалил аккаунт. Напишите нам: "},
-    he: {"wait": "מוחק…", "ok": "החשבון ונתוני הילדים נמחקו מהשרת.", "part": "החשבון ונתוני הילדים נמחקו מהשרת. את הסטטיסטיקה ללא השמות לא הצלחנו למחוק, כתבו לנו.", "bad": "הדוא״ל או הסיסמה שגויים. ייתכן שהחשבון כבר נמחק.", "net": "אין קשר עם השרת. לא נמחק דבר, נסו מאוחר יותר.", "cut": "החיבור נקטע. נסו שוב: אם החשבון כבר נמחק, הכניסה לא תצליח.", "fail": "השרת לא מחק את החשבון. כתבו לנו: "},
-    en: {"wait": "Deleting…", "ok": "The account and the children's data have been deleted from the server.", "part": "The account and the children's data have been deleted from the server. The statistics without names could not be erased, please write to us.", "bad": "Wrong e-mail or password. The account may have been deleted already.", "net": "No connection to the server. Nothing was deleted, please try later.", "cut": "The connection broke. Please try again: if the account is already deleted, signing in will fail.", "fail": "The server did not delete the account. Write to us: "}
+    ru: {"wait": "Удаляю…", "ok": "Аккаунт и данные детей удалены с сервера.", "part": "Аккаунт и данные детей удалены с сервера. Статистику без имён стереть не получилось, напишите нам.", "new": "Почта этого аккаунта ещё не подтверждена, поэтому сервер не пускает. Введите в игре код из письма или напишите нам: ", "bad": "Неверная почта или пароль. Аккаунт мог быть уже удалён.", "net": "Нет связи с сервером. Ничего не удалено, попробуйте позже.", "cut": "Связь прервалась. Попробуйте ещё раз: если аккаунт уже удалён, вход не сработает.", "fail": "Сервер не удалил аккаунт. Напишите нам: "},
+    he: {"wait": "מוחק…", "ok": "החשבון ונתוני הילדים נמחקו מהשרת.", "part": "החשבון ונתוני הילדים נמחקו מהשרת. את הסטטיסטיקה ללא השמות לא הצלחנו למחוק, כתבו לנו.", "new": "הדוא״ל של החשבון עדיין לא אושר, ולכן השרת לא מאפשר כניסה. הזינו במשחק את הקוד מהמייל או כתבו לנו: ", "bad": "הדוא״ל או הסיסמה שגויים. ייתכן שהחשבון כבר נמחק.", "net": "אין קשר עם השרת. לא נמחק דבר, נסו מאוחר יותר.", "cut": "החיבור נקטע. נסו שוב: אם החשבון כבר נמחק, הכניסה לא תצליח.", "fail": "השרת לא מחק את החשבון. כתבו לנו: "},
+    en: {"wait": "Deleting…", "ok": "The account and the children's data have been deleted from the server.", "part": "The account and the children's data have been deleted from the server. The statistics without names could not be erased, please write to us.", "new": "The e-mail of this account is not confirmed yet, so the server does not let you in. Enter the code from the letter in the game or write to us: ", "bad": "Wrong e-mail or password. The account may have been deleted already.", "net": "No connection to the server. Nothing was deleted, please try later.", "cut": "The connection broke. Please try again: if the account is already deleted, signing in will fail.", "fail": "The server did not delete the account. Write to us: "}
   };
   function call(path, body, token) {
     var h = { apikey: KEY, 'Content-Type': 'application/json' };
@@ -104,7 +104,7 @@
   }
   function erase(mail, pass) {
     return call('/auth/v1/token?grant_type=password', { email: mail, password: pass }).catch(function (e) {
-      throw e.status === 400 ? 'bad' : e.status ? 'fail' : 'net';
+      throw /not.confirmed/i.test(e.message) ? 'new' : e.status === 400 ? 'bad' : e.status ? 'fail' : 'net';
     }).then(function (s) {
       /* the statistics carry only a random number; the copy of the progress knows it */
       return call('/rest/v1/tropinka_saves?select=data&family=eq.' + s.user.id, null, s.access_token).then(function (rows) {
@@ -124,7 +124,7 @@
       e.preventDefault();
       b.disabled = true; out.textContent = t.wait;
       erase(f.mail.value.trim().toLowerCase(), f.pass.value).then(function (k) { f.reset(); out.textContent = t[k]; b.disabled = false; }, function (k) {
-        out.textContent = (t[k] || t.fail) + (k === 'fail' || !t[k] ? MAIL : ''); b.disabled = false;
+        out.textContent = (t[k] || t.fail) + (k === 'fail' || k === 'new' || !t[k] ? MAIL : ''); b.disabled = false;
       });
     });
   });

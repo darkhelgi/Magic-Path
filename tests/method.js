@@ -32,6 +32,7 @@ const M = require('../src/js/078_method.js');
   ok(await p.isVisible('#parents'), 'parents open');
   if (await p.$('#make-name')) { await p.fill('#make-name', 'Mama'); await p.fill('#make-pin', '1234'); await p.press('#make-pin', 'Enter'); }
   else if (await p.$('#lock-pin')) { await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); }
+  else if (await p.$('#acc-pass')) { await p.fill('#acc-pass', 'secret77'); await p.click('#acc-in'); await p.waitForSelector('.ptab'); }
   await p.waitForTimeout(500);
   for (const [w, h] of [[1280, 800], [800, 1280], [390, 800]]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(200);

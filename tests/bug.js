@@ -24,7 +24,8 @@ const KID = LANG === 'he' ? 'נועה' : 'Златослава', MAIL = 'secret.
     await p.evaluate(l => ZLS.setItem('zl-lang', l), LANG); await p.waitForTimeout(800); /* a fresh write is lost when a file page reloads at once */
     await p.reload(); await p.waitForTimeout(2000);
     const parents = async () => { await p.hover('#btn-parents'); await p.mouse.down(); await p.waitForSelector('#parents', { state: 'visible' }); await p.mouse.up(); };
-    const report = async () => { await p.click('#btn-bug'); await p.waitForSelector('#bugbox', { timeout: 15000 }); };
+    const enter = async () => { await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); await p.waitForSelector('.ptab'); };
+    const report = async () => { if (await p.$('#lock-pin')) await enter(); await p.click('#btn-bug'); await p.waitForSelector('#bugbox', { timeout: 15000 }); };
     const shotOf = async name => { const d = await p.evaluate(async () => { const r = await fetch(document.querySelector('.bug-shot img').src); const u = new Uint8Array(await r.arrayBuffer()); let s = ''; u.forEach(c => s += String.fromCharCode(c)); return btoa(s); }); fs.writeFileSync(OUT + '-' + name + '.jpg', Buffer.from(d, 'base64')); return d.length; };
 
     // the words html2canvas draws from, to see what a picture could give away
@@ -36,7 +37,7 @@ const KID = LANG === 'he' ? 'נועה' : 'Златослава', MAIL = 'secret.
     const asked = (await p.innerText('#panel')).replace(/\s+/g, ' ').trim();
     ok(!await p.isVisible('#btn-bug'), 'a child does not see the button in the game');
     await parents(); ok(!await p.isVisible('#btn-bug'), 'nor before the parent signs in');
-    await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); await p.waitForSelector('.ptab');
+    await enter();
     for (const t of ['progress', 'settings', 'family', 'about']) { await p.click('#ptab-' + t); ok(await p.isVisible('#btn-bug'), 'the button is on the tab ' + t); }
     await p.click('#ptab-main'); await p.waitForTimeout(200); await p.screenshot({ path: OUT + '-parents.png' });
     const t0 = Date.now(); await report(); console.log('  window after', Date.now() - t0, 'ms');

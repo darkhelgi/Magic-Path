@@ -67,6 +67,7 @@ const { chromium } = require('playwright');
     await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(5600); await p.mouse.up(); await p.waitForTimeout(800);
     if (await p.$('#make-name')) { await p.fill('#make-name', 'Мама'); await p.fill('#make-pin', '1234'); await p.click('#make button'); await p.waitForTimeout(800); }
     else if (await p.$('#lock-pin')) { await p.fill('#lock-pin', '1234'); await p.click('#lock button'); await p.waitForTimeout(800); }
+    else if (await p.$('#acc-pass')) { await p.fill('#acc-pass', 'secret77'); await p.click('#acc-in'); await p.waitForSelector('.ptab'); }
     const h = await p.$('#ppanel-main .hardlist:not(.is-good) li');
     if (h) { await h.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: out + '-parents.png' }); listed = await p.$$eval('#ppanel-main .hardlist:not(.is-good) li', l => l.map(x => x.textContent)); }
   }

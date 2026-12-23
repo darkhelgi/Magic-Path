@@ -6,4 +6,3 @@
 .wstages { justify-content: center; margin-bottom: 12px; }
 .cloudkids { list-style: none; padding: 0; display: grid; gap: 8px; }
 .cloudkids li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.cloudkids input[type=text] { max-width: 14em; }

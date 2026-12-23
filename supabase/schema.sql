@@ -63,9 +63,10 @@ create trigger tropinka_saves_touch before update on public.tropinka_saves for e
 
 -- ===== Общий рейтинг: то, что видят все =====
 -- Представление работает с правами владельца, поэтому показывает чужих детей, но только включённых и только эти поля.
+-- С версии 2.51 имя для рейтинга — два номера из готовых списков игры («0-3»). Имена, вписанные руками раньше, никто не видит.
 create or replace view public.tropinka_board as
   select id, name, face, stage, xp, rank, stars, updated_at
-  from public.tropinka_kids where public;
+  from public.tropinka_kids where public and name ~ '^[0-9]{1,2}-[0-9]{1,2}$';
 
 -- Свободно ли имя для рейтинга (для подсказки родителю до сохранения).
 create or replace function public.tropinka_name_taken(n text, kid uuid default null) returns boolean
@@ -104,7 +105,7 @@ grant execute on function public.tropinka_delete_me() to authenticated;
 -- Игра присылает по каждому ребёнку случайный номер (в этой таблице он не связан с именем, семьёй или устройством;
 -- тот же номер лежит в облачном сохранении семьи, чтобы статистику можно было удалить вместе с ребёнком)
 -- и по дням: сколько троп пройдено, сколько ответов (верных и неверных), сколько секунд ушло на задания.
--- Плюс ступень, язык и версия игры. Ни имён, ни героев, ни почты. Родитель может выключить отправку.
+-- Плюс ступень, язык и версия игры. Ни имён, ни героев, ни почты. Отправляется, только если родитель разрешил.
 -- Читать таблицу напрямую не может никто: только сводку через tropinka_admin_stats и только админ.
 create table if not exists public.tropinka_stats (
   kid        uuid not null,

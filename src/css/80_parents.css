@@ -116,7 +116,7 @@
   background: var(--stone); color: var(--ink); font: 500 1.15rem var(--font-body);
 }
 .gate input.is-long { width: min(100%, 260px); }
-#ratebox input[type=text] { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--stone); color: var(--ink); font: 500 1.05rem var(--font-body); }
+#ratebox select { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--stone); color: var(--ink); font: 500 1.05rem var(--font-body); }
 #ratebox input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--firefly); vertical-align: middle; }
 .acc-f input[readonly] { background: rgba(180, 210, 198, .3); color: var(--stone); }
 .acc-links { gap: 24px; }
@@ -132,3 +132,8 @@
 .tool.is-danger { border-color: var(--bad); }
 .tool.is-danger:hover { background: rgba(201, 98, 138, .25); }
 #parents .acc-msg, #parents #kid-msg { color: var(--firefly); }
+
+/* permission for the statistics on the account form, and the two lists of a rating name (2.51) */
+.acc-ok { display: flex; gap: 12px; align-items: flex-start; text-align: start; line-height: 1.4; cursor: pointer; }
+.acc-ok input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--firefly); }
+.rname { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -1,6 +1,6 @@
 // Geometry (2.47): shapes by name, corners, sides, and a shape built from parts.
 // Checks the tasks and the figures without a browser, then plays every kind of task at every age on the real page:
-// a right and a wrong answer, every figure put together by dragging, one by tapping, wrong places, the odd part.
+// a right and a wrong answer, every figure put together by dragging, some with a finger, a tap that does nothing, wrong places, the odd part.
 // node tests/geometry.js dist/index.html ru [shots/geo]
 const fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require('playwright');
@@ -62,13 +62,19 @@ const Geo = require('../src/js/079_geometry.js');
   const grip = i => p.evaluate(i => { const e = document.querySelector('.gpiece[data-i="' + i + '"] path'), l = e.getTotalLength(), s = e.ownerSVGElement; let x = 0, y = 0;
     for (let k = 0; k < 60; k++) { const q = e.getPointAtLength(l * k / 60); x += q.x; y += q.y; } const q = s.createSVGPoint(); q.x = x / 60; q.y = y / 60; const r = q.matrixTransform(e.getScreenCTM()); return [r.x, r.y]; }, i);
   const drag = async (from, dx, dy) => { await p.mouse.move(from[0], from[1]); await p.mouse.down(); await p.mouse.move(from[0] + dx / 2, from[1] + dy / 2, { steps: 3 }); await p.mouse.move(from[0] + dx, from[1] + dy, { steps: 3 }); await p.mouse.up(); };
-  const buildAll = async (tap) => {
+  /* a real finger: the browser may take it for scrolling, a mouse never shows that */
+  const cdp = await p.context().newCDPSession(p);
+  const finger = async (from, dx, dy) => {
+    const t = (type, k) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: from[0] + dx * k, y: from[1] + dy * k }] });
+    await t('touchStart', 0); for (let k = 1; k <= 8; k++) { await t('touchMove', k / 8); await p.waitForTimeout(16); } await t('touchEnd'); await p.waitForTimeout(60);
+  };
+  /* by: 'finger', or the mouse; off: how far from the exact place the part is let go */
+  const buildAll = async (by, off = [7, -6]) => {
     const g = await goals();
     for (const q of await pieces()) {
       if (!g[q.i]) continue;
       const from = await grip(q.i), dx = g[q.i].x - q.x, dy = g[q.i].y - q.y;
-      if (tap) { await p.mouse.click(from[0], from[1]); await p.waitForTimeout(90); await p.mouse.click(from[0] + dx, from[1] + dy); }
-      else await drag(from, dx + 7, dy - 6);
+      await (by === 'finger' ? finger : drag)(from, dx + off[0], dy + off[1]);
       await p.waitForTimeout(20);
     }
     await p.waitForFunction(() => window.__t('S.phase') !== 'play', null, { timeout: 1500 }).catch(() => {});
@@ -82,13 +88,24 @@ const Geo = require('../src/js/079_geometry.js');
     await T(`Geo.PLAN[ST].forEach(function (r) { r.parts = [2, 3, 4]; r.names = Object.keys(Geo.SHAPES).filter(function (k) { return Geo.SHAPES[k].fact; }); }), 0`);
     ok(await ask('build', `t.key === 'build:${f.id}'`), 'never asked ' + f.id);
     if (['circle-4', 'hex-3', 'rocket-4', 'oct-3'].includes(f.id)) await shot(f.id);
-    await buildAll(false);
+    await buildAll();
     const r = await phase(); ok(r.phase === 'feedback' && r.right === 1 && !r.wrong, 'not built by dragging ' + f.id + ' ' + JSON.stringify(r));
     if (f.id === 'hex-3') await shot('built');
   }
   await T('Object.keys(__plan).forEach(function (k) { Geo.PLAN[k] = __plan[k]; }), 0');
-  /* tapping instead of dragging */
-  await stage(4, 1); await ask('build'); await buildAll(true); let r = await phase(); ok(r.right === 1, 'not built by tapping ' + JSON.stringify(r));
+  /* a tap on a part and then on its place puts nothing in: the child carries the part */
+  await stage(1, 3); await ask('build', "t.key === 'build:house-3'"); let r;
+  for (const q of await pieces()) { const from = await grip(q.i), g = (await goals())[q.i]; await p.mouse.click(from[0], from[1]); await p.waitForTimeout(90); await p.mouse.click(from[0] + g.x - q.x, from[1] + g.y - q.y); }
+  ok(!(await p.$('.gpiece.is-in')) && (r = await phase()).phase === 'play' && !r.wrong, 'a tap put a part in');
+  /* let go a good way off, as small hands do; then the same with a finger, on a tablet and on a phone */
+  await buildAll('mouse', [25, 25]); r = await phase(); ok(r.right === 1, 'not built when let go nearby ' + JSON.stringify(r));
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  for (const [w, h] of [[1280, 800], [800, 1280], [390, 844]]) for (const [st, level, key] of [[1, 3, 'house-3'], [4, 2, 'hex-4']]) {
+    await p.setViewportSize({ width: w, height: h }); await stage(st, level); await ask('build', `t.key === 'build:${key}'`);
+    await p.evaluate(() => document.getElementById('gbox').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
+    await buildAll('finger', [w < 500 ? 10 : 20, 10]); r = await phase(); ok(r.right === 1, 'not built with a finger ' + [w, h, key, JSON.stringify(r)]);
+  }
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await p.setViewportSize({ width: 1280, height: 800 });
   /* wrong places: the part goes back, the right place lights up, the task counts as a mistake but still gets finished */
   await stage(3, 1); await ask('build', "t.key === 'build:house-2' || t.key === 'build:house-3'");
   for (let k = 0; k < 2; k++) {
@@ -98,13 +115,13 @@ const Geo = require('../src/js/079_geometry.js');
   }
   ok((await pieces()).length === (await T('S.task.build.parts.length')), 'a wrong place took the part');
   ok(await p.evaluate(() => document.querySelector('.ghelp').getAttribute('d').length > 0), 'no help after two slips'); await shot('help');
-  await buildAll(false); r = await phase(); ok(r.wrong === 1 && !r.right, 'slips not counted ' + JSON.stringify(r));
+  await buildAll(); r = await phase(); ok(r.wrong === 1 && !r.right, 'slips not counted ' + JSON.stringify(r));
   /* the odd part never fits and gets pale */
   await stage(5, 3); ok(await ask('build', 't.build.parts.length > t.build.fig.p.length'), 'no odd part'); await shot('spare');
   const odd = await T('S.task.build.parts.map(function (q) { return !!q.spare; }).indexOf(true)'), qo = (await pieces()).find(q => q.i === odd);
   const board = await p.evaluate(() => { const r = document.querySelector('.gframe.is-board').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), go = await grip(odd);
   await drag(go, board[0] - go[0], board[1] - go[1]); await p.waitForTimeout(400);
-  ok(await p.$('.gpiece.is-off'), 'odd part'); await buildAll(false); r = await phase(); ok(r.phase === 'feedback', 'odd part blocks the end');
+  ok(await p.$('.gpiece.is-off'), 'odd part'); await buildAll(); r = await phase(); ok(r.phase === 'feedback', 'odd part blocks the end');
 
   /* the other tasks at every age: how they look, a right and a wrong answer */
   for (const [st, level] of [[1, 3], [2, 2], [3, 1], [4, 1], [4, 3], [5, 2]]) for (const sub of Geo.SUBS) {
@@ -114,7 +131,7 @@ const Geo = require('../src/js/079_geometry.js');
       if (right) await shot('s' + st + level + '-' + sub);
       const fits = await p.evaluate(() => { const t = document.querySelector('.task').getBoundingClientRect(); return [t.bottom, innerHeight, document.documentElement.scrollWidth, innerWidth]; });
       ok(fits[0] <= fits[1] + 1 && fits[2] <= fits[3] + 1, 'does not fit ' + [st, level, sub, fits].join(' '));
-      if (sub === 'build') { if (right) await buildAll(false); }
+      if (sub === 'build') { if (right) await buildAll(); }
       else {
         if (right && sub !== 'geo' && await p.$('.gmark')) { /* counting marks go on and off */
           const m = await p.$$('.gmark .ghit'); for (const x of m) await x.click({ force: true, position: undefined }).catch(() => {});
@@ -144,7 +161,7 @@ const inParents = await T('progressHtml()').catch(e => 'parents ' + e);
   /* a phone held upright: the parts lie under the frames */
   await p.setViewportSize({ width: 390, height: 844 }); await T('closeParents(), 0').catch(() => {});
   for (const sub of Geo.SUBS) { await stage(4, 2); await ask(sub); await shot('phone-' + sub); const w = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); ok(w[0] <= w[1] + 1, 'phone ' + sub + ' ' + w); }
-  await stage(4, 2); await ask('build'); await p.evaluate(() => document.getElementById('gbox').scrollIntoView({ block: 'center' })); await buildAll(false); r = await phase(); ok(r.right === 1, 'phone build ' + JSON.stringify(r));
+  await stage(4, 2); await ask('build'); await p.evaluate(() => document.getElementById('gbox').scrollIntoView({ block: 'center' })); await buildAll(); r = await phase(); ok(r.right === 1, 'phone build ' + JSON.stringify(r));
   console.log(JSON.stringify({ lang, errs, bad, met }));
   await b.close(); fs.rmSync(dir, { recursive: true });
   if (errs.length || bad.length) process.exit(1);

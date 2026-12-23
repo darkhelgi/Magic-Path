@@ -61,6 +61,7 @@ node tests/tasks.js src/js                                   # генераци�
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
 node tests/levels.js dist/index.html ru                       # уровни малышей: открываются при 80% (ru или he)
 node tests/method.js dist/index.html ru                       # страница «Как игра учит» (ru или he)
+node tests/twin.js dist/index.html ru                         # до 6 лет примеры повторены предметами (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания

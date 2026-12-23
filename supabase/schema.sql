@@ -214,3 +214,58 @@ revoke all on function public.tropinka_is_admin() from public, anon;
 grant execute on function public.tropinka_is_admin() to authenticated;
 revoke all on function public.tropinka_admin_stats(date, date) from public, anon;
 grant execute on function public.tropinka_admin_stats(date, date) to authenticated;
+
+-- ===== Сообщения об ошибках (с версии 2.48), как в Гео =====
+-- Кнопка «Сообщить об ошибке»: текст, снимок экрана и что было на экране (meta). Ни имени ребёнка, ни номера семьи.
+-- Почта для ответа — только если родитель сам её написал. Отправить может любой, даже без аккаунта;
+-- читать, отмечать «решено» и удалять — только админ (tropinka_admins), на странице admin.html.
+create table if not exists public.tropinka_bugs (
+  id          uuid primary key default gen_random_uuid(),
+  created_at  timestamptz not null default now(),
+  comment     text not null check (char_length(btrim(comment)) between 1 and 3000),
+  contact     text check (char_length(contact) <= 120),
+  meta        jsonb not null default '{}'::jsonb check (pg_column_size(meta) <= 8000),
+  image_path  text,
+  status      text not null default 'new' check (status in ('new', 'done')),
+  resolved_at timestamptz,
+  check (image_path is null or image_path = id::text || '.jpg')
+);
+create index if not exists tropinka_bugs_status_time on public.tropinka_bugs (status, created_at desc);
+alter table public.tropinka_bugs enable row level security;
+revoke all on public.tropinka_bugs from anon, authenticated;
+-- дату и отметку «решено» отправитель задать не может
+grant insert (id, comment, contact, meta, image_path) on public.tropinka_bugs to anon, authenticated;
+grant select, delete on public.tropinka_bugs to authenticated;
+grant update (status, resolved_at) on public.tropinka_bugs to authenticated;
+drop policy if exists "bug insert" on public.tropinka_bugs;
+create policy "bug insert" on public.tropinka_bugs for insert to anon, authenticated with check (status = 'new' and resolved_at is null);
+drop policy if exists "bug admin read" on public.tropinka_bugs;
+create policy "bug admin read" on public.tropinka_bugs for select to authenticated using (public.tropinka_is_admin());
+drop policy if exists "bug admin update" on public.tropinka_bugs;
+create policy "bug admin update" on public.tropinka_bugs for update to authenticated using (public.tropinka_is_admin()) with check (public.tropinka_is_admin());
+drop policy if exists "bug admin delete" on public.tropinka_bugs;
+create policy "bug admin delete" on public.tropinka_bugs for delete to authenticated using (public.tropinka_is_admin());
+
+-- Защита от потока: не больше 30 сообщений за 10 минут на всю игру.
+create or replace function public.tropinka_bugs_limit() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.tropinka_bugs where created_at > now() - interval '10 minutes') >= 30 then
+    raise exception 'too many bug reports, try later' using errcode = '54000';
+  end if;
+  return new;
+end $$;
+drop trigger if exists tropinka_bugs_limit on public.tropinka_bugs;
+create trigger tropinka_bugs_limit before insert on public.tropinka_bugs for each row execute function public.tropinka_bugs_limit();
+
+-- Снимки: закрытая папка, только JPEG до 3 МБ. Положить новый файл может любой, смотреть и удалять — админ.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('tropinka-bugs', 'tropinka-bugs', false, 3145728, array['image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = 3145728, allowed_mime_types = array['image/jpeg'];
+drop policy if exists "tropinka bug shot upload" on storage.objects;
+create policy "tropinka bug shot upload" on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'tropinka-bugs' and name ~ '^[0-9a-f-]{36}\.jpg$');
+drop policy if exists "tropinka bug shot admin read" on storage.objects;
+create policy "tropinka bug shot admin read" on storage.objects for select to authenticated using (bucket_id = 'tropinka-bugs' and public.tropinka_is_admin());
+drop policy if exists "tropinka bug shot admin delete" on storage.objects;
+create policy "tropinka bug shot admin delete" on storage.objects for delete to authenticated using (bucket_id = 'tropinka-bugs' and public.tropinka_is_admin());

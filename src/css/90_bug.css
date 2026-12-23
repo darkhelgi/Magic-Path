@@ -1,0 +1,31 @@
+/* "Report a mistake" (2.48): the button on the parents' page and its window */
+#btn-bug { margin-inline-start: auto; }
+#btn-bug[hidden] { display: none; }
+@media (max-width: 640px) { #parents .sheet-head { flex-wrap: wrap; } #btn-bug { margin-inline-start: 0; order: 3; } }
+.bugbox {
+  position: fixed; inset: 0; z-index: 90; display: flex; padding: 12px; overflow-y: auto;
+  background: rgba(8, 24, 18, .8); -webkit-user-select: text; user-select: text;
+}
+.bugcard {
+  display: grid; gap: 10px; width: min(100%, 600px); margin: auto; padding: 20px 22px;
+  border: 2px solid rgba(180, 210, 198, .4); border-radius: 22px; background: #17382c; color: var(--stone);
+}
+.bugcard h2 { margin: 0; font: 700 1.4rem/1.2 var(--font-body); }
+.bugcard label { font-weight: 500; }
+.bugcard textarea, .bugcard input[type="email"] {
+  width: 100%; padding: 10px 12px; border: 2px solid var(--mist); border-radius: 12px;
+  background: var(--stone); color: var(--ink); font: 400 1.05rem/1.4 var(--font-body); resize: vertical;
+}
+.bug-shot { display: grid; gap: 8px; }
+.bug-shot img { display: block; width: 100%; max-height: 230px; object-fit: contain; border-radius: 12px; background: var(--spruce); }
+.bug-tick { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.bug-tick input { width: 22px; height: 22px; accent-color: var(--firefly); }
+.bug-note { margin: 0; color: var(--mist); font-size: .9rem; line-height: 1.4; }
+.bug-status { margin: 0; color: var(--firefly); }
+.bug-status:empty { display: none; }
+.bug-status small { display: block; margin-top: 6px; color: var(--mist); overflow-wrap: anywhere; }
+.bug-status .tool span, .bug-btns .tool span { display: inline; }
+.bug-done { margin: 0; font-size: 1.15rem; }
+.bug-btns { display: flex; flex-wrap: wrap; gap: 12px; }
+.bug-send { min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px; background: var(--firefly); color: var(--ink); font: 700 1.1rem var(--font-body); cursor: pointer; }
+.bug-send:disabled { opacity: .5; }

@@ -5,15 +5,7 @@
 const { chromium } = require('playwright'); const { execFileSync, spawn } = require('child_process'); const path = require('path');
 const GAME = process.argv[2] || 'dist/index.html', ADMIN = process.argv[3] || 'dist/admin.html', DB = process.env.STATS_DB || 'tropinka_test', PORT = 5578, URL = 'http://localhost:' + PORT;
 const psql = (...a) => execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, ...a], { encoding: 'utf8' });
-const STUB = `
-do $$ begin create role anon; exception when others then null; end $$;
-do $$ begin create role authenticated; exception when others then null; end $$;
-grant usage on schema public to anon, authenticated;
-create schema if not exists auth;
-create table if not exists auth.users (id uuid primary key, email text);
-create or replace function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('t.uid', true), '')::uuid $f$;
-grant usage on schema auth to anon, authenticated;
-insert into auth.users values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Admin@Example.com'), ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'parent@example.com') on conflict do nothing;`;
+const STUB = require('./pg_stub');
 const day = n => { const d = new Date(Date.now() - n * 864e5); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {

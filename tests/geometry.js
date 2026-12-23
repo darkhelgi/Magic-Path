@@ -66,9 +66,9 @@ const Geo = require('../src/js/079_geometry.js');
       const from = await grip(q.i), dx = g[q.i].x - q.x, dy = g[q.i].y - q.y;
       if (tap) { await p.mouse.click(from[0], from[1]); await p.waitForTimeout(90); await p.mouse.click(from[0] + dx, from[1] + dy); }
       else await drag(from, dx + 7, dy - 6);
-      await p.waitForTimeout(60);
+      await p.waitForTimeout(20);
     }
-    await p.waitForTimeout(700);
+    await p.waitForFunction(() => window.__t('S.phase') !== 'play', null, { timeout: 1500 }).catch(() => {});
   };
   const phase = () => T('({ phase: S.phase, right: S.right, wrong: S.errors, fb: document.getElementById("feedback").textContent })');
 

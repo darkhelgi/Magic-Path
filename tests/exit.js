@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => {
     window.close = () => {}; /* a tab the page may not close, as on the tablet */
-    window.TROPINKA_BALLOONS_P = 0;
+    window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_GEO_P = 0;
     const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20);
   });
   const phase = () => p.$eval('#app', e => e.getAttribute('data-phase'));

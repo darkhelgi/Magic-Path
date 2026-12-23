@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.61';
+  var GAME_VERSION = '2.62';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -3995,7 +3995,7 @@
       '<div class="answers" id="answers">' +
       t.options.map(function (o, i) {
         var gone = S.gone.indexOf(o) >= 0;
-        return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
+        return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : !(t.labels && t.labels[o]) && /^(\d+|[<>=])$/.test(o) ? ' is-num' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
           (gone ? ' disabled' : '') + (t.sort || t.hide ? ' hidden' : '') + '>' + (t.labels && t.labels[o] ? t.labels[o] : t.sub === 'read' ? emo(o) : o) + '</button>';
       }).join('') +
       '</div>' +

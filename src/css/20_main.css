@@ -436,11 +436,12 @@ table.week th { color: var(--mist); font-weight: 500; }
 .exitbox .ecard2 { width: min(92vw, 520px); padding: 24px; border-radius: 24px; background: #17382c; border: 3px solid var(--firefly); text-align: center; color: var(--stone); }
 .exitbox h2 { margin: 0 0 18px; font-size: 1.8rem; }
 .exitbox p { margin: 0 0 18px; font-size: 1.15rem; }
-.exitbox .ebtns { display: flex; gap: 16px; justify-content: center; }
+.exitbox .ebtns { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
 .exitbox .ebtns button { display: inline-flex; align-items: center; gap: 10px; min-height: 72px; padding: 0 22px; border-radius: 20px; border: 0; font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
 .exitbox .ebtns svg { width: 34px; height: 34px; }
 .exitbox .e-yes { background: #ec8f86; color: #14261e; }
 .exitbox .e-no { background: var(--good); color: #14261e; }
+.exitbox .e-home { background: var(--firefly); color: #14261e; }
 .findbox { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(8, 24, 18, .62); }
 .findbox .fcard { width: min(92vw, 560px); padding: 18px 18px 22px; border-radius: 24px; background: #17382c; border: 3px solid var(--firefly); text-align: center; }
 .findbox canvas { width: 180px; height: 225px; border-radius: 18px; background: rgba(242, 239, 225, .95); }

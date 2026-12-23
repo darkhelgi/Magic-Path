@@ -1,4 +1,4 @@
-/* Geometry (2.44): four tasks about plane shapes, for every age stage.
+/* Geometry (2.47): four tasks about plane shapes, for every age stage.
      geo     — find the shape that is named (older ones also the other way round: name the shape that is shown);
      corners — how many corners the shape has;  sides — how many sides: tapping a corner or a side marks and counts it;
      build   — put a shape together from 2, 3 or 4 parts: the sample stands in one frame, the parts go into another.

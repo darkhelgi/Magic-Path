@@ -1,4 +1,4 @@
-// Geometry (2.44): shapes by name, corners, sides, and a shape built from parts.
+// Geometry (2.47): shapes by name, corners, sides, and a shape built from parts.
 // Checks the tasks and the figures without a browser, then plays every kind of task at every age on the real page:
 // a right and a wrong answer, every figure put together by dragging, one by tapping, wrong places, the odd part.
 // node tests/geometry.js dist/index.html ru [shots/geo]
@@ -43,6 +43,7 @@ const Geo = require('../src/js/079_geometry.js');
   if (lang === 'he' && await p.evaluate(() => LANG !== 'he')) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
   const T = c => p.evaluate(c => window.__t(c), c);
   const shot = async n => { if (out) { await p.waitForTimeout(250); await p.screenshot({ path: out + '-' + lang + '-' + n + '.png' }); } };
+  await require('./parent')(p);
   await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="6"]'); await p.waitForTimeout(600);
   await T('muted = true, 0');
@@ -137,8 +138,9 @@ const Geo = require('../src/js/079_geometry.js');
   /* they come by themselves on a real path */
   await stage(4, 1); const met = await T(`(function () { var n = {}, i; S.recent = []; for (i = 0; i < 3000; i++) { newTask(); if (S.task.geo) n[S.task.sub] = (n[S.task.sub] || 0) + 1; else n.other = (n.other || 0) + 1; S.redo = []; } return n; })()`);
   ok(Geo.SUBS.every(k => met[k] > 20), 'share ' + JSON.stringify(met));
-  /* parents see them on a line of their own */
-  await T('unlocked = true, renderParents(), 0').catch(e => bad.push('parents ' + e)); ok(/Геометрия \(|גֵּאוֹמֶטְרִיָּה \(/.test(await p.evaluate(() => document.getElementById('parents-body').textContent)), 'no line for parents');
+  /* parents see them as a subject of their own */
+const inParents = await T('progressHtml()').catch(e => 'parents ' + e);
+  ok(inParents.includes('data-fold="geometry"') && Geo.SUBS.every(k => inParents.includes((lang === 'he' ? { geo: 'שְׁמוֹת הַצּוּרוֹת', corners: 'כַּמָּה פִּנּוֹת', sides: 'כַּמָּה צְלָעוֹת', build: 'הַרְכָּבַת צוּרָה' } : { geo: 'названия фигур', corners: 'сколько углов', sides: 'сколько сторон', build: 'собрать фигуру' })[k])), 'no subject for parents');
   /* a phone held upright: the parts lie under the frames */
   await p.setViewportSize({ width: 390, height: 844 }); await T('closeParents(), 0').catch(() => {});
   for (const sub of Geo.SUBS) { await stage(4, 2); await ask(sub); await shot('phone-' + sub); const w = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); ok(w[0] <= w[1] + 1, 'phone ' + sub + ' ' + w); }

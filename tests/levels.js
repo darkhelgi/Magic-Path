@@ -13,12 +13,13 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   const ok = (c, m) => { if (!c) bad.push(m); };
-  await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {} window.TROPINKA_BALLOONS_P = 0;
+  await p.addInitScript(l => { window.TROPINKA_SCALES_P = 0; try { localStorage.setItem('zl-lang', l); } catch (e) {} window.TROPINKA_BALLOONS_P = 0;
     const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 10); }, lang);
   await p.goto('file://' + tmp); await p.waitForTimeout(2000);
   if (lang === 'he' && await p.evaluate(() => LANG !== 'he')) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
   const T = c => p.evaluate(c => window.__t(c), c);
   const shot = async n => { if (out) await p.screenshot({ path: out + '-' + lang + '-' + n + '.png' }); };
+  await require('./parent')(p);
   await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="3"]'); await p.waitForTimeout(600);
   ok(await p.$$eval('.level', l => l.length) === 3, 'three tiles'); ok(await p.$$eval('.level:not([disabled])', l => l.length) === 1, 'one open');

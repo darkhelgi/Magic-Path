@@ -12,11 +12,12 @@ const path = require('path');
     const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
     p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
     await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {}
-      window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_COINS_P = 0; window.TROPINKA_GEO_P = 0;
+      window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_SCALES_P = 0; window.TROPINKA_GEO_P = 0; window.TROPINKA_COINS_P = 0;
       Element.prototype.requestFullscreen = () => Promise.reject(new Error('off in the test'));
       const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); }, lang);
     await p.goto('file://' + path.resolve(file)); await p.waitForTimeout(1500);
     if (lang === 'he' && await p.evaluate(() => LANG !== 'he')) { await p.click('#btn-lang'); await p.waitForTimeout(1000); }
+    await require('./parent')(p);
     await p.fill('#new-name', 'T'); await p.click('#new-player .go'); await p.waitForTimeout(300);
     await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(600);
     await p.click('#btn-sound'); /* the recorded voice reads in real time */ await p.click('#btn-go'); await p.waitForTimeout(1200);

@@ -72,6 +72,7 @@ const fs = require('fs'), path = require('path');
   await p.goto(url('index.html')); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
   res.noRecorderInGame = !(await p.evaluate(() => !!document.querySelector('#rec, #btn-myvoice')));
+  await require('./parent')(p);
   await p.fill('#new-name', lang === 'he' ? 'מיה' : 'Мия'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="7"]'); await p.waitForTimeout(800);
   const bb = await (await p.$('#btn-parents')).boundingBox();
@@ -80,6 +81,7 @@ const fs = require('fs'), path = require('path');
   else if (await p.$('#lock-pin')) { await p.fill('#lock-pin', '1234'); await p.click('#lock button'); await p.waitForTimeout(800); }
   res.noVoiceUpload = !(await p.$('#voice-file, #btn-voice-load'));
   res.voiceSwitch = !!(await p.$('#myvoice-on'));
+  await p.click('#ptab-settings');
   await (await p.$('.voicebox')).scrollIntoViewIfNeeded();
   if (out) await p.screenshot({ path: out + '-parents.png' });
   await p.click('#btn-parents-close'); await p.waitForTimeout(800);

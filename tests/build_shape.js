@@ -1,4 +1,4 @@
-// For the bots: if the "put the shape together" task (2.44) is on the screen, tap the parts into the frame at random
+// For the bots: if the "put the shape together" task (2.47) is on the screen, tap the parts into the frame at random
 // until the game itself helps the last ones in. Returns true when there was such a task.
 module.exports = async p => {
   if (!(await p.$('#gbox .gpiece:not(.is-in)'))) return false;

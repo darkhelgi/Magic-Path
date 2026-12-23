@@ -16,6 +16,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { try { localStorage.setItem('zl-myvoice', 'off'); } catch (e) {} }); /* everything through the synthesizer, to be read here */
   for (const age of [3, 4, 5, 7]) {
     if (age !== 3) { await p.click('#btn-who'); await p.waitForTimeout(400); }
+    await require('./parent')(p);
     await p.fill('#new-name', 'S' + age); await p.click('#new-player .go'); await p.waitForTimeout(300);
     await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(500);
     ages[age] = await p.evaluate(() => {

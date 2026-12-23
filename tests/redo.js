@@ -7,9 +7,10 @@ const { chromium } = require('playwright');
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
-  await p.addInitScript(() => { window.TROPINKA_GEO_P = 0; const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); });
+  await p.addInitScript(() => { window.TROPINKA_SCALES_P = 0; window.TROPINKA_GEO_P = 0; const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await require('./parent')(p);
   await p.fill('#new-name', 'R'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="7"]'); await p.waitForTimeout(600);
   const log = []; let misses = 0; const t0 = Date.now();
@@ -66,8 +67,8 @@ const { chromium } = require('playwright');
     await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(5600); await p.mouse.up(); await p.waitForTimeout(800);
     if (await p.$('#make-name')) { await p.fill('#make-name', 'Мама'); await p.fill('#make-pin', '1234'); await p.click('#make button'); await p.waitForTimeout(800); }
     else if (await p.$('#lock-pin')) { await p.fill('#lock-pin', '1234'); await p.click('#lock button'); await p.waitForTimeout(800); }
-    const h = await p.$('.hardlist li');
-    if (h) { await h.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: out + '-parents.png' }); listed = await p.$$eval('.hardlist li', l => l.map(x => x.textContent)); }
+    const h = await p.$('#ppanel-main .hardlist:not(.is-good) li');
+    if (h) { await h.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: out + '-parents.png' }); listed = await p.$$eval('#ppanel-main .hardlist:not(.is-good) li', l => l.map(x => x.textContent)); }
   }
   console.log(JSON.stringify({ errs, listed, tasks: log.length, wrong: checks.length, mathChecked: checks.filter(c => c.math).length, mathNotBack: mathMiss,
     lettersBackAfter: checks.filter(c => !c.math).map(c => c.back).join(','), savedWithMix: saved, sample: checks.slice(0, 8) }, null, 1));

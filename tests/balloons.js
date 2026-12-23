@@ -9,12 +9,13 @@ const { chromium } = require('playwright'), buildShape = require('./build_shape'
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(() => {
-    window.TROPINKA_BALLOONS_P = 1; window.TROPINKA_GEO_P = 0; window.__said = [];
+  await p.addInitScript(() => { window.TROPINKA_SCALES_P = 0; window.TROPINKA_GEO_P = 0;
+    window.TROPINKA_BALLOONS_P = 1; window.__said = [];
     try { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { window.__said.push(u.text); return sp(u); }; } catch (e) {}
   });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await require('./parent')(p);
   await p.fill('#new-name', lang === 'he' ? 'כפיר' : 'Кфир'); await p.click('#new-player .go'); await p.waitForTimeout(500);
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(800);
   const button = !!(await p.$('#btn-balloons'));

@@ -1,4 +1,4 @@
-/* "The chest on the scales" (2.43): a chest on the path is locked with a bolt, and the bolt hangs on a pair of scales.
+/* "The chest on the scales" (2.45): a chest on the path is locked with a bolt, and the bolt hangs on a pair of scales.
    A load lies on the left pan; the child puts weights (or things) on the right one. When both pans weigh the same,
    the beam comes level, the rope pulls the bolt out and the chest opens. Nothing is lost by trying: a pan that is
    too heavy goes down, and any weight can be taken off again.
@@ -111,7 +111,7 @@ var Scales = (function () {
   }
 
   /* ---------- the window ----------
-     o: { puzzle, thing {pic, emoji}, chest (picture address), title, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
+     o: { puzzle, thing {pic, emoji}, chest (picture address), backdrop(w, h) -> a canvas with the place around, title, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
           count (say how many things lie on the pan), sign (show < and > while weighing), totals (show both weights from the start),
           say {ask, heavy, light, other, done}, equation(right weights) -> what is said about the result, voice(text), sound(name),
           reward(res) -> {html, say, paint(card)} }
@@ -138,9 +138,18 @@ var Scales = (function () {
       function sound(n) { if (o.sound) o.sound(n); }
 
       /* ---------- the picture; drawn anew when the window turns ---------- */
+      /* the place the child is walking through, a little hazy, so that the scales stand out */
+      function scenery() {
+        var win = box.querySelector('.sc-win'), r = win.getBoundingClientRect(), c = o.backdrop && o.backdrop(Math.round(r.width), Math.round(r.height)), old = win.querySelector('.sc-back');
+        if (!c) return;
+        c.className = 'sc-back'; c.setAttribute('aria-hidden', 'true');
+        if (old) win.replaceChild(c, old); else win.insertBefore(c, win.firstChild);
+        win.classList.add('has-back');
+      }
       function draw() {
         var r = field.getBoundingClientRect(), want = r.width < r.height * 0.95 ? TALL : WIDE;
         if (want === L) return;
+        if (L) scenery();
         L = want; drag = null;
         var c = L.chest, k = c[2] / 260, bx = c[0] + 96 * k, by = c[1] + 36 * k, top = L.py - 52, planks = '', i;
         for (i = 0; i < L.rows; i++) planks += '<rect x="24" y="' + (L.shelf + i * 118) + '" width="' + (L.w - 48) + '" height="20" rx="7" fill="url(#sc-wood)" stroke="#6b431c" stroke-width="2"/>';
@@ -339,7 +348,7 @@ var Scales = (function () {
       box.querySelector('.sc-close').addEventListener('click', function () { close({ opened: done, over: over, closed: true }); });
       box.querySelector('.sc-listen').addEventListener('click', function () { idle = 0; if (!done) say(o.say.ask); });
       window.addEventListener('resize', draw);
-      draw(); angle = lean(); pose();
+      scenery(); draw(); angle = lean(); pose();
       say(o.say.ask);
       raf = requestAnimationFrame(function (n) { last = n; step(n); });
     });

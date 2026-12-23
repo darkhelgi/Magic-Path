@@ -1,7 +1,13 @@
-/* 2.43: the chest on the scales */
+/* 2.45: the chest on the scales */
 .sc-box { position: fixed; inset: 0; z-index: 60; background: rgba(8, 24, 20, .55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; }
 .sc-win { position: relative; width: min(94vw, 1180px); height: min(92vh, 800px); border-radius: 28px; overflow: hidden; color: #123b33;
   background: linear-gradient(#cfeaf0 0%, #e6f3dc 58%, #b9d79a 72%, #9cc27d 100%); box-shadow: 0 18px 60px rgba(0, 0, 0, .45), 0 0 0 6px #ffd34d; display: flex; flex-direction: column; }
+/* the painted place around: a light haze over it, and a light strip under the words */
+.sc-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.has-back::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(255, 252, 235, .5), rgba(255, 252, 235, .34) 60%, rgba(255, 252, 235, .12)); }
+.has-back .sc-head, .has-back .sc-field, .has-back .sc-end { z-index: 2; }
+.has-back .sc-head { position: relative; }
+.has-back .sc-title { background: rgba(255, 252, 235, .82); border-radius: 999px; padding: .3em .8em; }
 .sc-head { display: flex; align-items: center; gap: .8em; padding: .5em 1em .2em; }
 .sc-title { flex: 1; margin: 0; font-size: clamp(1.1rem, 3.2vh, 1.8rem); font-weight: 700; text-align: center; }
 .sc-listen, .sc-close { flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 0; color: #123b33; cursor: pointer; display: flex; align-items: center; justify-content: center; }

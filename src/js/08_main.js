@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.43';
+  var GAME_VERSION = '2.45';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -240,7 +240,7 @@
   /* ---------- experience and ranks (2.28), as in the Geo game ----------
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
-     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.43).
+     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -668,7 +668,7 @@
       }
       return {
         has: !!PACKS && typeof fetch === 'function',
-        /* the daylight picture of a sprite this scene has, for the windows over the game (2.43) */
+        /* the daylight picture of a sprite this scene has, for the windows over the game (2.45) */
         picture: function (name) { return img[name] ? img[name][0].src : ''; },
         prepare: function (names, pack) {
           if (!PACKS) return;
@@ -1536,6 +1536,36 @@
       }
       cx.globalAlpha = 1;
     }
+    /* the painted place the traveller is in now, by daylight and without the trail: it stands behind the windows over
+       the game (2.45). A canvas w × h, or null while the scene has no painted layers */
+    function backdrop(w, h) {
+      if (!Art.ready() || !w || !h) return null;
+      var keep = [cx, W, H, DPR], c = document.createElement('canvas');
+      DPR = Math.min(DPR, 600 / h); /* the layers are painted 720 high and are never drawn bigger than that */
+      c.width = Math.round(w * DPR); c.height = Math.round(h * DPR);
+      cx = c.getContext('2d'); W = w; H = h * (F.kind === 'mountain' ? 1 : 1.09); /* the raised layers end a little above the lower edge */
+      cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      try {
+        if (F.kind === 'cave') {
+          cx.fillStyle = '#4a3e58'; cx.fillRect(0, 0, W, H);
+          paintLayer('c_l1_violet', 0.1, 0, H, 0); paintLayer('c_l2_columns', 0.2, -H * 0.1, H * 1.1, 0);
+        } else {
+          var g = cx.createLinearGradient(0, 0, 0, H * 0.66);
+          g.addColorStop(0, '#a9dccb'); g.addColorStop(1, '#f7ecc0');
+          cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+          if (F.kind === 'mountain') {
+            paintLayer('m_sky', 0.05, 0, H * 0.8, 0); paintLayer('m_l2_' + F.mfar, 0.08, H * 0.04, H, 0);
+            cx.fillStyle = texPattern('m_tex_meadow', 0, H * 0.42, 0.3); cx.fillRect(0, H * 0.555, W, H);
+            paintLayer('m_l3_' + F.mmid, 0.3, H * (0.634 - Art.feet(F.mmid)), H, 0);
+          } else {
+            paintLayer('sky', 0.05, 0, H * 0.75, 0); paintLayer('l2', 0.15, -H * 0.08, H * 1.08, 0);
+            paintLayer('l3_' + F.wood, 0.5, H * (0.625 - FEET[F.wood]), H * 0.86, 0);
+          }
+        }
+      } catch (e) { c = null; }
+      cx = keep[0]; W = keep[1]; H = keep[2]; DPR = keep[3];
+      return c;
+    }
     function draw() {
       var k = clamp(gloom / MAX_GLOOM, 0, 1), n, p, g, t, x, sh;
       var night = clamp(k * 2 - 1, 0, 1), day = 1 - clamp(k * 2, 0, 1);
@@ -2011,6 +2041,7 @@
       grow: function (seed, horizon, kind) { H0 = H; F = generate(seed, horizon, kind); },
       react: function (m, seconds) { mood = m; moodUntil = time + seconds; },
       picture: function (name) { return Art.picture(name); },
+      backdrop: backdrop,
       monster: function (type, st, boss) { mon = type == null || type < 0 ? null : { type: type, st: st, since: time, boss: !!(boss || (mon && mon.boss && mon.type === type)) }; },
       snap: function () {
         dispTotal = S.total; heroT = S.total ? S.done / S.total : 0; gloom = S.gloom;
@@ -2198,7 +2229,6 @@
       tr('<div class="row"><button type="button" class="tool" id="btn-hero"><span>Мой герой</span></button>') +
       tr('<button type="button" class="tool" id="btn-rating"><span>Доска героев</span></button>') +
       '<button type="button" class="tool" id="btn-map"><span>' + (LANG === 'he' ? 'מַפָּה' : 'Карта') + '</span></button>' +
-      '<button type="button" class="tool" id="btn-balloons"><span>' + (LANG === 'he' ? '🎈 בָּלוֹנִים' : '🎈 Шарики') + '</span></button>' +
       '<button type="button" class="tool" id="btn-album"><span>' + (LANG === 'he' ? 'אַלְבּוֹם הַמִּפְלַצּוֹנִים' : 'Альбом монстриков') + '</span></button>' +
       tr('<button type="button" class="tool" id="btn-who"><span>Другой игрок</span></button></div>') +
       '<div class="row">' + methodBtn('btn-method') + '</div>' +
@@ -2211,19 +2241,6 @@
     $('btn-map').addEventListener('click', function () { Voice.stop(); renderMap(); });
     $('btn-who').addEventListener('click', function () { Voice.stop(); renderWho(); });
     $('btn-method').addEventListener('click', openMethod);
-    /* the balloon glade: three games a day from the start screen, so it does not take the place of the paths */
-    $('btn-balloons').addEventListener('click', function () {
-      Voice.stop(); Sfx.unlock();
-      var d = today();
-      if ((d.b | 0) >= BALLOONS_A_DAY) {
-        var note = $('idle-note');
-        note.textContent = LANG === 'he' ? 'לְהַיּוֹם נִגְמְרוּ הַבָּלוֹנִים. מָחָר יִהְיוּ חֲדָשִׁים!' : 'На сегодня шарики закончились. Завтра будут новые!';
-        note.hidden = false; Voice.say(note.textContent);
-        return;
-      }
-      d.b = (d.b | 0) + 1; save();
-      runBalloons().then(function () { if (S.phase === 'start') renderStart(); });
-    });
     Array.prototype.forEach.call(panel.querySelectorAll('.level'), function (b) {
       b.addEventListener('click', function () {
         chosenLevel = +b.getAttribute('data-level');
@@ -4032,7 +4049,7 @@
       '</p><ul class="hardlist">' + row('clock') + '</ul>' : '') +
       (P.tally['look:coins'] ? '<p class="hint">' + (LANG === 'he' ? 'מַטְבְּעוֹת שֶׁקֶל (נִלְמַד, נָכוֹן, טָעוּת):' : 'Монеты-шекели (освоено, верно, ошибок):') +
       '</p><ul class="hardlist">' + row('coins') + '</ul>' : '') +
-      /* the chest on the scales (2.43) comes at any age; a mistake is a pan that got too heavy */
+      /* the chest on the scales (2.45) comes at any age; a mistake is a pan that got too heavy */
       (P.tally['look:scales'] ? '<p class="hint">' + (LANG === 'he' ? 'תֵּבָה עִם מֹאזְנַיִם (נִלְמַד, נָכוֹן, טָעוּת):' : 'Сундук с весами (освоено, верно, ошибок):') +
       '</p><ul class="hardlist">' + row('scales') + '</ul>' : '');
     if (!rows.length) return clock;
@@ -4661,6 +4678,12 @@
           cutInto([gm.say, said], bv.concat(Logic.ORDER.map(function (l) { return he ? heLetterName(l) : ruLetter(l); })));
         }
       }
+      if (he) { /* one letter with different vowel signs: the start of the request and every syllable */
+        add(S_PART, (girl ? 'פּוֹצְצִי' : 'פּוֹצֵץ') + ' אֶת כָּל הַבָּלוֹנִים עִם');
+        nikudLetters(Logic.ORDER).forEach(function (l) {
+          NIKUD.forEach(function (q) { add(S_SYL, nikudSay(l, q)); q.signs.forEach(function (z) { add(S_LET, Logic.NAME[l] + ' ' + Logic.SIGN_NAME[z]); }); });
+        });
+      }
       ST = keepST; P.level = keepLevel;
       cutInto([he ? (girl ? 'פּוֹצַצְתְּ 5 בָּלוֹנִים!' : 'פּוֹצַצְתָּ 5 בָּלוֹנִים!') : 'Лопнуто шариков: 5!'], []);
       add(S_TALE, he ? 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!' : 'Ничего, в другой раз получится!');
@@ -4809,16 +4832,17 @@
   }
   /* sentences the game says outside the tasks; the rest come from the lists above and from what was heard in play */
   var VOICE_FIXED = {
-    ru: ['На сегодня шарики закончились. Завтра будут новые!', 'Что нашлось на тропинке? Найди его название.', 'Верно!', 'Теперь это твоё.',
+    ru: ['Что нашлось на тропинке? Найди его название.', 'Верно!', 'Теперь это твоё.',
       'Находка спряталась. Может, она ещё встретится на тропинке.', 'Это другое слово. Попробуй ещё.', 'Не сюда, попробуй другую корзинку.',
       'Большой монстр испугался и убежал!', 'Большой монстр ушёл, но обещал вернуться.'],
-    he: ['לְהַיּוֹם נִגְמְרוּ הַבָּלוֹנִים. מָחָר יִהְיוּ חֲדָשִׁים!', 'מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.', 'נָכוֹן!',
+    he: ['מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.', 'נָכוֹן!',
       'עַכְשָׁו זֶה שֶׁלָּךְ.', 'עַכְשָׁו זֶה שֶׁלְּךָ.', 'הַמְּצִיאָה הִתְחַבְּאָה. אוּלַי נִפְגֹּשׁ אוֹתָהּ שׁוּב.', 'זוֹ מִלָּה אַחֶרֶת. נַסּוּ שׁוּב.',
       'לֹא לְכָאן, נַסּוּ סַל אַחֵר.', 'הַמִּפְלֶצֶת הַגְּדוֹלָה נִבְהֲלָה וּבָרְחָה!', 'הַמִּפְלֶצֶת הַגְּדוֹלָה הָלְכָה, אֲבָל הִבְטִיחָה לַחֲזֹר.']
   };
 
   /* the phrase list for tools/voice_lines.js, which writes it into the recorder page */
   window.__tropinkaVoiceLines = voiceLines;
+  window.__tropinkaBalloonGame = balloonGame; /* for tests/signs.js */
   MyVoice.ready();
 
   function rightText(t, praise) {
@@ -4946,7 +4970,7 @@
     var bp = typeof window.TROPINKA_BALLOONS_P === 'number' ? window.TROPINKA_BALLOONS_P : PATH_BALLOONS[ST];
     S.flags.bAt = -1;
     if (Math.random() < bp) { do { S.flags.bAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.bAt === S.flags.mAt); }
-    /* 2.43: on a path without balloons a chest locked with scales may stand, never at the monster's step */
+    /* 2.45: on a path without balloons a chest locked with scales may stand, never at the monster's step */
     var sp = typeof window.TROPINKA_SCALES_P === 'number' ? window.TROPINKA_SCALES_P : PATH_SCALES;
     S.flags.sAt = -1;
     if (S.flags.bAt < 0 && Math.random() < sp) { do { S.flags.sAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.sAt === S.flags.mAt); }
@@ -5451,13 +5475,13 @@
   /* ---------- pop the balloon (2.30) ----------
      What is on the balloons depends on the stage: colours at 3, digits 1–5 and the first four letters at 4,
      any known letter or digit at 5 (with look-alike decoys), examples with the asked answer or letters from 6. */
-  var BALLOONS_A_DAY = 3;
   var B_COLORS = [
     ['#e8524a', 'красные', 'הָאֲדֻמִּים', 'красный', 'אָדֹם'], ['#3d7be0', 'синие', 'הַכְּחֻלִּים', 'синий', 'כָּחֹל'],
     ['#f4c430', 'жёлтые', 'הַצְּהֻבִּים', 'жёлтый', 'צָהֹב'], ['#3fae5a', 'зелёные', 'הַיְּרֻקִּים', 'зелёный', 'יָרֹק'],
     ['#f28c28', 'оранжевые', 'הַכְּתֻמִּים', 'оранжевый', 'כָּתֹם'], ['#9b59d0', 'фиолетовые', 'הַסְּגֻלִּים', 'фиолетовый', 'סָגֹל']];
-  /* 2.34: balloons on the path are a rare surprise, not a stop on every path, and a full set brings a thing only sometimes */
-  var PATH_BALLOONS = [0, 0.4, 0.4, 0.3, 0.3, 0.3], BALLOON_PRIZE = 0.35;
+  /* 2.34: balloons on the path are a surprise, not a stop on every path, and a full set brings a thing only sometimes.
+     2.43: the start-screen button is gone and they are a task of the path only, so they come on about every second one */
+  var PATH_BALLOONS = [0, 0.5, 0.5, 0.5, 0.5, 0.5], BALLOON_PRIZE = 0.35;
   /* letters and digits that are easy to mix up */
   var B_LOOK = {
     ru: { 'Б': 'ВЬ', 'В': 'БР', 'Р': 'ВЯ', 'Ш': 'ЩЖ', 'Щ': 'ШЦ', 'П': 'НЛ', 'Н': 'ПИ', 'И': 'НЙ', 'Й': 'И', 'Е': 'ЁЗ', 'Ё': 'Е', 'З': 'ЭЕ', 'Э': 'З',
@@ -5466,21 +5490,23 @@
       'נ': 'גכ', 'ג': 'נ', 'מ': 'טנ', 'ט': 'מ', 'ש': 'ע', 'א': 'ת', 'ל': 'ק', 'י': 'ו', 'ק': 'ל', 'פ': 'כ' },
     d: { '6': '9', '9': '6', '3': '8', '8': '3', '1': '7', '7': '1', '2': '5', '5': '2', '0': '8', '4': '1' } };
   function pickOf(a) { return a[Math.floor(Math.random() * a.length)]; }
-  function balloonLetters(level) {
-    var out = [];
-    plan(level).letters.forEach(function (l) { var b = l.replace(/[\u0591-\u05C7]/g, ''); if (out.indexOf(b) < 0) out.push(b); });
-    return out;
-  }
   function heLetterName(ch) { var N = LogicHe.NAME || {}; return N[ch] || N[ch + '\u05C1'] || N[ch + '\u05BC'] || ch; }
   function balloonGame() {
     var he = LANG === 'he', pop = he ? (tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ') : 'Лопни', lvl = topLevel();
-    if (ST === 1) {
+    /* 2.43: balloons are there to remember letters and digits, so colours and examples come seldom, and the signs
+       the child gets wrong come first; the youngest, who have no letters yet, meet the digits they count to */
+    if (ST === 1 && Math.random() < 0.4) {
       var c = pickOf(B_COLORS);
       return { title: (he ? pop + ' אֶת הַבָּלוֹנִים ' + c[2] : pop + ' ' + c[1] + ' шарики') + ' <i class="bl-swatch" style="background:' + c[0] + '"></i>',
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!' : pop + ' все ' + c[1] + ' шарики!',
         make: function (ok) { return ok ? { color: c[0], say: he ? c[4] : c[3] } : { color: pickOf(B_COLORS.filter(function (x) { return x !== c; }))[0] }; } };
     }
-    if (ST >= 4 && Math.random() < 0.5) {
+    var known = plan(lvl).letters, hard = weighted(known, function (l) { return P.stats[l] ? P.stats[l].w : 0; });
+    if (he && ST >= 3) {
+      var vowel = weighted(NIKUD, function (q) { return P.stats[q.stat] ? P.stats[q.stat].w : 0; });
+      if (Math.random() < (vowel ? 0.5 : 0.3)) return nikudGame(vowel || pickOf(NIKUD), known);
+    }
+    if (ST >= 4 && !hard && Math.random() < 0.15) {
       /* examples: pop the ones that make the asked number */
       var mx = Math.min(20, plan(lvl).max), n = 3 + Math.floor(Math.random() * (mx - 2));
       var ex = function (want) {
@@ -5494,35 +5520,59 @@
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם ' + n + '!' : pop + ' все шарики, где получается ' + n + '!',
         make: function (ok) { var e = ex(ok ? n : other()); return ok ? { label: e.join(''), say: exSay(e) } : { label: e.join('') }; } };
     }
-    var digit = Math.random() < (ST === 2 ? 0.5 : 0.4), set;
-    if (digit) set = ST === 2 ? '123456789'.slice(0, plan(lvl).max).split('') : '0123456789'.split('');
-    else set = balloonLetters(lvl);
-    var ch = pickOf(set), others = set.filter(function (x) { return x !== ch; });
-    var look = ((digit ? B_LOOK.d : B_LOOK[he ? 'he' : 'ru'])[ch] || '').split('').filter(function (x) { return x !== ch; });
-    var name = he ? (digit ? 'הַסִּפְרָה ' + ch : 'הָאוֹת ' + heLetterName(ch)) : (digit ? 'цифрой ' + ch : 'буквой ' + ruLetter(ch));
-    var spoken = digit ? ch : (he ? heLetterName(ch) : ruLetter(ch));
+    if (ST === 1 || Math.random() < (hard ? 0.2 : ST === 2 ? 0.5 : 0.35)) {
+      var digits = ST <= 2 ? '123456789'.slice(0, plan(lvl).max).split('') : '0123456789'.split('');
+      /* digits written wrong at the monster's step come first */
+      var bad = weighted(digits, function (d) { var w = P.write[d]; return w ? Math.max(0, w[1] - w[0]) : 0; });
+      return signGame(bad && Math.random() < 0.6 ? bad : pickOf(digits), digits, true);
+    }
+    return signGame(hard && Math.random() < 0.75 ? hard : pickOf(known), known, false);
+  }
+  /* one of the list, the likelier the more it weighs (3 at most); null when nothing weighs anything */
+  function weighted(list, weigh) {
+    var bag = [];
+    list.forEach(function (x) { for (var i = Math.min(3, weigh(x)); i > 0; i--) bag.push(x); });
+    return bag.length ? pickOf(bag) : null;
+  }
+  /* pop one letter or digit: against those the child took for it, then against look-alikes, then against any known one.
+     The narrator names it at the start, on every pop and after a wrong balloon. */
+  function signGame(ch, known, digit) {
+    var he = LANG === 'he', pop = he ? (tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ') : 'Лопни';
+    function base(l) { return l.replace(/[\u0591-\u05C7]/g, ''); }
+    var spoken = digit ? ch : he ? heLetterName(ch) : ruLetter(ch);
+    var mixed = digit ? [] : Object.keys(P.mix[ch] || {}).filter(function (l) { return l !== ch && Logic.ORDER.indexOf(l) >= 0; });
+    var others = known.filter(function (l) { return base(l) !== base(ch); });
+    var alike = (digit ? B_LOOK.d : B_LOOK[LANG])[base(ch)] || '', look = others.filter(function (l) { return alike.indexOf(base(l)) >= 0; });
+    var name = he ? (digit ? 'הַסִּפְרָה ' : 'הָאוֹת ') + spoken : (digit ? 'цифрой ' : 'буквой ') + spoken;
     return { title: he ? pop + ' בָּלוֹנִים עִם ' + (digit ? 'הַסִּפְרָה' : 'הָאוֹת') + ' <b>' + ch + '</b>' : pop + ' шарики с ' + (digit ? 'цифрой' : 'буквой') + ' <b>' + ch + '</b>',
       say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + name + '!' : pop + ' все шарики с ' + name + '!',
+      again: he ? name : spoken,
       make: function (ok) {
         if (ok) return { label: ch, say: spoken };
-        var pool = ST >= 3 && look.length && Math.random() < 0.5 ? look : others;
-        return { label: pickOf(pool.length ? pool : others) };
-      } };
-  }
-  /* 2.42: the game for one hard letter: the letter against those the child took for it, then against look-alikes */
-  function drillGame(ch) {
-    var pop = tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ', name = heLetterName(ch), known = plan(S.level).letters;
-    function base(l) { return l.replace(/[\u0591-\u05C7]/g, ''); }
-    var mixed = Object.keys(P.mix[ch] || {}).filter(function (l) { return l !== ch && LogicHe.NAME[l]; });
-    var others = known.filter(function (l) { return base(l) !== base(ch); });
-    var look = others.filter(function (l) { return (B_LOOK.he[base(ch)] || '').indexOf(base(l)) >= 0; });
-    return { title: pop + ' בָּלוֹנִים עִם הָאוֹת <b>' + ch + '</b>',
-      say: pop + ' אֶת כָּל הַבָּלוֹנִים עִם הָאוֹת ' + name + '!', again: 'הָאוֹת ' + name,
-      make: function (ok) {
-        if (ok) return { label: ch, say: name };
         var q = Math.random();
         return { label: pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others) };
       } };
+  }
+  /* 2.43, Hebrew: one letter with different vowel signs, pop only the asked one; the narrator reads the syllable.
+     Signs that sound the same (patah and kamatz, tsere and segol) never meet in one game: the ear cannot tell them apart.
+     tail: how the syllable is spelled for the voice, so that it is read with the right vowel. */
+  var NIKUD = [
+    { stat: 'אַ', cls: 'A', signs: ['\u05B7', '\u05B8'], tail: '\u05B8ה' }, { stat: 'אִ', cls: 'I', signs: ['\u05B4'], tail: '\u05B4י' },
+    { stat: 'אֶ', cls: 'E', signs: ['\u05B5', '\u05B6'], tail: '\u05B6ה' }, { stat: 'אוֹ', cls: 'O', signs: ['\u05B9'], tail: 'ו\u05B9' },
+    { stat: 'אוּ', cls: 'U', signs: ['\u05BB'], tail: 'ו\u05BC' }];
+  /* no final forms, no soft bet, kaf and pe, no he, vav and yod: their syllables are misread or do not open a word */
+  function nikudLetters(known) { return known.filter(function (l) { return 'הויךםןףץבכפ'.indexOf(l) < 0; }); }
+  function nikudUnit(l) { return 'גדת'.indexOf(l) >= 0 ? l + '\u05BC' : l; }
+  function nikudSay(l, q) { return nikudUnit(l) + q.tail; }
+  function nikudGame(q, known) {
+    var pop = tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ', letters = nikudLetters(known);
+    /* a letter whose syllables went wrong comes first */
+    var hard = weighted(letters, function (l) { return NIKUD.reduce(function (n, v) { var t = P.tally['@' + l + v.cls]; return n + (t && t[1] > t[0] ? 1 : 0); }, 0); });
+    var l = hard && Math.random() < 0.6 ? hard : pickOf(letters), u = nikudUnit(l), sign = pickOf(q.signs), syl = nikudSay(l, q);
+    var rest = NIKUD.filter(function (v) { return v !== q; });
+    return { title: pop + ' בָּלוֹנִים עִם <b class="is-nikud">' + u + sign + '</b>',
+      say: pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + LogicHe.NAME[l] + ' ' + LogicHe.SIGN_NAME[sign] + '! ' + syl + '!', again: syl,
+      make: function (ok) { return ok ? { label: u + sign, say: syl, big: true } : { label: u + pickOf(pickOf(rest).signs), big: true }; } };
   }
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
   /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
@@ -5586,14 +5636,14 @@
     delete s.bl; s.bw = s.w; save();
     S.drills++; S.drillAt = S.done + DRILL_WAIT + 1;
     if (S.flags.bAt === S.done) S.flags.bl = 1; /* never two balloon games in a row */
-    runBalloons(false, drillGame(ch)).then(function () { if (mine === run) newTask(); });
+    runBalloons(false, signGame(ch, plan(S.level).letters, false)).then(function () { if (mine === run) newTask(); });
   }
-  /* ---------- the chest on the scales (2.43) ----------
+  /* ---------- the chest on the scales (2.45) ----------
      A small chest on the path opens when both pans weigh the same. At 3 the child puts as many things as lie on the other
      pan, at 4 also small weights with dots, from 5 weights with numbers up to the level's biggest number; from 6 a part of
      the weight may already stand there (4 + ? = 10) or the load is a sum itself (8 + 5 = 10 + ?).
-     About one path in three has it. Inside there is a thing for the hero now and then, otherwise a wand. */
-  var PATH_SCALES = 0.45, SCALES_PRIZE = 0.35;
+     About one path in three has it: two thirds of the paths without balloons, and balloons take every second path. Inside there is a thing for the hero now and then, otherwise a wand. */
+  var PATH_SCALES = 0.66, SCALES_PRIZE = 0.35;
   var SCALES_SAY = {
     ru: { things: 'Сундук заперт. Положи на другую чашу столько же, и он откроется!', ask: 'Сундук заперт. Сделай весы ровными, и он откроется!',
       heavy: 'Слишком тяжело! Сними что-нибудь.', light: 'Пока легко. Добавь ещё.', other: 'Попробуй другую гирю.', done: 'Весы ровные! Сундук открылся!' },
@@ -5618,7 +5668,7 @@
     var heavy = THINGS.filter(function (x) { return x.e !== '🎈' && x.e !== '🌸'; }), th = heavy[Math.floor(Math.random() * heavy.length)]; /* a balloon weighs nothing */
     var q = Scales.make(ST, levelMax(S.level), S.level, Math.random), ask = q.mode === 'things' ? say.things : say.ask;
     setPhase('scales');
-    return Scales.open({ puzzle: q, thing: { pic: WORD_PIC[th.e] || '', emoji: th.e }, chest: Scene.picture('chest'), title: ask,
+    return Scales.open({ puzzle: q, thing: { pic: WORD_PIC[th.e] || '', emoji: th.e }, chest: Scene.picture('chest'), backdrop: Scene.backdrop, title: ask,
       say: { ask: ask, heavy: say.heavy, light: say.light, other: q.mode === 'num' ? say.other : say.heavy, done: say.done },
       count: q.mode === 'things', sign: ST >= 3, totals: ST <= 2, reduce: reduceMotion,
       equation: q.mode === 'things' ? null : scalesSpeech,

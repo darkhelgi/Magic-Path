@@ -51,11 +51,13 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   sh('cmd connectivity airplane-mode enable'); sh('svc wifi disable'); sh('svc data disable'); sh('input keyevent 82');
+  sh('settings put secure show_ime_with_hard_keyboard 1');
+  sh('settings put secure immersive_mode_confirmations confirmed'); /* the hint of Android about full screen covers the first run, it takes the focus and the keys */
   sh('pm uninstall ' + APP); sh('rm -f /sdcard/Download/tropinka-*');
   console.log(adb('install', '-r', APK)); const t0 = Date.now(); console.log(start());
   let p = await page();
   await p.seen('#acc-new'); console.log('  the first screen after', Date.now() - t0, 'ms');
-  console.log('  ', await p.run(() => navigator.userAgent), await p.run(() => innerWidth + 'x' + innerHeight + ' of ' + screen.width + 'x' + screen.height + ', x' + devicePixelRatio));
+  console.log(' ', await p.run(() => navigator.userAgent), await p.run(() => innerWidth + 'x' + innerHeight + ' of ' + screen.width + 'x' + screen.height + ', x' + devicePixelRatio));
   ok(await p.run(() => location.href) === 'https://appassets.androidplatform.net/index.html' && await p.run(() => isSecureContext), 'the page has its own secure address');
   ok(!/pixel|sdk_|Build\//i.test(await p.run(() => navigator.userAgent)), 'the page does not tell the model of the device');
   ok(!await p.run(() => fetch('https://github.com', { mode: 'no-cors' }).then(() => true, () => false)), 'the device is offline');
@@ -81,13 +83,13 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
 
   /* the voice of the device */
   const voices = await until(() => p.run(() => { const v = speechSynthesis.getVoices(); return v.length ? v.filter(q => /^(ru|he|iw|en-US)/.test(q.lang)).map(q => q.lang + (q.localService ? '' : ' (net)')) : null; }), 'voices', 15000);
-  console.log('   voices ru/he/en:', voices ? Array.from(new Set(voices)).join(', ') : 'none');
+  console.log('  voices ru/he/en:', voices ? Array.from(new Set(voices)).join(', ') : 'none');
   const spoke = await p.run(() => new Promise(r => { const u = new SpeechSynthesisUtterance('one, two'); u.lang = 'en-US'; u.onend = () => r('end'); u.onerror = () => r('error'); speechSynthesis.speak(u); setTimeout(() => r('silence'), 20000); }));
   ok(spoke !== 'silence', 'the synthesizer answers: ' + spoke);
 
   /* links go out of the app, the game stays */
   await p.run(() => { const a = document.createElement('a'); a.href = 'https://example.com/'; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); }); await wait(3000);
-  console.log('   a link opened:', top()); if (!inFront()) start(); await wait(1500);
+  console.log('  a link opened:', top()); if (!inFront()) start(); await wait(1500);
   ok(/index\.html$/.test(await p.run(() => location.href)) && inFront(), 'a link does not replace the game');
 
   /* the progress: into a file and back */
@@ -97,13 +99,13 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
     await p.fill('#acc-pass', 'secret77'); await p.click('#acc-form .is-main'); await p.click('#ptab-family');
   };
   const note = () => p.run(() => document.getElementById('backup-note').textContent);
-  await parents(); shot('5-parents'); await p.click('#btn-export'); await wait(2500); shot('6-save'); console.log('   save window:', top());
-  await back(); if (!inFront()) await back(); console.log('   closed:', await until(note, 'the note')); const declined = await note();
+  await parents(); shot('5-parents'); await p.click('#btn-export'); await wait(2500); shot('6-save'); console.log('  save window:', top());
+  await back(); if (!inFront()) await back(); console.log('  closed:', await until(note, 'the note')); const declined = await note();
   await p.click('#btn-export'); await wait(2500); ok(await press(/^save$/i), 'the system asks where to save');
   const said = await until(async () => { const t = await note(); return t && t !== declined && t; }, 'the note about the file'); ok(!!said, 'saved: ' + said);
   const file = sh('ls /sdcard/Download/tropinka-*.json').split('\n')[0]; let d = null; try { d = JSON.parse(sh('cat ' + file)); } catch (e) {}
   ok(d && d.app === 'tropinka' && d.players.players.length === 1 && !/"h"/.test(JSON.stringify(d)), 'the file is whole and holds no password: ' + file);
-  await p.run(() => document.getElementById('import-file').click()); await wait(3000); shot('7-open'); console.log('   open window:', top());
+  await p.run(() => document.getElementById('import-file').click()); await wait(3000); shot('7-open'); console.log('  open window:', top());
   ok(await press(/^tropinka-.*json$/), 'the file is in the list'); ok(!!await until(() => p.see('#btn-import-ok'), 'the question before loading'), 'the game reads the file back');
   await back(); ok(!await p.see('#parents') && inFront(), 'back closes the parents page');
 
@@ -111,7 +113,7 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   sh('input keyevent 3'); await wait(1500); ok(!inFront(), 'the home button leaves the app'); start(); await wait(1500);
   ok(inFront() && await p.run(() => document.getElementById('app').getAttribute('data-phase')) === 'play', 'the path waits for the child');
   p.close(); const errs = p.errs.slice(); sh('am force-stop ' + APP); start(); p = await page();
-  ok(await until(() => p.run(() => /K/.test(document.getElementById('panel').textContent) && !document.getElementById('acc-new')), 'the player'), 'the player is there after the app was stopped');
+  ok(await until(() => p.run(() => { const q = document.getElementById('panel'); return !!q && /K/.test(q.textContent) && !document.getElementById('acc-new'); }), 'the player'), 'the player is there after the app was stopped');
   await p.click('#btn-exit'); await p.run(() => document.querySelector('.exitbox .e-yes').click()).catch(() => {});
   ok(await until(() => !inFront() && sh('dumpsys activity activities').indexOf(APP + '/com.magicpath.game.MainActivity') < 0, 'the app to close', 10000), '«Выйти» closes the app');
   errs.push(...p.errs); ok(!errs.length, 'no page errors ' + errs.join(' | '));

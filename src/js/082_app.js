@@ -1,4 +1,4 @@
-/* The game inside the Android app (2.54). The app shows this same page and lends it what a page in an app does not have:
+/* The game inside the Android app (2.55). The app shows this same page and lends it what a page in an app does not have:
    window.TropinkaApp is made by android/app/src/main/java/com/magicpath/game/MainActivity.java. In a browser there is no
    such object and nothing here happens. window.AppCalls is what the app calls back. */
 var App = (function () {
@@ -49,6 +49,12 @@ var App = (function () {
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) hush();
     players.forEach(function (c) { try { if (document.hidden) c.suspend(); else c.resume(); } catch (e) {} });
+  });
+
+  /* the keyboard makes the window lower: the field being filled must stay in sight */
+  window.addEventListener('resize', function () {
+    var f = document.activeElement;
+    if (f && /^(INPUT|TEXTAREA)$/.test(f.tagName) && f.getBoundingClientRect().bottom > window.innerHeight) f.scrollIntoView({ block: 'center' });
   });
 
   window.close = function () { N.exit(); };

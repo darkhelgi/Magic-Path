@@ -119,6 +119,6 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   errs.push(...p.errs); ok(!errs.length, 'no page errors ' + errs.join(' | '));
 })().catch(e => { fails++; console.log('FAIL ' + (e && e.stack || e)); try { shot('fail'); } catch (x) {} })
   .finally(() => {
-    if (fails) console.log(sh('logcat -d -v brief *:E | tail -60'));
+    if (fails) console.log('  in front:', top(), 'pid', sh('pidof ' + APP)); console.log(sh('logcat -d -v time | grep -iE "magicpath|lowmemorykiller|chromium|AndroidRuntime" | tail -80'));
     console.log(fails ? fails + ' failed' : 'all ok'); process.exit(fails ? 1 : 0);
   });

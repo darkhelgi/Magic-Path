@@ -76,6 +76,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     await p.click('#btn-go'); await p.waitForTimeout(1500); await back(); ok(await p.isVisible('.exitbox'), 'back on the path asks whether to leave');
     await p.screenshot({ path: OUT + '-exit.png' });
     await p.click('.exitbox .e-yes'); ok(await app(() => __app.exit) === 1, '«Выйти» closes the app');
+    ok(await p.evaluate(() => { const ids = Array.from(document.querySelectorAll('[id]')).map(e => e.id); return ids.every((x, i) => ids.indexOf(x) === i) && !Array.from(document.scripts).some(q => q.getClientRects().length); }), 'no id is taken twice and no code is on the screen');
     ok(!errs.length, 'no page errors ' + errs.join(' | '));
   } finally { await b.close(); }
   console.log(fails ? fails + ' failed' : 'all ok'); process.exit(fails ? 1 : 0);

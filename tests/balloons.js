@@ -3,13 +3,13 @@
 // node tests/balloons.js dist/index.html ru 3 shots/bl
 // Balloons come on about every second path (the start-screen button is gone since 2.43), forced here with
 // window.TROPINKA_BALLOONS_P = 1); a full set brings a thing only sometimes. "said" lists what the narrator spoke.
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), buildShape = require('./build_shape');
 (async () => {
   const [file, lang, age, out] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(() => { window.TROPINKA_SCALES_P = 0;
+  await p.addInitScript(() => { window.TROPINKA_SCALES_P = 0; window.TROPINKA_GEO_P = 0;
     window.TROPINKA_BALLOONS_P = 1; window.__said = [];
     try { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { window.__said.push(u.text); return sp(u); }; } catch (e) {}
   });
@@ -21,6 +21,7 @@ const { chromium } = require('playwright');
   const button = !!(await p.$('#btn-balloons'));
   await p.click('#btn-go'); await p.waitForTimeout(1500);
   for (let i = 0; i < 200 && !(await p.$('.bl-field')); i++) {
+    if (await buildShape(p)) continue;
     const a = await p.$$('.answer:not([disabled])');
     const shape = await p.$('.sitem:not(.is-in)');
       if (shape && await shape.isVisible()) {

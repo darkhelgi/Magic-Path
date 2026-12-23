@@ -62,11 +62,11 @@ const fs = require('fs');
         const e = set && set.length ? set[0] : document.querySelector('[data-pan="right"] .sc-item:not(.is-lock)');
         if (e) e.classList.add('bot-next');
       }
-      const pri = ['.sc-next', '.bot-next', '.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.answer:not(.is-gone)', '.prize', '#btn-easier', '#btn-bonus', '.road', '.go'];
+      const pri = ['.sc-next', '.bot-next', '.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.gbox.has-sel .is-board', '.gpiece:not(.is-in)', '.answer:not(.is-gone)', '.prize', '#btn-easier', '#btn-bonus', '.road', '.go'];
       let cands = [];
       for (const sel of pri) { if (sel === '.prize' && Math.random() < 0.75) continue; cands = Array.from(document.querySelectorAll(sel)).filter(vis); if (cands.length) break; }
       let target = null;
-      if (cands.length) { const ok = cands.filter(x => x.getAttribute('data-ok')); const e = (window.__smart && ok.length && Math.random() < window.__smart) ? ok[0] : cands[Math.floor(Math.random() * cands.length)]; const q0 = e.getBoundingClientRect(); const off = q0.bottom > innerHeight || q0.top < 0; if (off) e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); window.__off = (window.__off || 0) + (off ? 1 : 0); target = [q.x + q.width / 2, q.y + q.height / 2, e.className + '#' + e.id]; }
+      if (cands.length) { const ok = cands.filter(x => x.getAttribute('data-ok')); const e = (window.__smart && ok.length && Math.random() < window.__smart) ? ok[0] : cands[Math.floor(Math.random() * cands.length)]; const q0 = e.getBoundingClientRect(); const off = q0.bottom > innerHeight || q0.top < 0; if (off) e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); window.__off = (window.__off || 0) + (off ? 1 : 0); target = [q.x + q.width / 2, q.y + q.height / 2, (e.getAttribute('class') || '') + '#' + e.id]; }
       const pads = Array.from(document.querySelectorAll('canvas')).filter(c => vis(c) && /writ|pad/i.test((c.id || '') + ' ' + (c.className || '') + ' ' + (c.parentElement ? c.parentElement.className : ''))).map(c => { const q = c.getBoundingClientRect(); return [q.x, q.y, q.width, q.height]; });
       const sig = (document.getElementById('panel') || document.body).innerText.slice(0, 200);
       return { texts, target, pads, sig, heap: performance.memory ? performance.memory.usedJSHeapSize : 0 };

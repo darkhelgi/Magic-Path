@@ -1,7 +1,7 @@
 // Sorting into baskets (2.32): plays a 3- or 4-year-old's path until a sorting task comes, then sorts it.
 // mode drag: one wrong drag first, then every thing dragged into its basket; mode tap: tap a thing, then its basket.
 // node tests/sort.js dist/index.html ru 3 drag shots/sort
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), buildShape = require('./build_shape');
 (async () => {
   const [file, lang, age, mode, out] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -40,6 +40,7 @@ const { chromium } = require('playwright');
       res.tally = await p.evaluate(() => { try { return JSON.stringify(Object.keys(localStorage).filter(k => /zl|tropinka/.test(k)).map(k => (localStorage[k].match(/"look:sort":\[[^\]]*\]/) || [''])[0]).filter(Boolean)); } catch (e) { return String(e); } });
       await p.waitForTimeout(3500); continue;
     }
+    if (await buildShape(p)) continue;
     const a = await p.$$('.answer:not([disabled]):not([hidden])');
     if (a.length) { await a[Math.floor(Math.random() * a.length)].click(); await p.waitForTimeout(300); continue; }
     const r = await p.$('.road'); if (r) { await r.click(); await p.waitForTimeout(1500); continue; }

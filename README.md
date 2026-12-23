@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.46** (страница «Для родителей» по вкладкам, один аккаунт родителя по почте). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.47** (геометрия: названия фигур, углы, стороны и сборка фигуры из частей). Что менялось — в [docs/reports](docs/reports).
 
 ## Как устроен репозиторий
 
@@ -28,6 +28,7 @@ src/
   js/075_balloons.js мини-игра «Лопни шарик» (окошко с шариками)
   js/076_coins.js    задания «Сколько шекелей?»: монеты 10, 5, 2 и 1 ₪
   js/078_method.js   страница «Как игра учит» для взрослых: тексты на двух языках и источники
+  js/079_geometry.js геометрия: фигуры, углы, стороны, сборка из частей (что какому возрасту — таблица PLAN)
   js/079_scales.js   мини-игра «Сундук с весами»: задания по возрасту и окошко с весами
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
   css/              шрифты, основной стиль, стили возраста, званий и шариков
@@ -60,6 +61,7 @@ node tests/exit.js dist/index.html ru shots/exit              # окно вых�
 node tests/tasks.js src/js                                   # генерация заданий, без браузера
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
 node tests/levels.js dist/index.html ru                       # уровни малышей: открываются при 80% (ru или he)
+node tests/geometry.js dist/index.html ru                     # геометрия: фигуры, углы, стороны, сборка (ru или he)
 node tests/method.js dist/index.html ru                       # страница «Как игра учит» (ru или he)
 node tests/twin.js dist/index.html ru                         # до 6 лет примеры повторены предметами (ru или he)
 node tests/parents.js dist/index.html ru                      # страница «Для родителей»: вкладки, настройки, семья (ru или he)

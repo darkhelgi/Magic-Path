@@ -4354,7 +4354,7 @@
   /* ---------- what the narrator says ---------- */
   var SAYS = {
     ru: {
-      right: ['Правильно!', 'Верно!', 'Молодец!', 'Отлично!', 'Точно!', 'Здорово!', 'Так держать!', 'Умница!',
+      right: ['Правильно!', 'Верно!', 'Отлично!', 'Точно!', 'Здорово!', 'Так держать!',
         'Великолепно!', 'В самую точку!', 'Замечательно!', 'Вот это да!'],
       wrong: ['Не совсем.', 'Ой, не та тропинка.', 'Почти получилось.', 'Ничего страшного.', 'Давай запомним.',
         'Эх, ошибка.', 'Бывает.'],
@@ -4374,6 +4374,46 @@
     ru: { forest: 'Лес тебя запутал.', mountain: 'Горы тебя запутали.', cave: 'Пещера тебя запутала.' },
     he: { forest: 'הַיַּעַר בִּלְבֵּל אוֹתְךָ.', mountain: 'הֶהָרִים בִּלְבְּלוּ אוֹתְךָ.', cave: 'הַמְּעָרָה בִּלְבְּלָה אוֹתְךָ.' }
   };
+  /* praise for the effort, not for the child (2.39, Oleg: «Ты не сдался!» instead of «Умница!»); said only where there
+     was effort: a mistake put right (fix), a right answer after a miss (miss), five in a row (run), a path won with mistakes (win).
+     [boy, girl] where the words change */
+  var EFFORT = {
+    ru: [
+      [['miss'], ['Ты не сдался!', 'Ты не сдалась!']],
+      [['miss', 'run'], ['Ты старался — и получилось!', 'Ты старалась — и получилось!']],
+      [['fix'], ['Ошибся — и исправил! Так и учатся.', 'Ошиблась — и исправила! Так и учатся.']],
+      [['fix'], ['Ты подумал и нашёл ответ!', 'Ты подумала и нашла ответ!']],
+      [['miss'], ['Посмотрел внимательно — и верно!', 'Посмотрела внимательно — и верно!']],
+      [['run', 'win'], ['С каждым разом получается лучше!']],
+      [['fix'], ['Трудное задание, а ты справился!', 'Трудное задание, а ты справилась!']],
+      [['run', 'win'], ['Терпение и труд всё перетрут!']],
+      [['win'], ['Ты сегодня хорошо потрудился!', 'Ты сегодня хорошо потрудилась!']],
+      [['fix'], ['Старание помогает: ответ найден!']]
+    ],
+    he: [
+      [['miss'], ['לֹא וִתַּרְתָּ!', 'לֹא וִתַּרְתְּ!']],
+      [['miss', 'run'], ['הִתְאַמַּצְתָּ, וְזֶה הִצְלִיחַ!', 'הִתְאַמַּצְתְּ, וְזֶה הִצְלִיחַ!']],
+      [['fix'], ['טָעִיתָ וְתִקַּנְתָּ! כָּךְ לוֹמְדִים.', 'טָעִית וְתִקַּנְתְּ! כָּךְ לוֹמְדִים.']],
+      [['fix'], ['חָשַׁבְתָּ וּמָצָאתָ אֶת הַתְּשׁוּבָה!', 'חָשַׁבְתְּ וּמָצָאת אֶת הַתְּשׁוּבָה!']],
+      [['miss'], ['הִסְתַּכַּלְתָּ טוֹב טוֹב, וְזֶה נָכוֹן!', 'הִסְתַּכַּלְתְּ טוֹב טוֹב, וְזֶה נָכוֹן!']],
+      [['run', 'win'], ['כָּל פַּעַם זֶה יוֹצֵא יוֹתֵר טוֹב!']],
+      [['fix'], ['מְשִׂימָה קָשָׁה, וְהִצְלַחְתָּ!', 'מְשִׂימָה קָשָׁה, וְהִצְלַחְתְּ!']],
+      [['run', 'win'], ['סַבְלָנוּת וְהַתְמָדָה עוֹזְרוֹת!']],
+      [['win'], ['עָבַדְתָּ יָפֶה הַיּוֹם!', 'עָבַדְתְּ יָפֶה הַיּוֹם!']],
+      [['fix'], ['הַמַּאֲמָץ מִשְׁתַּלֵּם: מָצָאנוּ אֶת הַתְּשׁוּבָה!']]
+    ]
+  };
+  function effort(when) {
+    var g = tr.girl() ? 1 : 0, list = EFFORT[LANG].filter(function (e) { return e[0].indexOf(when) >= 0; })
+      .map(function (e) { return e[1][Math.min(g, e[1].length - 1)]; });
+    /* with a recorded voice, only what is recorded: a line the synthesizer would read changes the voice mid-praise */
+    if (MyVoice.on() && MyVoice.count(LANG)) list = list.filter(function (q) { return !!MyVoice.plan(LANG, q); });
+    if (!list.length) return when === 'win' ? '' : pick('right');
+    var i, key = 'effort-' + when;
+    do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === lastPick[key]);
+    lastPick[key] = i;
+    return list[i];
+  }
   var lastPick = {};
   function pick(name) {
     var list = SAYS[LANG][name], i;
@@ -4517,6 +4557,7 @@
     [S_FIX, S_TALE, S_PART, S_NUM, S_LET, S_SYL, S_WORD, S_LOOK].forEach(function (q) { bySec[q] = []; secs.push(q); });
     var D = SAYS[LANG];
     D.right.concat(D.wrong, D.win).forEach(function (s) { add(S_FIX, s); });
+    EFFORT[LANG].forEach(function (e) { e[1].forEach(function (s) { add(S_FIX, s); }); });
     Object.keys(PLACE_SIGH[LANG]).forEach(function (k) { add(S_FIX, PLACE_SIGH[LANG][k]); });
     Object.keys(SCENES).forEach(function (k) {
       var q = SCENES[k];
@@ -5265,7 +5306,7 @@
         sinceReport = 0;
         var note = progressNote(t, gained); extra = note.extra; spoken = note.spoken;
       }
-      var praise = pick('right');
+      var praise = t.redo ? effort('fix') : S.history[S.history.length - 2] === 0 ? effort('miss') : S.streak === 5 ? effort('run') : pick('right');
       btn.classList.add('is-right');
       fillSlot(t.fill || t.answer);
       $('feedback').textContent = glue(rightText(t, praise), extra);
@@ -5684,7 +5725,7 @@
       renderEnd();
       if (won) {
         Sfx.fanfare();
-        endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') +
+        endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') + (S.errors ? ' ' + effort('win') : '').replace(/^ $/, '') +
           (S.mount ? tr(' Вот это удача! В сундуке ездовое животное: ') + tr(S.mount.name) + '!'
             : S.found ? tr(' В сундуке нашлась новая вещь: ') + tr(S.found.name) + '!' : tr(' В сундуке золотая звезда.')) +
           (S.opened ? tr(' Открыт уровень ') + S.opened + (ST <= 2 ? '' : tr(': примеры до ') + levelMax(S.opened)) + '!' : ''));

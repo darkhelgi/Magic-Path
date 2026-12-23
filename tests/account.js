@@ -56,11 +56,11 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     await again(B); await B.click('.player'); await menu(B); await enter(B, '', 'newpass1'); await B.waitForSelector('.ptab');
     ok(!/newpass1/.test(JSON.stringify(await saved(B))), 'the password is not kept on B');
 
-    /* forgotten: a sum, then a new password everywhere */
+    /* forgotten: a code from a letter, then a new password everywhere (more in tests/mail.js) */
     await again(B); await menu(B); await B.click('#acc-forgot');
-    await B.fill('#acc-sum', '1'); await B.fill('#acc-pass', 'third333'); await B.press('#acc-pass', 'Enter'); await msg(B); ok(!await B.$('.ptab'), 'a wrong sum');
-    const m = /(\d+) \+ (\d+)/.exec(await B.textContent('#acc-task')); await shot(B, 'forgot');
-    await B.fill('#acc-sum', String(+m[1] + +m[2])); await B.fill('#acc-pass', 'third333'); await B.press('#acc-pass', 'Enter'); await B.waitForSelector('.ptab');
+    ok(await B.inputValue('#acc-mail') === 'one@example.com', 'the letter goes to the e-mail of this account'); await B.press('#acc-mail', 'Enter'); await B.waitForSelector('#acc-code');
+    await B.fill('#acc-code', '000000'); await B.fill('#acc-pass', 'third333'); await B.press('#acc-pass', 'Enter'); await msg(B); ok(!await B.$('.ptab'), 'a wrong code'); await shot(B, 'forgot');
+    await B.fill('#acc-code', (await dump()).mails.pop().code); await B.fill('#acc-pass', 'third333'); await B.press('#acc-pass', 'Enter'); await B.waitForSelector('.ptab');
     ok((await dump()).users['one@example.com'].pass === 'third333', 'forgotten password');
     /* out, and in again: the cloud comes back by itself */
     await B.click('#ptab-family'); await B.click('#cloud-out'); await B.waitForSelector('#acc-pass'); await enter(B, '', 'third333'); await B.waitForSelector('.ptab');

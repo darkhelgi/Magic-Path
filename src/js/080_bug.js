@@ -131,7 +131,7 @@ var BugReport = (function () {
       if (url) URL.revokeObjectURL(url);
       box.remove();
       if (from && from.focus) from.focus();
-      if (sent) ctx.leave(); /* the button says "back to the game", so the parents' page closes too (2.52) */
+      if (sent) ctx.leave(); /* the button says "back to the game", so the parents' page closes too (2.54) */
     }
     /* before the parents' page hears it and closes as well */
     function esc27(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }

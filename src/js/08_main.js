@@ -12,13 +12,13 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.52';
+  var GAME_VERSION = '2.54';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
   /* the site of the game: the privacy policy and the deletion page live there */
   var SITE_URL = 'https://darkhelgi.github.io/Magic-Path/';
-  var CONTACT_MAIL = 'okalachov@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
+  var CONTACT_MAIL = 'magicpath.game@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
   var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, HOLD_MS = 5000;
   /* level 1 counts up to 10, each next level adds 5; three passed forests open the next level */
   /* Age stages (2.27): 1 — 3 years, 2 — 4 years, 3 — 5 years, 4 — 6–7 years (first grade), 5 — 8+ (for now as stage 4).
@@ -187,10 +187,12 @@
       f = { id: 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1000) };
       DB.parents.push(f);
     }
+    /* a corrected address is another account for the cloud */
+    if (f.email && mailKey(f.email) !== mailKey(email)) { delete f.on; delete f.wait; }
     /* children added before there were families join the first one */
     DB.players.forEach(function (q) { if (!q.parent) q.parent = f.id; });
     f.email = f.name = String(email).trim(); f.h = PassHash.make(pass); delete f.pin;
-    if (v) f.on = 1;
+    if (v) { f.on = 1; delete f.wait; }
     enterParent(f);
     if (v) cloudKeep(v);
     return f;
@@ -2341,11 +2343,18 @@
      o.locked  the parent still has to show who they are
      o.mail    a profile with an old code has to get an e-mail before going on
      o.other   offer another parent's account
-     o.done    called with a note for the parent once they are in */
+     o.done    called with a note for the parent once they are in
+     Since 2.53 the address is proved by a code from a letter, never by a link: the game may run as a file or as an app.
+     kind 'mail'    the code that proves the address of a new account (o.pass = the password just typed, kept only here)
+     kind 'forgot'  asks for a letter; 'reset' takes its code and a new password (o.to = the address, o.by = kind of code) */
   function accView(box, o, note, kind) {
     var f = o.f, sess = f && f.id === DB.parent ? cloudSess() : null;
     kind = kind || (!f ? 'new' : f.email ? 'pass' : o.locked ? 'code' : 'new');
-    var h = '<h3>' + (kind === 'pass' || kind === 'code' ? tr('Вход для родителя') : kind === 'forgot' ? ruHe('Новый пароль', 'סיסמה חדשה') : ruHe('Аккаунт родителя', 'חשבון ההורה')) + '</h3>', sum = 0;
+    var h = '<h3>' + (kind === 'pass' || kind === 'code' ? tr('Вход для родителя') : kind === 'forgot' || kind === 'reset' ? ruHe('Новый пароль', 'סיסמה חדשה')
+      : kind === 'mail' ? ruHe('Код из письма', 'הקוד מהמייל') : ruHe('Аккаунт родителя', 'חשבון ההורה')) + '</h3>', proved = null;
+    function link(id, label) { return '<button type="button" class="linkish" id="' + id + '">' + label + '</button>'; }
+    function codeField() { return field('acc-code', ruHe('Код из письма:', 'הקוד מהמייל:'), 'type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" dir="ltr"'); }
+    var forgot = link('acc-forgot', ruHe('Забыли пароль?', 'שכחתם את הסיסמה?')), more = link('acc-more', ruHe('Прислать ещё раз', 'שליחה חוזרת')), spam = ruHe(' Если письма нет, посмотрите в папке «Спам».', ' אם המייל לא הגיע, בדקו בתיקיית הספאם.');
     function field(id, label, attrs) { return '<div class="acc-f"><label for="' + id + '">' + label + '</label><input id="' + id + '" ' + attrs + '></div>'; }
     function passField(id, label, fresh) { return field(id, label, 'type="password" autocomplete="' + (fresh ? 'new' : 'current') + '-password" maxlength="72" dir="ltr"'); }
     var enter = '<button type="submit" class="tool is-main" id="acc-in"><span>' + tr('Войти') + '</span></button>';
@@ -2354,40 +2363,71 @@
         '<input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">' +
         '<button type="submit" class="tool"><span>' + tr('Войти') + '</span></button></form>';
     } else if (kind === 'new') {
-      h += '<p>' + (f ? ruHe('Теперь вместо кода одна почта и один пароль: для этой страницы, для новых игроков и для облака. Дети и их прогресс останутся.', 'במקום הקוד יש עכשיו דוא״ל וסיסמה אחת: לדף הזה, לשחקנים חדשים ולענן. הילדים וההתקדמות נשארים.')
+      h += '<p>' + (f && f.email ? ruHe('Введите правильный адрес и пароль, мы пришлём новый код. Дети и их прогресс останутся.', 'הזינו את הכתובת הנכונה וסיסמה, ונשלח קוד חדש. הילדים וההתקדמות נשארים.')
+        : f ? ruHe('Теперь вместо кода одна почта и один пароль: для этой страницы, для новых игроков и для облака. Дети и их прогресс останутся.', 'במקום הקוד יש עכשיו דוא״ל וסיסמה אחת: לדף הזה, לשחקנים חדשים ולענן. הילדים וההתקדמות נשארים.')
         : ruHe('Почту и пароль вводит родитель. К этому аккаунту привязаны дети, их прогресс и страница для родителей.', 'את הדוא״ל והסיסמה מזין ההורה. לחשבון הזה קשורים הילדים, ההתקדמות שלהם והדף להורים.')) + '</p>' +
         '<form class="acc" id="acc-form" autocomplete="on">' +
-        '<div class="acc-two">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr" value="' + esc((sess && sess.email) || '') + '"') +
+        '<div class="acc-two">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr" value="' + esc((sess && sess.email) || (f && f.email) || '') + '"') +
         passField('acc-pass', tr('Пароль (не короче 6 знаков):')) + '</div>' +
         (statsAsked() ? '' : '<label class="acc-ok"><input type="checkbox" id="acc-stats"><span>' + statsAsk() + '</span></label>') +
         '<p class="row">' + enter + (sess ? '' : '<button type="button" class="tool" id="acc-new"><span>' + tr('Создать аккаунт') + '</span></button>') + '</p></form>' +
+        '<p class="row acc-links">' + forgot + '</p>' +
         '<p class="hint">' + ruHe('Какие данные хранит игра и как их удалить: ', 'אילו נתונים המשחק שומר ואיך מוחקים אותם: ') +
         '<button type="button" class="linkish" id="acc-privacy">' + privacyName() + '</button></p>';
     } else if (kind === 'pass') {
       h += '<form class="acc" id="acc-form" autocomplete="on">' +
         field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" dir="ltr" readonly value="' + esc(f.email) + '"') +
         passField('acc-pass', ruHe('Пароль:', 'סיסמה:')) + '<p class="row">' + enter + '</p></form>' +
-        '<p class="row acc-links"><button type="button" class="linkish" id="acc-forgot">' + ruHe('Забыли пароль?', 'שכחתם את הסיסמה?') + '</button>' +
+        '<p class="row acc-links">' + forgot +
         (o.other ? '<button type="button" class="linkish" id="acc-other">' + ruHe('Другой родитель', 'הורה אחר') + '</button>' : '') + '</p>' +
         (o.other ? '<p class="hint">' + ruHe('Пароль нужен при каждом входе. Не сохраняйте его в браузере, если на этом устройстве играет ребёнок.', 'הסיסמה נדרשת בכל כניסה. אל תשמרו אותה בדפדפן אם ילד משחק במכשיר הזה.') + '</p>' : '');
-    } else {
-      var a = 100 + Math.floor(Math.random() * 400), b = 100 + Math.floor(Math.random() * 400); sum = a + b;
-      h += '<p>' + ruHe('Решите пример, чтобы мы знали, что это взрослый, и придумайте новый пароль для ', 'פתרו את התרגיל כדי שנדע שזה מבוגר, ובחרו סיסמה חדשה עבור ') + '<b dir="ltr">' + esc(f.email) + '</b>.</p>' +
-        '<form class="acc" id="acc-form">' + field('acc-sum', '<bdi dir="ltr" id="acc-task">' + a + ' + ' + b + ' =</bdi>', 'type="text" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr"') +
-        passField('acc-pass', tr('Пароль (не короче 6 знаков):'), true) +
-        '<p class="row"><button type="submit" class="tool is-main"><span>' + ruHe('Сменить пароль и войти', 'החלפת הסיסמה וכניסה') + '</span></button>' +
+    } else if (kind === 'forgot') {
+      h += '<p>' + ruHe('Пришлём на почту код. С ним можно придумать новый пароль. Дети и их прогресс останутся.', 'נשלח קוד לדוא״ל, ואיתו אפשר לבחור סיסמה חדשה. הילדים וההתקדמות נשארים.') + '</p>' +
+        '<form class="acc" id="acc-form">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr"' + (f && f.email ? ' readonly' : '') + ' value="' + esc((f && f.email) || o.to || '') + '"') +
+        '<p class="row"><button type="submit" class="tool is-main"><span>' + ruHe('Прислать код', 'שליחת קוד') + '</span></button>' +
         '<button type="button" class="tool" id="acc-back"><span>' + ruHe('Назад', 'חזרה') + '</span></button></p></form>';
+    } else if (kind === 'reset') {
+      /* the server does not say whether such an account exists, so neither does the game */
+      h += '<p>' + ruHe('Если аккаунт с почтой ', 'אם קיים חשבון עם הדוא״ל ') + '<b dir="ltr">' + esc(o.to) + '</b>' + ruHe(' есть, на неё придёт письмо с кодом.', ', יגיע אליו מייל עם קוד.') + spam + '</p>' +
+        '<form class="acc" id="acc-form">' + codeField() + passField('acc-pass', ruHe('Новый пароль (не короче 6 знаков):', 'סיסמה חדשה (לפחות 6 תווים):'), true) +
+        '<p class="row"><button type="submit" class="tool is-main"><span>' + ruHe('Сменить пароль и войти', 'החלפת הסיסמה וכניסה') + '</span></button>' +
+        '<button type="button" class="tool" id="acc-back"><span>' + ruHe('Назад', 'חזרה') + '</span></button></p></form><p class="row acc-links">' + more + '</p>';
+    } else {
+      h += '<p>' + ruHe('На адрес ', 'לכתובת ') + '<b dir="ltr">' + esc(f.email) + '</b>' + ruHe(' отправлено письмо с кодом. Введите код, и прогресс детей будет сохраняться в облако.', ' נשלח מייל עם קוד. הזינו את הקוד, וההתקדמות של הילדים תישמר בענן.') + spam + '</p>' +
+        '<form class="acc" id="acc-form">' + codeField() +
+        '<p class="row"><button type="submit" class="tool is-main"><span>' + ruHe('Подтвердить', 'אישור') + '</span></button>' +
+        '<button type="button" class="tool" id="acc-later"><span>' + ruHe('Позже', 'אחר כך') + '</span></button></p></form>' +
+        '<p class="row acc-links">' + more + link('acc-fix', ruHe('Исправить адрес', 'תיקון הכתובת')) + '</p>';
     }
     box.innerHTML = h + '<p class="acc-msg" id="acc-msg" role="status">' + esc(note || '') + '</p>';
     function el(id) { return box.querySelector('#' + id); }
     function say(t) { if (el('acc-msg')) el('acc-msg').textContent = t; }
-    function wait(job) {
+    function wait(job, then) {
       if (cloudBusy) return;
       cloudBusy = true; say(tr('Подключаюсь…'));
+      var typed = el('acc-pass') ? el('acc-pass').value : '';
+      askCode = '';
       /* the message is painted before the password is worked out */
       setTimeout(function () {
-        job().then(function (n) { cloudBusy = false; if (box.isConnected) o.done(n || ''); }, function (e) { cloudBusy = false; say(e.own || cloudWhy(e)); });
+        job().then(function (n) {
+          cloudBusy = false;
+          if (!box.isConnected) return;
+          if (then) then(n); else if (askCode && askCode === DB.parent) accView(box, accCodeFor(o, typed), '', 'mail'); else o.done(n || '');
+        }, function (e) { cloudBusy = false; say(e.own || cloudWhy(e)); });
       }, 30);
+    }
+    function address() {
+      var mail = mailKey(el('acc-mail').value);
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return mail;
+      say(tr('Проверьте адрес почты.')); el('acc-mail').focus(); return '';
+    }
+    function code() {
+      var c = el('acc-code').value.replace(/\D/g, '');
+      if (c.length >= 6) return c;
+      say(ruHe('Введите код из письма, только цифры.', 'הזינו את הקוד מהמייל, ספרות בלבד.')); el('acc-code').focus(); return '';
+    }
+    function ask(mail) {
+      wait(function () { return codeAsk(mail); }, function (r) { accView(box, Object.assign({}, o, { to: mail, by: r.by }), r.note, 'reset'); });
     }
     function passed() {
       var pass = el('acc-pass').value;
@@ -2395,8 +2435,8 @@
       say(tr('Пароль должен быть не короче 6 знаков.')); el('acc-pass').focus(); return '';
     }
     function go(create) {
-      var mail = mailKey(el('acc-mail').value), pass;
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { say(tr('Проверьте адрес почты.')); el('acc-mail').focus(); return; }
+      var mail = address(), pass;
+      if (!mail) return;
       var yes = el('acc-stats') && el('acc-stats').checked;
       if ((pass = passed())) wait(function () {
         var asked = el('acc-stats');
@@ -2413,34 +2453,84 @@
     } else onSend(el('acc-form'), function (e) {
       e.preventDefault();
       if (kind === 'new') { go(false); return; }
-      if (kind === 'forgot' && parseInt(el('acc-sum').value, 10) !== sum) { accView(box, o, tr('Ответ неверный. Попробуйте другой пример.'), 'forgot'); return; }
-      var pass = passed();
-      if (pass) wait(function () { return kind === 'forgot' ? accChange(f, pass).then(function () { enterParent(f); return accNoteChanged(); }) : accUnlock(f, pass); });
+      if (kind === 'forgot') { var to = address(); if (to) ask(to); return; }
+      var c = kind === 'mail' || (kind === 'reset' && !proved) ? code() : '-', pass = c && (kind === 'mail' ? o.pass : passed());
+      if (!c || (!pass && kind !== 'mail')) return;
+      wait(kind === 'pass' ? function () { return accUnlock(f, pass); } : function () {
+        /* a code works once: when only the second step failed, the next try goes on from there */
+        return (proved ? Promise.resolve(proved) : codeCheck(kind === 'mail' ? f.email : o.to, c, kind === 'mail' ? 'email' : o.by)).then(function (v) {
+          proved = v;
+          return kind === 'mail' ? accProved(f, pass, v) : accReset(o.to, pass, v, f);
+        });
+      });
     });
+    if (el('acc-more')) el('acc-more').addEventListener('click', function () {
+      if (kind === 'reset') ask(o.to);
+      else wait(function () { return net('/auth/v1/resend', { method: 'POST', body: { type: 'signup', email: f.email } }); }, function () { say(ruHe('Отправили новое письмо. Прежний код больше не подойдёт.', 'שלחנו מייל חדש. הקוד הקודם כבר לא יתאים.')); });
+    });
+    if (el('acc-later')) el('acc-later').addEventListener('click', function () {
+      /* the family tab says it by itself */
+      o.done(o.other || o.quiet ? '' : ruHe('Почта ещё не подтверждена, поэтому прогресс хранится только на этом устройстве.', 'הדוא״ל עדיין לא אושר, ולכן ההתקדמות נשמרת רק במכשיר הזה.'));
+    });
+    if (el('acc-fix')) el('acc-fix').addEventListener('click', function () { accView(box, o, '', 'new'); });
     if (el('acc-privacy')) el('acc-privacy').addEventListener('click', openPrivacy);
     if (el('acc-new')) el('acc-new').addEventListener('click', function () { go(true); });
-    if (el('acc-forgot')) el('acc-forgot').addEventListener('click', function () { accView(box, o, '', 'forgot'); });
+    if (el('acc-forgot')) el('acc-forgot').addEventListener('click', function () { accView(box, Object.assign({}, o, { to: el('acc-mail').value.trim() }), '', 'forgot'); });
     if (el('acc-back')) el('acc-back').addEventListener('click', function () { accView(box, o); });
     if (el('acc-other')) el('acc-other').addEventListener('click', function () { accView(box, { done: o.done }); });
     var first = box.querySelector('input:not([readonly])'); if (first && !o.quiet) first.focus();
   }
   function accNoteChanged() { return ruHe('Пароль изменён.', 'הסיסמה הוחלפה.'); }
   function accBad() { return { own: ruHe('Пароль не подошёл.', 'הסיסמה לא מתאימה.') }; }
-  function isDown(e) { return e.code === 'offline' || e.status === 404 || e.status === 429 || e.status >= 500; }
+  function isDown(e) { return e.code === 'offline' || e.code === 'email_address_not_authorized' || e.status === 404 || e.status === 429 || e.status >= 500; }
   function isWrong(e) { return /invalid login|invalid_credentials/i.test(e.message + e.code); }
+  /* the password is right, but nobody has shown yet that the address is theirs */
+  function isUnproved(e) { return e.code === 'confirm' || /not confirmed|email_not_confirmed/i.test(e.message + e.code); }
+  function isOften(e) { return /rate_limit|security purposes/i.test(e.message + e.code); }
+  /* askCode: the parent whose address turned out to be unproved during the last call; f.wait remembers it */
+  var askCode = '';
+  function accWaits(f) { f.on = 1; f.wait = 1; askCode = f.id; store(); return ''; }
+  function accCodeFor(o, pass) { return Object.assign({}, o, { f: parentNow(), pass: pass }); }
+  /* a letter with a code for a new password. An account that only this device knows yet is made in the cloud by the same
+     letter. The answer is the kind of code to expect */
+  function codeAsk(mail) {
+    var f = parentBy(mail), own = !!(f && !f.on), r = { by: own ? 'email' : 'recovery', note: '' };
+    return net(own ? '/auth/v1/otp' : '/auth/v1/recover', { method: 'POST', body: own ? { email: mail, create_user: true } : { email: mail } }).then(function () { return r; }, function (e) {
+      /* asked twice within a minute: the first letter still counts, so there must be a place for its code */
+      if (isOften(e)) { r.note = cloudWhy(e); return r; }
+      if (e.code === 'offline') e.own = ruHe('Чтобы сменить пароль, нужен интернет: код приходит в письме.', 'כדי להחליף סיסמה צריך אינטרנט: הקוד מגיע במייל.');
+      throw e;
+    });
+  }
+  function codeCheck(mail, code, type) {
+    return net('/auth/v1/verify', { method: 'POST', body: { type: type, email: mail, token: code } }).then(function (j) { var v = sessFrom(j); v.email = v.email || mail; return v; });
+  }
+  function passPut(v, pass) {
+    return net('/auth/v1/user', { method: 'PUT', token: v.at, body: { password: pass } }).catch(function (e) { if (e.code !== 'same_password') throw e; });
+  }
+  /* the account may have been started earlier with another password, even by a stranger: the one typed here wins */
+  function accProved(f, pass, v) {
+    return (pass ? passPut(v, pass) : Promise.resolve()).then(function () {
+      if (pass) adoptParent(f.email, pass, v); else { f.on = 1; delete f.wait; store(); cloudKeep(v); }
+      return accSync();
+    });
+  }
+  function accReset(mail, pass, v, f) {
+    return passPut(v, pass).then(function () { adoptParent(mail, pass, v, f); return accSync(); }).then(function (n) { return accNoteChanged() + (n ? ' ' + n : ''); });
+  }
   /* sign in or sign up with an e-mail; without the internet a new account starts on this device and joins the cloud later */
   function accEnter(email, pass, create, old) {
     var here = parentBy(email);
     if (here && here !== old && PassHash.check(pass, here.h)) { adoptParent(email, pass, null, old); return soon(accJoin(here, pass)); }
     return cloudAuth(email, pass, create).then(function (v) { adoptParent(email, pass, v, old); return accSync(); }, function (e) {
+      if (!create && isUnproved(e)) return accWaits(adoptParent(email, pass, null, old));
       if (!create || !(isDown(e) || e.code === 'confirm')) {
         if (e.code === 'offline') e.own = ruHe('Нет связи с интернетом. В готовый аккаунт можно войти, когда связь появится. Новый аккаунт можно создать и сейчас.', 'אין חיבור לאינטרנט. לחשבון קיים אפשר להיכנס כשהחיבור יחזור. חשבון חדש אפשר ליצור גם עכשיו.');
         throw e;
       }
-      if (here) throw accBad();
+      if (here && (here !== old || (!here.h && e.code !== 'confirm'))) throw accBad();
       var f = adoptParent(email, pass, null, old);
-      if (e.code === 'confirm') { f.on = 1; store(); return cloudWhy(e); }
-      return accLater();
+      return e.code === 'confirm' ? accWaits(f) : accLater();
     });
   }
   function accLater() { return ruHe('Аккаунт создан на этом устройстве. К облаку он подключится, когда вы войдёте с интернетом.', 'החשבון נוצר במכשיר הזה. הוא יתחבר לענן כשתיכנסו עם חיבור לאינטרנט.'); }
@@ -2449,6 +2539,7 @@
   function accUnlock(f, pass) {
     if (f.h && PassHash.check(pass, f.h)) { enterParent(f); return soon(accJoin(f, pass)); }
     return cloudAuth(f.email, pass, false).then(function (v) { adoptParent(f.email, pass, v); return accSync(); }, function (e) {
+      if (isUnproved(e)) return accWaits(adoptParent(f.email, pass, null));
       /* a profile from a backup file has no password of its own */
       if (!f.h && !f.on && (isWrong(e) || isDown(e))) return accEnter(f.email, pass, true, f);
       throw isWrong(e) || (f.h && isDown(e)) ? accBad() : e;
@@ -2460,12 +2551,13 @@
   function accJoin(f, pass) {
     if (cloudSess()) return Promise.resolve('');
     function other() { return ruHe('В облаке у этой почты другой пароль. Введите его на вкладке «Семья», чтобы подключиться.', 'בענן יש לדוא״ל הזה סיסמה אחרת. הזינו אותה בלשונית «משפחה» כדי להתחבר.'); }
-    function ok(v) { if (DB.parent !== f.id) return ''; f.on = 1; store(); cloudKeep(v); return accSync(); }
+    function ok(v) { if (DB.parent !== f.id) return ''; f.on = 1; delete f.wait; store(); cloudKeep(v); return accSync(); }
     return cloudAuth(f.email, pass, false).then(ok, function (e) {
+      if (isUnproved(e)) return accWaits(f);
       if (!isWrong(e)) return cloudWhy(e);
       if (f.on) return other();
       return cloudAuth(f.email, pass, true).then(ok, function (e2) {
-        if (e2.code === 'confirm') { f.on = 1; store(); }
+        if (e2.code === 'confirm') return accWaits(f);
         return /already registered|user_already_exists/i.test(e2.message + e2.code) ? other() : cloudWhy(e2);
       });
     });
@@ -2479,8 +2571,8 @@
   function accChange(f, pass) {
     var job = Promise.resolve();
     if (f.on) job = (f.id === DB.parent ? cloudToken() : Promise.resolve(null)).then(function (v) {
-      if (!v) throw { own: ruHe('Пароль можно сменить только там, где вход уже выполнен. Напишите нам: ', 'אפשר להחליף סיסמה רק במכשיר שבו כבר נכנסתם. כתבו לנו: ') + CONTACT_MAIL };
-      return net('/auth/v1/user', { method: 'PUT', token: v.at, body: { password: pass } }).catch(function (e) { if (e.code !== 'same_password') throw e; });
+      if (!v) throw { own: ruHe('Облако сейчас не подключено. Подключите его или выйдите и нажмите «Забыли пароль?».', 'הענן לא מחובר עכשיו. חברו אותו, או צאו ולחצו על «שכחתם את הסיסמה?».') };
+      return passPut(v, pass);
     });
     return job.then(function () { f.h = PassHash.make(pass); store(); });
   }
@@ -2527,6 +2619,7 @@
     }, function (e) {
       if (isWrong(e) && fits) { e.here = true; e.own = ruHe('В облаке нет аккаунта с такой почтой и паролем: его уже удалили или сменили пароль на другом устройстве. Можно удалить данные только здесь.', 'בענן אין חשבון עם הדוא״ל והסיסמה האלה: הוא כבר נמחק, או שהסיסמה הוחלפה במכשיר אחר. אפשר למחוק את הנתונים רק כאן.'); }
       else if (isWrong(e)) e.own = accBad().own;
+      else if (isUnproved(e) && fits) { e.here = true; e.own = ruHe('Почта не подтверждена, на сервере есть только её адрес. Чтобы стереть и его, сначала подтвердите почту. Или удалите данные только здесь.', 'הדוא״ל לא אושר, ובשרת נמצאת רק הכתובת. כדי למחוק גם אותה, אשרו קודם את הדוא״ל. או מחקו את הנתונים רק כאן.'); }
       else if (e.code === 'offline') e.own = ruHe('Чтобы удалить аккаунт, нужен интернет: его копия хранится на сервере. Пока ничего не удалено.', 'כדי למחוק את החשבון צריך אינטרנט: העותק שלו נשמר בשרת. עדיין לא נמחק דבר.');
       throw e;
     });
@@ -2714,7 +2807,8 @@
           var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
           if (!r.ok) {
             var er = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status));
-            er.status = r.status; er.code = j && (j.code || j.error_code); throw er;
+            er.status = r.status; /* the sign-in server puts the number of the answer into `code` and the word into `error_code` */
+            er.code = j && (typeof j.code === 'string' ? j.code : j.error_code || j.code); throw er;
           }
           return j;
         });
@@ -2736,7 +2830,11 @@
   function cloudAuth(email, pass, create) {
     return net(create ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pass } })
       .then(function (j) {
-        if (!j || !j.access_token) { var e = new Error('confirm'); e.code = 'confirm'; throw e; }
+        if (!j || !j.access_token) {
+          /* while letters are on, the server does not say that the address is taken: it answers with a person who has no identities */
+          var u = j && (j.user || j), e = new Error(u && Array.isArray(u.identities) && !u.identities.length ? 'user_already_exists' : 'confirm');
+          e.code = e.message; throw e;
+        }
         var v = sessFrom(j); v.email = v.email || email; return v;
       });
   }
@@ -2748,10 +2846,12 @@
   function cloudWhy(e) {
     var m = String((e && e.message) || ''), c = e && e.code;
     if (c === 'offline') return tr('Нет связи с интернетом.');
-    if (c === 'confirm') return tr('Мы отправили письмо: подтвердите адрес и потом войдите.');
+    if (/otp_expired|expired or is invalid/i.test(m + c)) return ruHe('Код не подошёл или устарел. Проверьте цифры или попросите новый.', 'הקוד לא מתאים או שפג תוקפו. בדקו את הספרות או בקשו קוד חדש.');
+    if (e && isOften(e)) return ruHe('Слишком часто. Подождите пару минут и попробуйте снова. Если письмо уже пришло, его код действует.', 'יותר מדי בקשות. חכו כמה דקות ונסו שוב. אם המייל כבר הגיע, הקוד שבו תקף.');
+    if (/email_address_not_authorized|error sending/i.test(m + c)) return ruHe('Письмо не отправилось. Попробуйте позже или напишите нам: ', 'המייל לא נשלח. נסו שוב מאוחר יותר או כתבו לנו: ') + CONTACT_MAIL;
     if (/invalid login|invalid_credentials/i.test(m + c)) return tr('Неверная почта или пароль.');
     if (/already registered|user_already_exists/i.test(m + c)) return tr('Такой аккаунт уже есть. Нажмите «Войти».');
-    if (/not confirmed|email_not_confirmed/i.test(m + c)) return ruHe('Адрес ещё не подтверждён: откройте письмо от игры.', 'הכתובת עדיין לא אושרה: פתחו את המייל מהמשחק.');
+    if (/not confirmed|email_not_confirmed/i.test(m + c)) return ruHe('Почта ещё не подтверждена.', 'הדוא״ל עדיין לא אושר.');
     if (/password/i.test(m)) return tr('Пароль должен быть не короче 6 знаков.');
     if (/email/i.test(m)) return tr('Проверьте адрес почты.');
     if (e && (e.status === 404 || c === 'PGRST205' || c === '42P01')) return tr('Сервер рейтинга ещё не настроен.');
@@ -2930,7 +3030,8 @@
     var f = parentNow() || {}, v = cloudSess(), kids = kidsOf();
     if (!f.email) return '<section class="cloudbox" id="cloudbox"></section>';
     var out = '<section class="cloudbox" id="cloudbox"><h3>' + ruHe('Аккаунт родителя', 'חשבון ההורה') + '</h3><p>' + tr('Вы вошли как ') + '<b dir="ltr">' + esc(f.email) + '</b>. ' +
-      (v ? tr('Прогресс детей сохраняется в облако после каждой тропы.') : ruHe('Облако пока не подключено, прогресс хранится только здесь.', 'הענן עדיין לא מחובר, ההתקדמות נשמרת רק כאן.')) + '</p>';
+      (v ? tr('Прогресс детей сохраняется в облако после каждой тропы.') : f.wait ? ruHe('Почта ещё не подтверждена, поэтому прогресс хранится только здесь. Введите пароль, потом код из письма.', 'הדוא״ל עדיין לא אושר, ולכן ההתקדמות נשמרת רק כאן. הזינו את הסיסמה ואחר כך את הקוד מהמייל.')
+        : ruHe('Облако пока не подключено, прогресс хранится только здесь.', 'הענן עדיין לא מחובר, ההתקדמות נשמרת רק כאן.')) + '</p>';
     out += v ? '<p class="row"><button type="button" class="tool" id="cloud-sync"><span>' + tr('Сохранить в облако сейчас') + '</span></button>' +
       '<button type="button" class="tool" id="cloud-pull"><span>' + tr('Загрузить детей из облака') + '</span></button></p>'
       : '<form class="gate" id="join-form"><label for="join-pass">' + ruHe('Пароль, чтобы подключить облако:', 'סיסמה לחיבור הענן:') + '</label><input id="join-pass" class="is-long" type="password" autocomplete="current-password" maxlength="72" dir="ltr">' +
@@ -3022,10 +3123,15 @@
         if (cloudBusy || !pass) return;
         cloudBusy = true; say(tr('Подключаюсь…'));
         /* the password typed here is the one the cloud accepts, so it becomes the password of this device too */
+        askCode = '';
         cloudAuth(f.email, pass, false).then(function (v) { adoptParent(f.email, pass, v); return accSync(); }, function (er) {
+          if (isUnproved(er)) return accWaits(adoptParent(f.email, pass, null));
           if (!isWrong(er) || f.on || !PassHash.check(pass, f.h)) throw er;
           return accJoin(f, pass);
-        }).then(function (n) { cloudBusy = false; cloudNote = n; again(); }, function (er) { cloudBusy = false; say(isWrong(er) ? accBad().own : cloudWhy(er)); });
+        }).then(function (n) {
+          cloudBusy = false; cloudNote = n;
+          if (askCode === f.id && $('cloudbox')) accView($('cloudbox'), accCodeFor({ other: true, done: function (n) { cloudNote = n; again(); } }, pass), '', 'mail'); else again();
+        }, function (er) { cloudBusy = false; say(isWrong(er) ? accBad().own : cloudWhy(er)); });
       });
       return;
     }

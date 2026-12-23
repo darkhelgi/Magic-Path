@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.41** (страница «Как игра учит»: педагогическая основа игры на русском и на иврите). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.42** (до 6 лет каждый пример до 20 повторён предметами; в 2.41 — страница «Как игра учит»). Что менялось — в [docs/reports](docs/reports).
 
 ## Как устроен репозиторий
 
@@ -59,6 +59,7 @@ node tests/tasks.js src/js                                   # генераци�
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
 node tests/levels.js dist/index.html ru                       # уровни малышей: открываются при 80% (ru или he)
 node tests/method.js dist/index.html ru                       # страница «Как игра учит» (ru или he)
+node tests/twin.js dist/index.html ru                         # до 6 лет примеры повторены предметами (ru или he, до 4 минут)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере
 node tests/stats_test.js dist/index.html dist/admin.html     # анонимная статистика и админка (нужен локальный PostgreSQL, база tropinka_test)

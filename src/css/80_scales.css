@@ -1,4 +1,4 @@
-/* 2.42: the chest on the scales */
+/* 2.43: the chest on the scales */
 .sc-box { position: fixed; inset: 0; z-index: 60; background: rgba(8, 24, 20, .55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; }
 .sc-win { position: relative; width: min(94vw, 1180px); height: min(92vh, 800px); border-radius: 28px; overflow: hidden; color: #123b33;
   background: linear-gradient(#cfeaf0 0%, #e6f3dc 58%, #b9d79a 72%, #9cc27d 100%); box-shadow: 0 18px 60px rgba(0, 0, 0, .45), 0 0 0 6px #ffd34d; display: flex; flex-direction: column; }

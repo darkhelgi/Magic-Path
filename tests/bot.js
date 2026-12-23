@@ -52,7 +52,7 @@ const fs = require('fs');
           ['aria-label', 'data-say', 'title', 'placeholder'].forEach(a => { const v = e.getAttribute(a); if (v && /[А-Яа-яЁё]/.test(v)) texts.push(a + ':' + v.slice(0, 90)); });
         });
       }
-      /* the chest on the scales (2.42): mark the next weight of an exact set; a weight that does not fit is taken off */
+      /* the chest on the scales (2.43): mark the next weight of an exact set; a weight that does not fit is taken off */
       document.querySelectorAll('.sc-item.bot-next').forEach(e => e.classList.remove('bot-next'));
       if (document.querySelector('.sc-box') && !document.querySelector('.sc-svg.is-open')) {
         const v = q => [...document.querySelectorAll(q)], w = a => a.reduce((x, e) => x + +e.dataset.v, 0);

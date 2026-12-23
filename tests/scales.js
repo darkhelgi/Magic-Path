@@ -1,4 +1,4 @@
-// The chest on the scales (2.42): a child of the given age meets the locked chest, makes the pan too heavy, takes the weight off, then finds the exact weight by itself.
+// The chest on the scales (2.43): a child of the given age meets the locked chest, makes the pan too heavy, takes the weight off, then finds the exact weight by itself.
 // Checks that the beam leans the right way, the chest opens only on the exact weight, and the path goes on.
 // node tests/scales.js dist/index.html ru 7 shots/scales [level] [width] [height] [drag]
 // The chest is called at once; with WALK=1 the child walks the path to it (ages 3–5: no monster on the way at 3 and 4).

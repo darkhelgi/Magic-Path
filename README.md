@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.42** (сундук с весами: он открывается, когда вес поставлен точно). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.43** (сундук с весами: он открывается, когда вес поставлен точно). Что менялось — в [docs/reports](docs/reports).
 
 ## Как устроен репозиторий
 
@@ -56,10 +56,12 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 Свой Chrome можно указать переменной `CHROME=/путь/к/chrome`.
 
 ```
+node tests/exit.js dist/index.html ru shots/exit              # окно выхода и возврат на заглавный экран
 node tests/tasks.js src/js                                   # генерация заданий, без браузера
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
 node tests/levels.js dist/index.html ru                       # уровни малышей: открываются при 80% (ru или he)
 node tests/method.js dist/index.html ru                       # страница «Как игра учит» (ru или he)
+node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере

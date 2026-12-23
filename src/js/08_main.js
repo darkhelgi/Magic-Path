@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.42';
+  var GAME_VERSION = '2.43';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -79,9 +79,10 @@
   })();
   function storeNote() { return canStore ? '' : '<p class="hint">' + tr('Этот браузер не сохраняет данные игры: игроки и прогресс пропадут, когда страница закроется. Откройте игру там же, где играли раньше, или установите её как приложение.') + '</p>'; }
 
+  var DRILL_FIRST = 2; /* a balloon game owed from an earlier path waits for two tasks of the new one */
   function fresh() {
     return { phase: 'start', level: 1, opened: 0, done: 0, total: BASE, errors: 0, right: 0, gloom: 0, streak: 0,
-      history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, found: null, redo: [],
+      history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, found: null, redo: [], drillAt: DRILL_FIRST, drills: 0,
       miss: 0, run: 0, mount: null };
   }
   var S = fresh();
@@ -239,7 +240,7 @@
   /* ---------- experience and ranks (2.28), as in the Geo game ----------
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
-     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.42).
+     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.43).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -321,6 +322,24 @@
       i--;
     }
     return null;
+  }
+  /* 2.42, Hebrew only: a letter missed again after it had come back is owed a balloon game of its own, two tasks later.
+     The debt sits in the statistics (s.bl), so a path that ends first leaves it to the next one; three right answers cancel it.
+     After a game the count starts anew (s.bw): it takes two more mistakes on the letter to earn another. */
+  var DRILL_MISSES = 2, DRILL_WAIT = 2, DRILLS_A_PATH = 2;
+  function noteDrill(t) {
+    if (LANG !== 'he' || ST === 1 || t.kind !== 'letter' || !LogicHe.NAME[t.stat]) return;
+    var s = P.stats[t.stat];
+    if (!s || s.bl || s.w - (s.bw | 0) < DRILL_MISSES) return;
+    /* a second letter waits its turn and does not push the first one's game back */
+    if (!Object.keys(P.stats).some(function (k) { return P.stats[k] && P.stats[k].bl; })) S.drillAt = Math.max(S.drillAt, S.done + DRILL_WAIT);
+    s.bl = 1;
+  }
+  function drillDue() {
+    if (LANG !== 'he' || ST === 1 || S.drills >= DRILLS_A_PATH || S.done < S.drillAt) return null;
+    var known = plan(S.level).letters;
+    return Object.keys(P.stats).filter(function (k) { return P.stats[k] && P.stats[k].bl && known.indexOf(k) >= 0; })
+      .sort(function (a, b) { return P.stats[b].w - P.stats[a].w; })[0] || null;
   }
   /* lifetime count of [right, wrong] answers per example and per letter, for the parents' page */
   function tally(key, ok) {
@@ -649,7 +668,7 @@
       }
       return {
         has: !!PACKS && typeof fetch === 'function',
-        /* the daylight picture of a sprite this scene has, for the windows over the game (2.42) */
+        /* the daylight picture of a sprite this scene has, for the windows over the game (2.43) */
         picture: function (name) { return img[name] ? img[name][0].src : ''; },
         prepare: function (names, pack) {
           if (!PACKS) return;
@@ -2075,7 +2094,7 @@
   }
 
   function toStart() {
-    run++; Voice.stop(); S = fresh();
+    run++; Voice.stop(); S = fresh(); Scene.monster(-1);
     woods = newWoods(); woodsUsed = false; Scene.grow(woods.seed, woods.horizon, woods.kind);
     Scene.snap();
     if (DB.current) renderStart(); else renderWho();
@@ -2108,7 +2127,7 @@
         Sfx.unlock();
         usePlayer(b.getAttribute('data-id'));
         renderStart();
-        Voice.say(tr('Привет, ') + playerName() + tr('! Идём в путь.'));
+        greet(playerName());
       });
     });
     if ($('btn-family')) $('btn-family').addEventListener('click', function () { renderFamily(); });
@@ -2149,7 +2168,7 @@
         Sfx.unlock();
         addPlayer(name, +btn.getAttribute('data-age'));
         renderStart();
-        Voice.say(tr('Привет, ') + name + tr('! Идём в путь.'));
+        greet(name);
       });
     });
     $('btn-age-back').addEventListener('click', function () { Voice.stop(); renderWho(); });
@@ -3027,12 +3046,36 @@
     var m = mastery(level);
     return passedAt(level) >= FORESTS && m.known >= m.need;
   }
+  /* what is still needed for the next level, said in plain words (2.39; it was "усвоено 12 из 40 (нужно 30)") */
   function masteryLine(level) {
-    var m = mastery(level), n = Math.min(passedAt(level), FORESTS);
+    var m = mastery(level), n = Math.min(passedAt(level), FORESTS), left = Math.max(0, m.need - m.known), pl = Math.max(0, FORESTS - n), nx = level + 1;
     if (ST <= 2) return LANG === 'he' ? 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + '% (צָרִיךְ ' + m.need + '%), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.'
       : 'До уровня ' + (level + 1) + ': усвоено ' + m.known + '% (нужно ' + m.need + '%), пройдено троп ' + n + ' из ' + FORESTS + '.';
-    if (LANG === 'he') return 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + ' מִתּוֹךְ ' + m.total + ' (צָרִיךְ ' + m.need + '), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.';
-    return 'До уровня ' + (level + 1) + ': усвоено ' + m.known + ' из ' + m.total + ' (нужно ' + m.need + '), пройдено троп ' + n + ' из ' + FORESTS + '.';
+    if (LANG === 'he') {
+      var hl = left === 1 ? 'עוֹד מְשִׂימָה אַחַת' : 'עוֹד ' + left + ' מְשִׂימוֹת', hp = pl === 1 ? 'עוֹד שְׁבִיל אֶחָד' : 'עוֹד ' + pl + ' שְׁבִילִים';
+      if (!left && !pl) return 'רָמָה ' + nx + ' כִּמְעַט פְּתוּחָה!';
+      return 'כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + nx + ', ' + (left ? 'צָרִיךְ לִלְמֹד ' + hl + (pl ? ' וְלַעֲבֹר ' + hp : '') : 'צָרִיךְ לַעֲבֹר ' + hp) + '.';
+    }
+    if (!left && !pl) return 'Уровень ' + nx + ' вот-вот откроется!';
+    var paths = pl + ' ' + ruNoun(pl, ['тропу', 'тропы', 'троп']);
+    return 'Чтобы открыть уровень ' + nx + ', ' + (left ? 'нужно выучить ещё ' + left + ' ' + ruNoun(left, ['задание', 'задания', 'заданий']) +
+      (pl ? ' и пройти ещё ' + paths : '') : 'осталось пройти ещё ' + paths) + '.';
+  }
+  /* how many paths today, for the footprints on the end screen */
+  function pathsLine(n) {
+    if (LANG === 'he') return n === 1 ? 'זֶה הַשְּׁבִיל הָרִאשׁוֹן הַיּוֹם.' : 'הַיּוֹם עָבַרְנוּ ' + n + ' שְׁבִילִים.';
+    return n === 1 ? 'Это первая тропа за сегодня.' : 'Сегодня пройдено ' + n + ' ' + ruNoun(n, ['тропа', 'тропы', 'троп']) + '.';
+  }
+  /* right and wrong answers on the green and red cards */
+  function scoreLine(r, e) {
+    if (LANG === 'he') return r + ' תְּשׁוּבוֹת נְכוֹנוֹת' + (e ? ', טָעֻיּוֹת: ' + e + '.' : ' וּבְלִי אַף טָעוּת!');
+    return r + ' ' + ruNoun(r, ['верный ответ', 'верных ответа', 'верных ответов']) + (e ? ' и ' + e + ' ' + ruNoun(e, ['ошибка', 'ошибки', 'ошибок']) + '.' : ' и ни одной ошибки!');
+  }
+  /* good paths still needed before an animal to ride comes near */
+  function cleanLine(c) {
+    var k = Math.max(1, CLEAN_FOR_MOUNT - c);
+    if (LANG === 'he') return (k === 1 ? 'עוֹד שְׁבִיל טוֹב אֶחָד' : 'עוֹד ' + k + ' שְׁבִילִים טוֹבִים') + ', וְתוֹפִיעַ חַיָּה לִרְכִיבָה!';
+    return 'Ещё ' + k + ' ' + ruNoun(k, ['хорошая тропа', 'хорошие тропы', 'хороших троп']) + ' — и рядом появится ездовое животное!';
   }
 
   /* ---------- a day's walks, for the weekly report and for a timely rest ---------- */
@@ -3758,19 +3801,19 @@
       tr('Новое звание: ') + tr(S.rankUp.name) + '!', 'prize rank-up');
     /* green and red cards: right and wrong answers */
     signs += chip('<span class="ecard ok">' + S.right + '</span><span class="ecard no">' + S.errors + '</span>',
-      tr('Верных ответов: ') + S.right + tr(' · Ошибок: ') + S.errors);
+      scoreLine(S.right, S.errors));
     /* footprints: paths walked today; three earn a star, five ask for a rest */
     var dp = S.dayPaths || 0;
     if (dp) {
       var feet = ''; for (var f = 0; f < Math.min(dp, 5); f++) feet += ico('foot');
-      signs += chip(feet + (dp >= 5 ? ico('moon') : dp === 3 ? ico('star') : ''), restLine(dp) || ((he ? 'שְׁבִילִים הַיּוֹם: ' : 'Троп за сегодня: ') + dp));
+      signs += chip(feet + (dp >= 5 ? ico('moon') : dp === 3 ? ico('star') : ''), restLine(dp) || pathsLine(dp));
     }
     /* a paw: an animal is close (or how many good paths are still needed) */
     if (won && !S.mount && P.clean) {
       if (P.clean >= CLEAN_FOR_MOUNT) signs += chip(ico('paw') + '<b style="font-size:1.6rem;color:var(--firefly)">?</b>', tr('Ездовое животное где-то рядом — может встретиться на любой тропе. '));
       else {
         var pd = ''; for (var c = 0; c < CLEAN_FOR_MOUNT; c++) pd += '<span class="edot' + (c < P.clean ? ' on' : '') + '"></span>';
-        signs += chip(ico('paw') + pd, tr('Хороших троп подряд: ') + P.clean + tr(' из ') + CLEAN_FOR_MOUNT + '. ');
+        signs += chip(ico('paw') + pd, cleanLine(P.clean));
       }
     }
     /* the way to the next level: a bar of what is learned, the paths as dots, a lock with the number */
@@ -3839,19 +3882,25 @@
   }
 
   /* ---------- moving the whole family's progress to another device or into the installed app ---------- */
-  /* my voice (2.39): the narrator plays the parent's recordings; they are made on the recorder page, not in the game */
+  /* hello with the child's name; a name the recorded voice does not have is left out, so the voice does not change
+     to the synthesizer in the middle (2.39) */
+  var GREET_NAMES = ['Мия', 'Олег', 'Кфир', 'Маша', 'Миша', 'Саша', 'Даша', 'Аня', 'Ваня', 'Соня', 'Лиза', 'Алиса', 'Ева', 'Вера', 'Ника', 'Катя', 'Таня',
+    'Полина', 'Варя', 'Вика', 'Настя', 'Оля', 'Юля', 'Лена', 'Ира', 'Света', 'Наташа', 'Женя', 'Дима', 'Петя', 'Коля', 'Сережа', 'Серёжа', 'Андрей', 'Артём',
+    'Тёма', 'Лёва', 'Лев', 'Марк', 'Максим', 'Макс', 'Матвей', 'Тимур', 'Тимофей', 'Тима', 'Илья', 'Никита', 'Егор', 'Кирилл', 'Даня', 'Даниил', 'Давид',
+    'Денис', 'Рома', 'Роман', 'Миша', 'Михаил', 'Алёша', 'Паша', 'Слава', 'Вова', 'Федя', 'Гоша', 'Гриша', 'Боря', 'Яша', 'Эли', 'Ноа', 'Ноам', 'Ори',
+    'Амит', 'Йонатан', 'Яэль', 'Ноя', 'Шира', 'Тамар', 'Майя', 'Мила', 'Милана', 'Амелия', 'Эмма', 'Злата', 'Арина', 'Ксюша', 'Мама', 'Папа', 'Бабушка',
+    'Дедушка', 'Эмили', 'Адам', 'Ариэль', 'Лия', 'Дана', 'Рони', 'Итай', 'Идо', 'Авив', 'Нета', 'Хила', 'Гай', 'Том', 'Бен', 'Лиам', 'Рафаэль', 'Анна', 'Мира'];
+  function greet(name) {
+    var full = tr('Привет, ') + name + tr('! Идём в путь.');
+    if (MyVoice.on() && MyVoice.count(LANG) && !MyVoice.plan(LANG, tr('Привет, ') + name + '!')) full = LANG === 'he' ? 'שָׁלוֹם! יוֹצְאִים לַדֶּרֶךְ.' : 'Привет! Идём в путь.';
+    Voice.say(full);
+  }
+  /* the narrator's voice (2.39): built into the game; the parent can only switch it off */
   function voiceHtml() {
-    var he = LANG === 'he', n = MyVoice.count(LANG), ld = MyVoice.loadedCount();
-    return '<section class="voicebox"><h3>' + (he ? 'קוֹל הַמְּסַפֵּר' : 'Голос рассказчика') + '</h3><p>' +
-      (he ? 'הַמְּסַפֵּר מְדַבֵּר בְּקוֹל מֻקְלָט, וּמָה שֶׁלֹּא הֻקְלַט מַקְרִיא הַקּוֹל הַמְּמֻחְשָׁב. מַקְלִיטִים בְּדַף נִפְרָד (recorder.html) וְשׁוֹמְרִים לְקֹבֶץ zip.'
-        : 'Рассказчик говорит записанным голосом, а что не записано, читает синтезатор. Голос записывают на отдельной странице (recorder.html) и сохраняют в zip-файл.') +
-      '</p><p>' + (he ? 'מְשָׁפְטִים מֻקְלָטִים: ' : 'Записано фраз: ') + '<b>' + n + '</b>' +
-      (ld ? (he ? ' (מֵהֶם נִטְעֲנוּ מִקֹּבֶץ: ' : ' (из них загружено из файла: ') + ld + ')' : '') + '</p>' +
-      '<p class="row"><button type="button" class="tool" id="btn-voice-load"><span>' + (he ? 'טְעִינַת קוֹל מִקֹּבֶץ' : 'Загрузить голос из файла') + '</span></button>' +
-      (ld ? '<button type="button" class="tool" id="btn-voice-drop"><span>' + (he ? 'הֲסָרַת הַקּוֹל שֶׁנִּטְעַן' : 'Убрать загруженный голос') + '</span></button>' : '') +
-      '<input type="file" id="voice-file" accept=".zip,application/zip" hidden></p><p id="voice-msg" role="status"></p>' +
+    var he = LANG === 'he';
+    return '<section class="voicebox"><h3>' + (he ? 'קוֹל הַמְּסַפֵּר' : 'Голос рассказчика') + '</h3>' +
       '<p class="row"><label><input type="checkbox" id="myvoice-on"' + (MyVoice.on() ? ' checked' : '') + '> ' +
-      (he ? 'הַמְּסַפֵּר מְדַבֵּר בַּקּוֹל הַמֻּקְלָט' : 'Рассказчик говорит записанным голосом') + '</label></p></section>';
+      (he ? 'הַמְּסַפֵּר מְדַבֵּר בַּקּוֹל הַמֻּקְלָט (בְּלִי זֶה מַקְרִיא הַקּוֹל הַמְּמֻחְשָׁב)' : 'Рассказчик говорит записанным голосом (если выключить, читает синтезатор)') + '</label></p></section>';
   }
   function backupHtml() {
     var he = LANG === 'he';
@@ -3983,7 +4032,7 @@
       '</p><ul class="hardlist">' + row('clock') + '</ul>' : '') +
       (P.tally['look:coins'] ? '<p class="hint">' + (LANG === 'he' ? 'מַטְבְּעוֹת שֶׁקֶל (נִלְמַד, נָכוֹן, טָעוּת):' : 'Монеты-шекели (освоено, верно, ошибок):') +
       '</p><ul class="hardlist">' + row('coins') + '</ul>' : '') +
-      /* the chest on the scales (2.42) comes at any age; a mistake is a pan that got too heavy */
+      /* the chest on the scales (2.43) comes at any age; a mistake is a pan that got too heavy */
       (P.tally['look:scales'] ? '<p class="hint">' + (LANG === 'he' ? 'תֵּבָה עִם מֹאזְנַיִם (נִלְמַד, נָכוֹן, טָעוּת):' : 'Сундук с весами (освоено, верно, ошибок):') +
       '</p><ul class="hardlist">' + row('scales') + '</ul>' : '');
     if (!rows.length) return clock;
@@ -4215,13 +4264,6 @@
     });
     $('btn-method-p').addEventListener('click', openMethod);
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
-    if ($('btn-voice-load')) $('btn-voice-load').addEventListener('click', function () { $('voice-file').click(); });
-    if ($('voice-file')) $('voice-file').addEventListener('change', function () {
-      var f = this.files && this.files[0]; if (!f) return;
-      MyVoice.importZip(f).then(function (n) { renderParents(); $('voice-msg').textContent = (LANG === 'he' ? 'נִטְעֲנוּ: ' : 'Загружено фраз: ') + n; },
-        function () { $('voice-msg').textContent = LANG === 'he' ? 'לֹא הִצְלַחְנוּ לִקְרֹא אֶת הַקֹּבֶץ.' : 'Не получилось прочитать файл.'; });
-    });
-    if ($('btn-voice-drop')) $('btn-voice-drop').addEventListener('click', function () { MyVoice.dropLoaded().then(function () { renderParents(); }); });
     if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('paint-on')) $('paint-on').addEventListener('change', function () { Hero.Paint.setRig(this.checked); if (!this.checked) Hero.Paint.set(false); });
@@ -4337,7 +4379,7 @@
   /* ---------- what the narrator says ---------- */
   var SAYS = {
     ru: {
-      right: ['Правильно!', 'Верно!', 'Молодец!', 'Отлично!', 'Точно!', 'Здорово!', 'Так держать!', 'Умница!',
+      right: ['Правильно!', 'Верно!', 'Отлично!', 'Точно!', 'Здорово!', 'Так держать!',
         'Великолепно!', 'В самую точку!', 'Замечательно!', 'Вот это да!'],
       wrong: ['Не совсем.', 'Ой, не та тропинка.', 'Почти получилось.', 'Ничего страшного.', 'Давай запомним.',
         'Эх, ошибка.', 'Бывает.'],
@@ -4357,6 +4399,46 @@
     ru: { forest: 'Лес тебя запутал.', mountain: 'Горы тебя запутали.', cave: 'Пещера тебя запутала.' },
     he: { forest: 'הַיַּעַר בִּלְבֵּל אוֹתְךָ.', mountain: 'הֶהָרִים בִּלְבְּלוּ אוֹתְךָ.', cave: 'הַמְּעָרָה בִּלְבְּלָה אוֹתְךָ.' }
   };
+  /* praise for the effort, not for the child (2.39, Oleg: «Ты не сдался!» instead of «Умница!»); said only where there
+     was effort: a mistake put right (fix), a right answer after a miss (miss), five in a row (run), a path won with mistakes (win).
+     [boy, girl] where the words change */
+  var EFFORT = {
+    ru: [
+      [['miss'], ['Ты не сдался!', 'Ты не сдалась!']],
+      [['miss', 'run'], ['Ты старался — и получилось!', 'Ты старалась — и получилось!']],
+      [['fix'], ['Ошибся — и исправил! Так и учатся.', 'Ошиблась — и исправила! Так и учатся.']],
+      [['fix'], ['Ты подумал и нашёл ответ!', 'Ты подумала и нашла ответ!']],
+      [['miss'], ['Посмотрел внимательно — и верно!', 'Посмотрела внимательно — и верно!']],
+      [['run', 'win'], ['С каждым разом получается лучше!']],
+      [['fix'], ['Трудное задание, а ты справился!', 'Трудное задание, а ты справилась!']],
+      [['run', 'win'], ['Терпение и труд всё перетрут!']],
+      [['win'], ['Ты сегодня хорошо потрудился!', 'Ты сегодня хорошо потрудилась!']],
+      [['fix'], ['Старание помогает: ответ найден!']]
+    ],
+    he: [
+      [['miss'], ['לֹא וִתַּרְתָּ!', 'לֹא וִתַּרְתְּ!']],
+      [['miss', 'run'], ['הִתְאַמַּצְתָּ, וְזֶה הִצְלִיחַ!', 'הִתְאַמַּצְתְּ, וְזֶה הִצְלִיחַ!']],
+      [['fix'], ['טָעִיתָ וְתִקַּנְתָּ! כָּךְ לוֹמְדִים.', 'טָעִית וְתִקַּנְתְּ! כָּךְ לוֹמְדִים.']],
+      [['fix'], ['חָשַׁבְתָּ וּמָצָאתָ אֶת הַתְּשׁוּבָה!', 'חָשַׁבְתְּ וּמָצָאת אֶת הַתְּשׁוּבָה!']],
+      [['miss'], ['הִסְתַּכַּלְתָּ טוֹב טוֹב, וְזֶה נָכוֹן!', 'הִסְתַּכַּלְתְּ טוֹב טוֹב, וְזֶה נָכוֹן!']],
+      [['run', 'win'], ['כָּל פַּעַם זֶה יוֹצֵא יוֹתֵר טוֹב!']],
+      [['fix'], ['מְשִׂימָה קָשָׁה, וְהִצְלַחְתָּ!', 'מְשִׂימָה קָשָׁה, וְהִצְלַחְתְּ!']],
+      [['run', 'win'], ['סַבְלָנוּת וְהַתְמָדָה עוֹזְרוֹת!']],
+      [['win'], ['עָבַדְתָּ יָפֶה הַיּוֹם!', 'עָבַדְתְּ יָפֶה הַיּוֹם!']],
+      [['fix'], ['הַמַּאֲמָץ מִשְׁתַּלֵּם: מָצָאנוּ אֶת הַתְּשׁוּבָה!']]
+    ]
+  };
+  function effort(when) {
+    var g = tr.girl() ? 1 : 0, list = EFFORT[LANG].filter(function (e) { return e[0].indexOf(when) >= 0; })
+      .map(function (e) { return e[1][Math.min(g, e[1].length - 1)]; });
+    /* with a recorded voice, only what is recorded: a line the synthesizer would read changes the voice mid-praise */
+    if (MyVoice.on() && MyVoice.count(LANG)) list = list.filter(function (q) { return !!MyVoice.plan(LANG, q); });
+    if (!list.length) return when === 'win' ? '' : pick('right');
+    var i, key = 'effort-' + when;
+    do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === lastPick[key]);
+    lastPick[key] = i;
+    return list[i];
+  }
   var lastPick = {};
   function pick(name) {
     var list = SAYS[LANG][name], i;
@@ -4500,6 +4582,7 @@
     [S_FIX, S_TALE, S_PART, S_NUM, S_LET, S_SYL, S_WORD, S_LOOK].forEach(function (q) { bySec[q] = []; secs.push(q); });
     var D = SAYS[LANG];
     D.right.concat(D.wrong, D.win).forEach(function (s) { add(S_FIX, s); });
+    EFFORT[LANG].forEach(function (e) { e[1].forEach(function (s) { add(S_FIX, s); }); });
     Object.keys(PLACE_SIGH[LANG]).forEach(function (k) { add(S_FIX, PLACE_SIGH[LANG][k]); });
     Object.keys(SCENES).forEach(function (k) {
       var q = SCENES[k];
@@ -4710,6 +4793,17 @@
       add(S_WHOLE, 'Сколько здесь всего шекелей?'); add(S_WHOLE, 'Посчитаем вместе:');
       for (var cs = 1; cs <= 40; cs++) add(S_WHOLE, 'Всего ' + cs + ' ' + ruNoun(cs, ['шекель', 'шекеля', 'шекелей']) + '.');
       add(S_WHOLE, 'Сколько слогов в слове?'); add(S_WHOLE, 'Прохлопай!');
+      /* the end of a path (2.39): the cards, the footprints, the paw, the lock */
+      for (var sr = 1; sr <= 20; sr++) { add(S_WHOLE, sr + ' ' + ruNoun(sr, ['верный ответ', 'верных ответа', 'верных ответов']) + ' и ни одной ошибки!');
+        add(S_WHOLE, sr + ' ' + ruNoun(sr, ['верный ответ', 'верных ответа', 'верных ответов'])); add(S_WHOLE, 'и ' + sr + ' ' + ruNoun(sr, ['ошибка', 'ошибки', 'ошибок']) + '.'); }
+      for (var dn = 1; dn <= 12; dn++) add(S_WHOLE, pathsLine(dn));
+      for (var cl = 0; cl < CLEAN_FOR_MOUNT; cl++) add(S_WHOLE, cleanLine(cl));
+      for (var nl = 2; nl <= LEVELS; nl++) { add(S_WHOLE, 'Чтобы открыть уровень ' + nl + ','); add(S_WHOLE, 'Уровень ' + nl + ' вот-вот откроется!'); }
+      add(S_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
+      for (var bl2 = 2; bl2 <= LEVELS; bl2++) add(S_WHOLE, 'Победи его — и откроется уровень ' + bl2 + '.');
+      add(S_WHOLE, 'Привет!'); GREET_NAMES.forEach(function (gn) { add(S_WHOLE, 'Привет, ' + gn + '!'); });
+      add(S_WHOLE, 'нужно выучить ещё'); ['задание', 'задания', 'заданий'].forEach(function (z) { add(S_WHOLE, z); });
+      for (var pt = 1; pt <= FORESTS; pt++) { var pw = pt + ' ' + ruNoun(pt, ['тропу', 'тропы', 'троп']) + '.'; add(S_WHOLE, 'и пройти ещё ' + pw); add(S_WHOLE, 'осталось пройти ещё ' + pw); }
     }
     return secs.filter(function (s) { return bySec[s].length; }).map(function (s) { return { sec: s, items: bySec[s] }; });
   }
@@ -4852,7 +4946,7 @@
     var bp = typeof window.TROPINKA_BALLOONS_P === 'number' ? window.TROPINKA_BALLOONS_P : PATH_BALLOONS[ST];
     S.flags.bAt = -1;
     if (Math.random() < bp) { do { S.flags.bAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.bAt === S.flags.mAt); }
-    /* 2.42: on a path without balloons a chest locked with scales may stand, never at the monster's step */
+    /* 2.43: on a path without balloons a chest locked with scales may stand, never at the monster's step */
     var sp = typeof window.TROPINKA_SCALES_P === 'number' ? window.TROPINKA_SCALES_P : PATH_SCALES;
     S.flags.sAt = -1;
     if (S.flags.bAt < 0 && Math.random() < sp) { do { S.flags.sAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.sAt === S.flags.mAt); }
@@ -5242,7 +5336,7 @@
         sinceReport = 0;
         var note = progressNote(t, gained); extra = note.extra; spoken = note.spoken;
       }
-      var praise = pick('right');
+      var praise = t.redo ? effort('fix') : S.history[S.history.length - 2] === 0 ? effort('miss') : S.streak === 5 ? effort('run') : pick('right');
       btn.classList.add('is-right');
       fillSlot(t.fill || t.answer);
       $('feedback').textContent = glue(rightText(t, praise), extra);
@@ -5256,6 +5350,7 @@
       noteMix(t, btn.getAttribute('data-v'));
       var longer = noteWrong(t.stat), dropped = null;
       queueRedo(t);
+      noteDrill(t);
       if (ST > 2 && S.miss > 0 && S.miss % MISS_LOSE === 0) dropped = loseItem();
       if (S.miss === MISS_FLICKER) extra = tr(' Фонарик замигал — будь внимательнее!');
       if (dropped) extra = tr(' Ой! Герой потерял вещь ') + scene().loc + ': ' + tr(dropped.name) +
@@ -5292,6 +5387,8 @@
   function nextStep(mine) {
     if (S.done >= S.total) return finish(mine);
     if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine);
+    var owed = drillDue();
+    if (owed) return meetDrill(mine, owed);
     if (S.flags.bAt === S.done && !S.flags.bl) return meetBalloons(mine);
     if (S.flags.sAt === S.done && !S.flags.sc) return meetScales(mine);
     newTask();
@@ -5412,6 +5509,21 @@
         return { label: pickOf(pool.length ? pool : others) };
       } };
   }
+  /* 2.42: the game for one hard letter: the letter against those the child took for it, then against look-alikes */
+  function drillGame(ch) {
+    var pop = tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ', name = heLetterName(ch), known = plan(S.level).letters;
+    function base(l) { return l.replace(/[\u0591-\u05C7]/g, ''); }
+    var mixed = Object.keys(P.mix[ch] || {}).filter(function (l) { return l !== ch && LogicHe.NAME[l]; });
+    var others = known.filter(function (l) { return base(l) !== base(ch); });
+    var look = others.filter(function (l) { return (B_LOOK.he[base(ch)] || '').indexOf(base(l)) >= 0; });
+    return { title: pop + ' בָּלוֹנִים עִם הָאוֹת <b>' + ch + '</b>',
+      say: pop + ' אֶת כָּל הַבָּלוֹנִים עִם הָאוֹת ' + name + '!', again: 'הָאוֹת ' + name,
+      make: function (ok) {
+        if (ok) return { label: ch, say: name };
+        var q = Math.random();
+        return { label: pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others) };
+      } };
+  }
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
   /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
   function balloonPrize(res) {
@@ -5437,14 +5549,14 @@
         (function again() { Hero.paint(pc, hh, foc); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
       } };
   }
-  function runBalloons(prize) {
-    var gm = balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
+  function runBalloons(prize, own) {
+    var gm = own || balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
     if (!P.balloons || typeof P.balloons !== 'object') P.balloons = { g: 0, p: 0, m: 0 };
     setPhase('balloons');
     return Balloons.open({ title: gm.title, say: gm.say, make: gm.make,
       goal: ST === 1 ? 6 : ST === 2 ? 8 : 10, secs: ST <= 2 ? 75 : 60,
       max: [0, 4, 5, 6, 7, 7][ST], rise: [0, 9, 8, 7, 6, 6][ST], share: [0, 0.5, 0.42, 0.36, 0.32, 0.32][ST],
-      dodge: balloonDodge(), reduce: reduceMotion,
+      dodge: !own && balloonDodge(), again: gm.again, againLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', againIcon: ICON_SPEAK, reduce: reduceMotion,
       muted: function () { return muted; }, voice: function (t) { Voice.say(t); }, praise: function () { return pick('right'); },
       doneText: function (n) {
         return he ? (n ? (g ? 'פּוֹצַצְתְּ ' : 'פּוֹצַצְתָּ ') + n + ' בָּלוֹנִים!' : 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!')
@@ -5467,7 +5579,16 @@
     S.flags.bl = 1;
     runBalloons(true).then(function () { if (mine === run) newTask(); });
   }
-  /* ---------- the chest on the scales (2.42) ----------
+  /* 2.42: the balloon game owed to a hard letter; the letter's own task comes back right after it */
+  function meetDrill(mine, ch) {
+    if (mine !== run) return;
+    var s = P.stats[ch];
+    delete s.bl; s.bw = s.w; save();
+    S.drills++; S.drillAt = S.done + DRILL_WAIT + 1;
+    if (S.flags.bAt === S.done) S.flags.bl = 1; /* never two balloon games in a row */
+    runBalloons(false, drillGame(ch)).then(function () { if (mine === run) newTask(); });
+  }
+  /* ---------- the chest on the scales (2.43) ----------
      A small chest on the path opens when both pans weigh the same. At 3 the child puts as many things as lie on the other
      pan, at 4 also small weights with dots, from 5 weights with numbers up to the level's biggest number; from 6 a part of
      the weight may already stand there (4 + ? = 10) or the load is a sum itself (8 + 5 = 10 + ?).
@@ -5721,7 +5842,7 @@
       renderEnd();
       if (won) {
         Sfx.fanfare();
-        endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') +
+        endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') + (S.errors ? ' ' + effort('win') : '').replace(/^ $/, '') +
           (S.mount ? tr(' Вот это удача! В сундуке ездовое животное: ') + tr(S.mount.name) + '!'
             : S.found ? tr(' В сундуке нашлась новая вещь: ') + tr(S.found.name) + '!' : tr(' В сундуке золотая звезда.')) +
           (S.opened ? tr(' Открыт уровень ') + S.opened + (ST <= 2 ? '' : tr(': примеры до ') + levelMax(S.opened)) + '!' : ''));
@@ -5756,6 +5877,14 @@
   })();
   var DOOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M11 12h10M17 8l4 4-4 4"/></svg>';
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  var HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>';
+  /* the path goes on under the exit window, so a find or the balloons may have opened there meanwhile */
+  function goHome() {
+    toStart();
+    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close');
+    if (find) find.remove();
+    if (balloons) balloons.click();
+  }
   function exitAsk() {
     if (document.querySelector('.exitbox')) return;
     var box = document.createElement('div'); box.className = 'exitbox';
@@ -5770,8 +5899,10 @@
       /* a tab the child opened from the file manager cannot be closed by the page itself: then a goodbye screen stays */
       try { window.close(); } catch (e) {}
       box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('До встречи!') + '</h2><p>' + tr('Всё сохранено. Эту вкладку можно закрыть.') + '</p><div class="ebtns">' +
+        '<button type="button" class="e-home">' + HOME + tr('На главную') + '</button>' +
         '<button type="button" class="e-no">' + PLAY + tr('Играть снова') + '</button></div></div>';
       box.querySelector('.e-no').addEventListener('click', function () { box.remove(); Full.enter(); });
+      box.querySelector('.e-home').addEventListener('click', function () { box.remove(); goHome(); Full.enter(); });
     });
   }
   $('btn-exit').addEventListener('click', exitAsk);

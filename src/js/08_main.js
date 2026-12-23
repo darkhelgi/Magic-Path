@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.60';
+  var GAME_VERSION = '2.61';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -4136,50 +4136,71 @@
     var i = LANG === 'he' ? 1 : 0, g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl', w = READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id];
     return w ? w[i] : tr(o.name);
   }
+  /* ages 3–4 cannot read yet (2.61): the narrator names the find and the child taps the same picture among three;
+     a miss only takes the wrong picture away, so the find is never lost */
   function readFind(f, mine) {
-    var it = f.it, he = LANG === 'he';
-    /* two other names of things, the same kind first, all different */
+    var it = f.it, he = LANG === 'he', soft = ST <= 2;
+    /* two other things, all with different names */
     var all = rigLeft().concat((P.rig.owned || []).map(function (q) { var ri = rigInfo(q); return ri ? { id: q, slot: ri.slot, name: rigName(q) } : null; }).filter(Boolean));
     var seen = {}; seen[readWord(it)] = 1;
-    var same = all.filter(function (o) { return o.slot === it.slot; }), other = all.filter(function (o) { return o.slot !== it.slot; });
+    /* pictures: only things for the hand, which look nothing alike; two outfits on the same hero would be hard to tell apart */
+    var other = all.filter(function (o) { return soft ? o.slot === 'prop' && o.id !== it.id : o.slot !== it.slot; });
     var wrong = [];
     [other].forEach(function (pool) {   /* words of other kinds of things: "шапка" and "шляпа" side by side would be a trap */
       pool.sort(function () { return Math.random() - 0.5; }).forEach(function (o) {
-        var n = hasWord(o) ? readWord(o) : ''; if (wrong.length < 2 && n && !seen[n]) { seen[n] = 1; wrong.push(n); }
+        var n = hasWord(o) ? readWord(o) : ''; if (wrong.length < 2 && n && !seen[n]) { seen[n] = 1; wrong.push(o); }
       });
     });
-    var words = [readWord(it)].concat(wrong).sort(function () { return Math.random() - 0.5; });
-    var box = document.createElement('div'); box.className = 'findbox';
+    var picks = shuffled([it].concat(wrong));
+    var box = document.createElement('div'); box.className = 'findbox' + (soft ? ' is-pics' : '');
     box.innerHTML = '<div class="fcard" role="dialog" aria-label="' + esc(he ? 'מְצִיאָה עַל הַשְּׁבִיל' : 'Находка на тропинке') + '">' +
       '<canvas id="find-pic" width="240" height="300"></canvas>' +
-      '<div class="fq"><span>' + (he ? 'מָה מָצָאנוּ? מִצְאוּ אֶת הַמִּלָּה' : 'Что нашлось? Найди слово') + '</span></div>' +
-      '<div class="fwords">' + words.map(function (w) { return '<button type="button" class="fword" dir="auto">' + esc(w) + '</button>'; }).join('') + '</div></div>';
+      '<div class="fq"><span>' + (soft ? esc(readWord(it)) : he ? 'מָה מָצָאנוּ? מִצְאוּ אֶת הַמִּלָּה' : 'Что нашлось? Найди слово') + '</span>' +
+      (soft ? '<button type="button" class="listen" id="find-listen">' + ICON_SPEAK + tr('<span>Послушать</span></button>') : '') + '</div>' +
+      '<div class="fwords">' + picks.map(function (o, i) {
+        var w = esc(readWord(o));
+        return '<button type="button" class="fword" data-i="' + i + '" dir="auto"' + (soft ? ' aria-label="' + w + '"><canvas width="240" height="300"></canvas>' : '>' + w) + '</button>';
+      }).join('') + '</div></div>';
     document.body.appendChild(box);
-    var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id;
     var pc = $('find-pic'), tries = 0;
     /* a thing for the hand is shown by itself, big; a hat or an outfit on the hero */
-    function drawPic() {
-      if (it.slot !== 'prop') { Hero.paint(pc, hh, it.slot === 'outfit' ? 'full' : 'rg_' + it.slot); return; }
+    function drawPic(pc, it) {
+      if (it.slot !== 'prop') {
+        var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id;
+        Hero.paint(pc, hh, it.slot === 'outfit' ? 'full' : 'rg_' + it.slot); return;
+      }
       var m = Hero.Paint.meta('rg_p_' + it.id), im = m && Hero.Paint.pic('rg_p_' + it.id + '_f'), c = pc.getContext('2d');
       c.clearRect(0, 0, pc.width, pc.height); if (!im) return;
       var k = Math.min((pc.width - 30) / m.w, (pc.height - 30) / m.h);
       c.imageSmoothingQuality = 'high'; c.drawImage(im, (pc.width - m.w * k) / 2, (pc.height - m.h * k) / 2, m.w * k, m.h * k);
     }
-    (function again() { if (!pc.isConnected) return; drawPic(); if (++tries < 10) setTimeout(again, tries < 4 ? 250 : 700); })();
-    Voice.say([he ? 'מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.' : 'Что нашлось на тропинке? Найди его название.']);
+    (function again() {
+      if (!pc.isConnected) return;
+      drawPic(pc, it);
+      Array.prototype.forEach.call(box.querySelectorAll('.fword canvas'), function (c, i) { drawPic(c, picks[i]); });
+      if (++tries < 10) setTimeout(again, tries < 4 ? 250 : 700);
+    })();
+    function ask() {
+      Voice.say(soft ? [he ? 'מָה מָצָאנוּ עַל הַשְּׁבִיל?' : 'Что нашлось на тропинке?', readWord(it) + '.', he ? 'מִצְאוּ אֶת אוֹתָהּ תְּמוּנָה.' : 'Найди такую же картинку.']
+        : [he ? 'מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.' : 'Что нашлось на тропинке? Найди его название.']);
+    }
+    ask();
+    if (soft) $('find-listen').addEventListener('click', ask);
     return new Promise(function (done) {
       var miss = 0;
       Array.prototype.forEach.call(box.querySelectorAll('.fword'), function (b) {
         b.addEventListener('click', function () {
           if (b.disabled) return;
-          var ok = b.textContent === readWord(it);
+          var o = picks[+b.getAttribute('data-i')], ok = o === it;
           if (ok) {
             b.classList.add('is-right'); Sfx.good(); grantFind(f);
+            if (soft) $('find-listen').disabled = true;
             Array.prototype.forEach.call(box.querySelectorAll('.fword'), function (o) { o.disabled = true; });
             Promise.all([Voice.say([he ? 'נָכוֹן!' : 'Верно!', readWord(it) + '.', he ? (P && P.hero && P.hero.gender === 'girl' ? 'עַכְשָׁו זֶה שֶׁלָּךְ.' : 'עַכְשָׁו זֶה שֶׁלְּךָ.') : 'Теперь это твоё.']), wait(1600)]).then(function () { box.remove(); updateBar(); done(); });
           } else {
             b.classList.add('is-wrong'); b.disabled = true; Sfx.sad(); miss++;
-            if (miss >= 2) {
+            if (soft) Voice.say([readWord(o) + '.', he ? 'נַסּוּ שׁוּב.' : 'Попробуй ещё.']);
+            else if (miss >= 2) {
               Array.prototype.forEach.call(box.querySelectorAll('.fword'), function (o) { o.disabled = true; });
               Promise.all([Voice.say([he ? 'הַמְּצִיאָה הִתְחַבְּאָה. אוּלַי נִפְגֹּשׁ אוֹתָהּ שׁוּב.' : 'Находка спряталась. Может, она ещё встретится на тропинке.']), wait(1800)]).then(function () { box.remove(); done(); });
             } else Voice.say([he ? 'זוֹ מִלָּה אַחֶרֶת. נַסּוּ שׁוּב.' : 'Это другое слово. Попробуй ещё.']);
@@ -5446,6 +5467,7 @@
   /* the phrase list for tools/voice_lines.js, which writes it into the recorder page */
   window.__tropinkaVoiceLines = voiceLines;
   window.__tropinkaBalloonGame = balloonGame; /* for tests/signs.js */
+  window.__tropinkaFind = function (id) { return readFind({ it: rigLeft().filter(function (o) { return o.id === id || o.slot === id; })[0] }, run); }; /* for tests/find.js */
   MyVoice.ready();
 
   function rightText(t, praise) {

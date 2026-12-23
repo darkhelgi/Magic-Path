@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.39';
+  var GAME_VERSION = '2.41';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -20,15 +20,55 @@
   var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, HOLD_MS = 5000;
   /* level 1 counts up to 10, each next level adds 5; three passed forests open the next level */
   /* Age stages (2.27): 1 — 3 years, 2 — 4 years, 3 — 5 years, 4 — 6–7 years (first grade), 5 — 8+ (for now as stage 4).
-     Stages 1–2 count small sums on pictures; stage 2 also meets the first four letters. */
+     Stages 1–2 count small sums on pictures; stage 2 also meets the first letters. */
   var ST = 4;
+  /* Stages 1–2 have three levels of their own (2.40), told apart by what is asked:
+     n — answers to choose from; max — sums up to; minus — taking away too; top, gap — "more or less": the biggest group
+     and the smallest difference; bins, items — sorting into baskets; letters — how many first letters;
+     math, abc — share of sums and of letters; looks — the picture tasks; pats — patterns for "what comes next". */
+  var LITTLE = { 1: [
+    { n: 3, max: 4, minus: false, top: 5, gap: 2, bins: 2, items: 4, letters: 0, math: 0.15, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
+      looks: ['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'sort', 'sort'], teach: 'тени, цвета, формы' },
+    { n: 4, max: 5, minus: false, top: 6, gap: 1, bins: 2, items: 6, letters: 0, math: 0.2, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
+      looks: ['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'odd', 'sort'], teach: 'что лишнее, счёт до 5' },
+    { n: 4, max: 5, minus: true, top: 8, gap: 1, bins: 3, items: 6, letters: 0, math: 0.25, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
+      looks: ['shadow', 'more', 'mcolor', 'mshape', 'odd', 'next', 'sort'], teach: 'узоры, вычитание' }
+  ], 2: [
+    { n: 4, max: 5, minus: true, top: 8, gap: 1, bins: 3, items: 6, letters: 4, math: 0.2, abc: 0.2, pats: ['AB', 'AB', 'AAB', 'ABB'],
+      looks: ['more', 'next', 'odd', 'mcolor', 'mshape', 'shadow', 'shape', 'sort', 'sort'], teach: 'первые 4 буквы' },
+    { n: 4, max: 7, minus: true, top: 9, gap: 1, bins: 3, items: 8, letters: 6, math: 0.25, abc: 0.25, pats: ['AAB', 'ABB', 'ABC'],
+      looks: ['more', 'next', 'odd', 'mcolor', 'mshape', 'shadow', 'sort'], teach: 'первые 6 букв' },
+    { n: 4, max: 10, minus: true, top: 10, gap: 1, bins: 3, items: 8, letters: 8, math: 0.3, abc: 0.3, pats: ['ABC', 'AABB', 'ABB'],
+      looks: ['more', 'next', 'odd', 'shadow', 'sort'], teach: 'первые 8 букв' }
+  ] };
+  function little(level) { var a = LITTLE[ST === 1 ? 1 : 2]; return a[clamp(level | 0, 1, a.length) - 1]; }
+  /* how many levels the child's stage has */
+  function levelCount() { return ST <= 2 ? LITTLE[ST].length : LEVELS; }
+  /* levels of stages 1–2 are kept apart from the school ones: at five a child starts sums up to 10 from level 1.
+     prog — what is learned at levels 2 and up; level 1 is P.prog, where it was before 2.40. */
+  function smallRec() {
+    var q = P.small[ST];
+    if (!q || typeof q !== 'object') {
+      q = { level: 1, passed: {}, prog: {} };
+      /* the paths walked before 2.40 count */
+      if (!P.small[1] && !P.small[2]) q.passed[1] = P.passed[1] | 0;
+      P.small[ST] = q;
+    }
+    if (!q.passed || typeof q.passed !== 'object') q.passed = {};
+    if (!q.prog || typeof q.prog !== 'object') q.prog = {};
+    q.level = clamp(q.level | 0, 1, LITTLE[ST].length);
+    return q;
+  }
+  function topLevel() { return ST <= 2 ? smallRec().level : P.level; }
+  function passedAt(level) { return (ST <= 2 ? smallRec() : P).passed[level] || 0; }
   function plan(level) {
     var p = Logic.levelPlan(level);
-    if (ST <= 2) { p = Object.assign({}, p); p.max = ST === 1 ? 4 : 5; p.letters = p.letters.slice(0, 4); p.subs = ['first']; }
+    if (ST <= 2) { var q = little(level); p = Object.assign({}, Logic.levelPlan(1)); p.max = q.max; p.letters = p.letters.slice(0, q.letters); p.subs = ['first']; p.fresh = false; }
     return p;
   }
   function levelMax(level) { return plan(level).max; }
   var TEACHES = ['первая буква', 'первый слог', 'последняя буква', 'пропущенная буква', 'всё вместе'];
+  function teachOf(level) { return tr(ST <= 2 ? little(level).teach : TEACHES[level - 1]); }
   var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var app = $('app'), panel = $('panel');
   var muted = false;
@@ -49,7 +89,7 @@
 
   /* Kept on this device between games: trouble statistics, magic wands, stars. */
   function blank() {
-    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, prog: {}, wands: 0, stars: 0, level: 1, passed: {},
+    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, prog: {}, small: {}, wands: 0, stars: 0, level: 1, passed: {},
       hero: Hero.fresh('girl'), items: [], lost: [], mounts: [], rig: null, wrongs: 0, clean: 0, perfect: 0, sinceMount: 99, rankSeen: 1 };
   }
   /* The hero, the things and the animals are shared; levels and statistics are kept per language.
@@ -58,9 +98,9 @@
     if (P.lang === LANG) return P;
     var b = P.bank[LANG] || {};
     function obj(v) { return v && typeof v === 'object' ? v : {}; }
-    P.bank[P.lang] = { stats: P.stats, mix: P.mix, tally: P.tally, prog: P.prog, level: P.level, passed: P.passed };
+    P.bank[P.lang] = { stats: P.stats, mix: P.mix, tally: P.tally, prog: P.prog, level: P.level, passed: P.passed, small: P.small };
     delete P.bank[LANG];
-    P.stats = obj(b.stats); P.mix = obj(b.mix); P.tally = obj(b.tally); P.prog = obj(b.prog); P.passed = obj(b.passed);
+    P.stats = obj(b.stats); P.mix = obj(b.mix); P.tally = obj(b.tally); P.prog = obj(b.prog); P.small = obj(b.small); P.passed = obj(b.passed);
     P.level = clamp(b.level | 0, 1, LEVELS);
     P.lang = LANG;
     return P;
@@ -73,7 +113,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'small'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -149,7 +189,7 @@
     save(); setStage();
   }
   function usePlayer(id) {
-    DB.current = id; P = clean(DB.data[id]); chosenLevel = P.level; save(); setStage();
+    DB.current = id; P = clean(DB.data[id]); save(); setStage();
   }
   function dropPlayer(id) {
     DB.players = DB.players.filter(function (q) { return q.id !== id; });
@@ -162,8 +202,8 @@
      A parent may fix the stage by hand; players from before 2.27 have no age and play as first graders. */
   var STAGE_NAME = ['', 'Малыш (3 года)', 'Дошкольник (4 года)', 'Подготовишка (5 лет)', '1-й класс (6–7 лет)', '2-й класс (8 лет и старше)'];
   var STAGE_ABOUT = ['',
-    'Тени, такая же картинка, цвета, формы, где больше и где меньше, фигура такого же цвета или формы, разложить по корзинкам, немного счёта до 4. 3 варианта ответа, тропа из 6 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
-    'Примеры до 5 на картинках, первые 4 буквы, больше и меньше до 8, что дальше в узоре, что лишнее, фигуры по цвету и форме, разложить по корзинкам, тени. Тропа из 8 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
+    'Тени, такая же картинка, цвета, формы, где больше и где меньше, фигура такого же цвета или формы, разложить по корзинкам, немного счёта до 4. Три уровня: дальше 4 варианта ответа, что лишнее, узоры, счёт до 5 и вычитание. Тропа из 6 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
+    'Примеры до 5 на картинках, первые 4 буквы, больше и меньше до 8, что дальше в узоре, что лишнее, фигуры по цвету и форме, разложить по корзинкам, тени. Три уровня: дальше первые 6 и 8 букв, примеры до 7 и до 10. Тропа из 8 заданий. Тропу нельзя проиграть, лес темнеет только до заката, вместо монстрика шарики.',
     'Уровни как у первоклассника, но тропа короче (8 заданий, не больше 12 с ошибками), лес темнеет меньше, все задания озвучиваются сами.',
     'Обычная игра: 5 уровней.',
     'Пока как 1-й класс; задания для 2-го класса появятся позже.'];
@@ -193,7 +233,7 @@
   function setStage() {
     ST = stageOf(kidRec(DB.current));
     document.body.classList.toggle('is-soft', ST <= 2);
-    if (ST <= 2) chosenLevel = 1;
+    chosenLevel = topLevel();
   }
   function gloomCap() { return ST <= 2 ? 2 : ST === 3 ? 3 : MAX_GLOOM; }
   /* ---------- experience and ranks (2.28), as in the Geo game ----------
@@ -293,13 +333,25 @@
   var GAIN = 25, LOSS = 3, STREAK_LOSS = 5;
   function bandOf(n) { return n <= 5 ? 0 : Math.ceil(n / 5) - 1; }
   function progKey(t) { return t.kind === 'letter' || t.kind === 'look' ? t.stat : t.op + bandOf(t.op === '+' ? t.a + t.b : t.a); }
-  function learn(key, ok) {
-    var g = P.prog[key] || (P.prog[key] = { p: 0, r: 0, w: 0 }), before = g.p;
+  function step(store, key, ok) {
+    var g = store[key] || (store[key] = { p: 0, r: 0, w: 0 });
     if (ok) { g.r++; g.w = 0; if (g.r % 3 === 0) g.p += GAIN; }
     else { g.w++; g.r = 0; g.p -= LOSS; if (g.w % 3 === 0) g.p -= STREAK_LOSS; }
     g.p = clamp(g.p, 0, 100);
+    return g;
+  }
+  function learn(key, ok) {
+    var before = P.prog[key] ? P.prog[key].p : 0, g = step(P.prog, key, ok);
+    /* a level of the youngest above the first is learned anew: its tasks are harder */
+    if (ST <= 2 && S.level > 1) step(smallProg(S.level), key, ok);
     if (g.p >= 75 && !P.mastered[key]) P.mastered[key] = Date.now();
     return { p: Math.round(g.p), up: g.p > before };
+  }
+  function forgetSmall(m) { Object.keys(m || {}).forEach(function (k) { if (m[k] && typeof m[k] === 'object') m[k].prog = {}; }); }
+  function smallProg(level) {
+    if (level === 1) return P.prog;
+    var q = smallRec();
+    return q.prog[level] || (q.prog[level] = {});
   }
   var chosenLevel = P.level, sinceReport = 10;
   setStage();
@@ -2104,16 +2156,15 @@
   function renderStart() {
     rigInit();
     setPhase('start');
-    chosenLevel = clamp(chosenLevel, 1, P.level);
-    if (ST <= 2) chosenLevel = 1;
+    chosenLevel = clamp(chosenLevel, 1, topLevel());
     var tiles = '', l, k;
-    for (l = 1; l <= (ST <= 2 ? 1 : LEVELS); l++) {
-      var open = l <= P.level, n = Math.min(P.passed[l] || 0, FORESTS), stars = '';
+    for (l = 1; l <= levelCount(); l++) {
+      var open = l <= topLevel(), n = Math.min(passedAt(l), FORESTS), stars = '';
       for (k = 0; k < FORESTS; k++) stars += k < n ? '★' : '☆';
       tiles += '<button type="button" class="level" id="level-' + l + '" data-level="' + l + '"' + (open ? '' : ' disabled') +
         ' aria-pressed="' + (l === chosenLevel) + tr('" aria-label="Уровень ') + l + tr(', примеры до ') + levelMax(l) +
-        tr(', буквы: ') + tr(TEACHES[l - 1]) + (open ? tr(', пройдено троп ') + n + tr(' из ') + FORESTS : tr(', пока закрыт')) + '">' +
-        '<b>' + l + tr('</b><span>до ') + levelMax(l) + '</span><span class="teach">' + tr(ST === 1 ? 'тени, цвета, формы' : TEACHES[l - 1]) + '</span>' +
+        (ST <= 2 ? ', ' : tr(', буквы: ')) + teachOf(l) + (open ? tr(', пройдено троп ') + n + tr(' из ') + FORESTS : tr(', пока закрыт')) + '">' +
+        '<b>' + l + tr('</b><span>до ') + levelMax(l) + '</span><span class="teach">' + teachOf(l) + '</span>' +
         '<i>' + (open ? stars : tr('закрыт')) + '</i></button>';
     }
     panel.innerHTML =
@@ -2128,6 +2179,7 @@
       '<button type="button" class="tool" id="btn-balloons"><span>' + (LANG === 'he' ? '🎈 בָּלוֹנִים' : '🎈 Шарики') + '</span></button>' +
       '<button type="button" class="tool" id="btn-album"><span>' + (LANG === 'he' ? 'אַלְבּוֹם הַמִּפְלַצּוֹנִים' : 'Альбом монстриков') + '</span></button>' +
       tr('<button type="button" class="tool" id="btn-who"><span>Другой игрок</span></button></div>') +
+      '<div class="row">' + methodBtn('btn-method') + '</div>' +
       '<p class="hint" id="idle-note" hidden></p>' +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
       '</section>';
@@ -2136,6 +2188,7 @@
     $('btn-album').addEventListener('click', function () { Voice.stop(); renderAlbum(); });
     $('btn-map').addEventListener('click', function () { Voice.stop(); renderMap(); });
     $('btn-who').addEventListener('click', function () { Voice.stop(); renderWho(); });
+    $('btn-method').addEventListener('click', openMethod);
     /* the balloon glade: three games a day from the start screen, so it does not take the place of the paths */
     $('btn-balloons').addEventListener('click', function () {
       Voice.stop(); Sfx.unlock();
@@ -2269,7 +2322,7 @@
     var names = REGIONS[LANG] || REGIONS.ru, INK = '#4a2c16';
     /* lands not opened yet lie under a mist */
     for (i = 1; i < LEVELS; i++) {
-      if (i + 1 <= P.level) continue;
+      if (i + 1 <= topLevel()) continue;
       var f = SPOTS[i].fog, g = c.createRadialGradient(X(f[0]), Y(f[1]), 0, X(f[0]), Y(f[1]), f[2] * k);
       g.addColorStop(0, 'rgba(246,238,218,.82)'); g.addColorStop(0.7, 'rgba(246,238,218,.6)'); g.addColorStop(1, 'rgba(246,238,218,0)');
       c.save(); c.translate(X(f[0]), Y(f[1])); c.scale(1, f[3] / f[2]); c.translate(-X(f[0]), -Y(f[1]));
@@ -2289,7 +2342,7 @@
     var by = {};
     (P.journey || []).filter(function (j) { return (j.l2 || 'ru') === LANG; }).forEach(function (j) { (by[j.l] = by[j.l] || []).push(j); });
     for (i = 0; i < LEVELS; i++) {
-      var sp = SPOTS[i], open = i + 1 <= P.level, lx = X(sp.label[0]), ly = Y(sp.label[1]);
+      var sp = SPOTS[i], open = i + 1 <= topLevel(), lx = X(sp.label[0]), ly = Y(sp.label[1]);
       /* the name, written in ink with a light halo so it reads on the picture */
       var fs = Math.round(58 * k), lv = (LANG === 'he' ? 'רָמָה ' : 'Уровень ') + (i + 1);
       c.textAlign = 'center'; c.lineJoin = 'round';
@@ -2301,6 +2354,7 @@
       c.lineWidth = 7 * k; c.strokeText(lv, lx, ly + 34 * k); c.fillText(lv, lx, ly + 34 * k);
       if (!open) lock(lx + c.measureText(lv).width / 2 + 22 * k, ly + 32 * k, 22 * k);
       /* a little flag for each passed path at this level, a dot for one that went wrong */
+      if (!open) continue; /* paths of another stage's level: the land is closed at this one */
       var list = (by[i + 1] || []).slice(-10);
       list.forEach(function (j, n) {
         var fx = lx + (n - (list.length - 1) / 2) * 22 * k, fy = ly + 72 * k;
@@ -2311,10 +2365,10 @@
         } else { c.fillStyle = 'rgba(74,44,22,.45)'; c.beginPath(); c.arc(fx, fy - 6 * k, 5 * k, 0, 6.2832); c.fill(); }
       });
       if ((by[i + 1] || []).length > 10) { c.fillStyle = INK; c.font = '600 ' + Math.round(20 * k) + 'px Rubik, sans-serif'; c.fillText('+' + ((by[i + 1] || []).length - 10), lx + 135 * k, ly + 70 * k); }
-      if (i + 1 < P.level) crown(X(sp.crown[0]), Y(sp.crown[1]), 26 * k);
+      if (i + 1 < topLevel()) crown(X(sp.crown[0]), Y(sp.crown[1]), 26 * k);
     }
     /* the hero as a medallion by the land being walked now */
-    var here = SPOTS[clamp(chosenLevel || P.level, 1, LEVELS) - 1], face = document.createElement('canvas');
+    var here = SPOTS[clamp(chosenLevel || topLevel(), 1, LEVELS) - 1], face = document.createElement('canvas');
     face.width = face.height = 200;
     Hero.paint(face, P.hero, 'face');
     var mx = X(here.hero[0]), my = Y(here.hero[1]), mr = 52 * k;
@@ -2942,7 +2996,19 @@
   }
 
   /* ---------- a level opens when most of what it teaches is learned, not just walked ---------- */
-  var READY_SHARE = 0.7, KNOWN_AT = 50;
+  var READY_SHARE = 0.7, KNOWN_AT = 50, SMALL_READY = 80;
+  /* the youngest (2.40): the level opens at 80% of what the level before teaches; a topic counts in full at KNOWN_AT */
+  function smallKeys(level) {
+    var q = little(level), keys = plan(level).letters.slice(), b;
+    q.looks.forEach(function (x) { if (keys.indexOf('look:' + x) < 0) keys.push('look:' + x); });
+    for (b = 0; b <= bandOf(q.max); b++) { keys.push('+' + b); if (q.minus) keys.push('−' + b); }
+    return keys;
+  }
+  function smallPct(level) {
+    var keys = smallKeys(level), pr = smallProg(level), sum = 0;
+    keys.forEach(function (k) { sum += Math.min(KNOWN_AT, pr[k] ? pr[k].p : 0); });
+    return Math.floor(100 * sum / (KNOWN_AT * keys.length) + 1e-6);
+  }
   function levelKeys(level) {
     var pl = plan(level), keys = pl.letters.slice(), b, top = bandOf(pl.max);
     if (LANG === 'he' && pl.vowels) keys = keys.concat(Logic.SYL.slice(0, pl.vowels.length));
@@ -2950,15 +3016,18 @@
     return keys;
   }
   function mastery(level) {
+    if (ST <= 2) return { known: smallPct(level), total: 100, need: SMALL_READY };
     var keys = levelKeys(level), known = keys.filter(function (k) { return P.prog[k] && P.prog[k].p >= KNOWN_AT; }).length;
     return { known: known, total: keys.length, need: Math.ceil(keys.length * READY_SHARE) };
   }
   function levelReady(level) {
     var m = mastery(level);
-    return (P.passed[level] || 0) >= FORESTS && m.known >= m.need;
+    return passedAt(level) >= FORESTS && m.known >= m.need;
   }
   function masteryLine(level) {
-    var m = mastery(level), n = Math.min(P.passed[level] || 0, FORESTS);
+    var m = mastery(level), n = Math.min(passedAt(level), FORESTS);
+    if (ST <= 2) return LANG === 'he' ? 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + '% (צָרִיךְ ' + m.need + '%), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.'
+      : 'До уровня ' + (level + 1) + ': усвоено ' + m.known + '% (нужно ' + m.need + '%), пройдено троп ' + n + ' из ' + FORESTS + '.';
     if (LANG === 'he') return 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + ' מִתּוֹךְ ' + m.total + ' (צָרִיךְ ' + m.need + '), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.';
     return 'До уровня ' + (level + 1) + ': усвоено ' + m.known + ' из ' + m.total + ' (нужно ' + m.need + '), пройдено троп ' + n + ' из ' + FORESTS + '.';
   }
@@ -3665,7 +3734,7 @@
     return '<button type="button" class="' + (cls || 'echip') + '" data-say="' + esc(say) + '" aria-label="' + esc(say) + '">' + inner + '</button>';
   }
   function renderEnd() {
-    var won = S.phase === 'won', n = Math.min(P.passed[S.level] || 0, FORESTS), he = LANG === 'he';
+    var won = S.phase === 'won', n = Math.min(passedAt(S.level), FORESTS), he = LANG === 'he';
     var prize = '', signs = '', goal = '', hint = '';
     if (won) {
       /* what the chest gave: the hero wearing it (or riding it), with one word */
@@ -3674,7 +3743,7 @@
         var say = S.mount ? tr('Вот это удача! В сундуке ездовое животное: ') + tr(what) + '!' : tr('В сундуке нашлась новая вещь: ') + tr(what) + '!';
         prize = chip(ico('chest') + '<canvas id="end-prize" width="200" height="250"></canvas><b>' + tr(what) + '</b>', say, 'prize');
       } else if (S.opened) {
-        prize = chip(ico('open') + '<b style="font-size:2rem">' + S.opened + '</b>', tr('Открыт уровень ') + S.opened + tr(': примеры до ') + levelMax(S.opened) + '!', 'prize');
+        prize = chip(ico('open') + '<b style="font-size:2rem">' + S.opened + '</b>', tr('Открыт уровень ') + S.opened + (ST <= 2 ? '' : tr(': примеры до ') + levelMax(S.opened)) + '!', 'prize');
       }
       if ((S.found || S.mount) && S.opened) prize += chip(ico('open') + '<b style="font-size:1.6rem">' + S.opened + '</b>', tr('Открыт уровень ') + S.opened + '.');
     } else {
@@ -3705,7 +3774,7 @@
     if (S.bossLost) goal = chip(ico('boss') + ico('lock') + '<b style="font-size:1.4rem">' + (S.level + 1) + '</b>',
       he ? 'הַמִּפְלֶצֶת הַגְּדוֹלָה הָלְכָה, אֲבָל הִבְטִיחָה לַחֲזֹר. נַצְּחוּ אוֹתָהּ — וְתִפָּתַח רָמָה ' + (S.level + 1) + '.'
         : 'Большой монстр ушёл, но обещал вернуться. Победи его — и откроется уровень ' + (S.level + 1) + '.');
-    else if (won && !S.opened && S.level === P.level && P.level < LEVELS) {
+    else if (won && !S.opened && S.level === topLevel() && S.level < levelCount()) {
       var m = mastery(S.level), pct = Math.min(100, Math.round(100 * m.known / Math.max(1, m.need))), dots = '';
       for (var d = 0; d < FORESTS; d++) dots += '<span class="edot' + (d < n ? ' on' : '') + '"></span>';
       goal = chip('<span class="ebar"><i style="width:' + Math.max(4, pct) + '%"></i></span>' + dots + ico('lock') + '<b style="font-size:1.4rem">' + (S.level + 1) + '</b>', masteryLine(S.level));
@@ -3731,7 +3800,7 @@
         ico(S.mount ? 'paw' : 'hanger') + '<span>' + tr(S.mount ? S.mount.name : S.found.name) + '</span></button>' : '') +
       (easier ? '<button type="button" class="tool" id="btn-easier" aria-label="' + esc(easierLine(S.level)) + '">' + ico('down') + '<span>' + (S.level - 1) + '</span></button>' : '') +
       (won && S.errors === 0 && ST > 2 && !S.flags.bonus ? '<button type="button" class="tool" id="btn-bonus"><span>' + (LANG === 'he' ? '🎈 בּוֹנוּס: בָּלוֹנִים' : '🎈 Бонус: шарики') + '</span></button>' : '') +
-      '<button type="button" class="tool" id="btn-levels" aria-label="' + esc(tr('Выбрать уровень')) + '">' + ico('stairs') + '<span dir="ltr">1 2 3 4 5</span></button></div>' +
+      '<button type="button" class="tool" id="btn-levels" aria-label="' + esc(tr('Выбрать уровень')) + '">' + ico('stairs') + '<span dir="ltr">' + (ST <= 2 ? '1 2 3' : '1 2 3 4 5') + '</span></button></div>' +
       '</section>';
     Array.prototype.forEach.call(panel.querySelectorAll('.road'), function (b) {
       b.addEventListener('click', function () { startGame(b.getAttribute('data-kind')); });
@@ -3892,8 +3961,9 @@
     return '<section><h3>' + (he ? 'חזרה לאורך ימים' : 'Повторение через дни') + '</h3><p>' +
       (he ? 'אותיות ותרגילים שנלמדו חוזרים אחרי יום, אחרי כמה ימים, אחרי שבוע ופחות ופחות. טעות מקצרת את ההפסקה ליום אחד. מחכים לחזרה היום: ' + n + '.'
         : 'Выученные буквы и примеры возвращаются через день, через несколько дней, через неделю и всё реже. Ошибка сокращает перерыв до одного дня. Сегодня ждут повторения: ' + n + '.') +
-      '</p><p>' + (he ? 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 70% מהאותיות ומקבוצות התרגילים של הרמה נלמדו. ' : 'Следующий уровень открывается после трёх троп, когда усвоено не меньше 70% букв и групп примеров уровня. ') +
-      (P.level < LEVELS ? masteryLine(P.level) : '') + '</p></section>';
+      '</p><p>' + (ST <= 2 ? (he ? 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 80% מהחומר של הרמה נלמד. ' : 'Следующий уровень открывается после трёх троп, когда усвоено не меньше 80% материала уровня. ')
+        : he ? 'הרמה הבאה נפתחת אחרי שלושה שבילים, כשלפחות 70% מהאותיות ומקבוצות התרגילים של הרמה נלמדו. ' : 'Следующий уровень открывается после трёх троп, когда усвоено не меньше 70% букв и групп примеров уровня. ') +
+      (topLevel() < levelCount() ? masteryLine(topLevel()) : '') + '</p></section>';
   }
 
   /* ---------- parents' page: alphabet progress and maths statistics ---------- */
@@ -3937,9 +4007,10 @@
   function renderParents(note) {
     var kids = kidsOf();
     if (!kids.some(function (q) { return q.id === viewKid; })) viewKid = DB.current || (kids[0] ? kids[0].id : '');
-    var realP = P;
+    var realP = P, realST = ST, vk = kidRec(viewKid);
     if (viewKid && viewKid !== DB.current) P = clean(DB.data[viewKid]);
-    try { renderParentsFor(note, kids); } finally { P = realP; }
+    if (vk) ST = stageOf(vk);
+    try { renderParentsFor(note, kids); } finally { P = realP; ST = realST; }
   }
   function viewName() {
     var q = DB.players.filter(function (x) { return x.id === viewKid; })[0];
@@ -3990,7 +4061,7 @@
       '<div class="nik-wrap">' + table + '</div></section>';
   }
   function renderParentsFor(note, kids) {
-    var bands = Math.ceil(levelMax(P.level) / 5), tot = { '+': [], '−': [] }, answered = 0, sum = 0, cells = '', i;
+    var bands = Math.ceil(levelMax(topLevel()) / 5), tot = { '+': [], '−': [] }, answered = 0, sum = 0, cells = '', i;
     for (i = 0; i < bands; i++) { tot['+'].push([0, 0]); tot['−'].push([0, 0]); }
     Object.keys(P.tally).forEach(function (k) {
       var m = /^(\d+)([+−])(\d+)$/.exec(k), t = P.tally[k];
@@ -4039,7 +4110,7 @@
       }).join('') + '</div>' : '') +
       (viewKid ? '<h3 class="kid-now">' + tr('Статистика игрока: ') + '<b>' + esc(viewName()) + '</b></h3>' : '') + ageHtml() +
       '<div class="tiles">' +
-      '<div class="tile"><b>' + P.level + tr('</b><span>уровень: примеры до ') + levelMax(P.level) + tr(', буквы — ') + tr(TEACHES[P.level - 1]) + '</span></div>' +
+      '<div class="tile"><b>' + topLevel() + tr('</b><span>уровень: примеры до ') + levelMax(topLevel()) + (ST <= 2 ? ', ' : tr(', буквы — ')) + teachOf(topLevel()) + '</span></div>' +
       '<div class="tile"><b>' + rankOf(xpOf(P)).icon + '</b><span>' + tr('звание «') + tr(rankOf(xpOf(P)).name) + tr('», опыт ') + xpOf(P) + '</span></div>' +
       '<div class="tile"><b>' + P.stars + tr('</b><span>пройдено троп</span></div>') +
       (LANG === 'he' ? '<div class="tile"><b>' + Math.round(sum / Logic.ORDER.length) + '%</b><span>אוֹתִיּוֹת נִלְמְדוּ</span></div>' +
@@ -4058,7 +4129,7 @@
       tr('<p>Пример или буква попадает сюда после ошибки и уходит после трёх верных ответов подряд. Ошибка возвращается на той же тропе через два-три задания, а потом чаще других, и чем больше ошибок, тем чаще. Если ребёнок путает букву или ответ, в повторе среди вариантов снова будет то, с чем он путает.</p></section>') +
       tr('<section><h3>Буквы: освоены на ') + Math.round(sum / Logic.ORDER.length) + '%</h3>' +
       tr('<p>Буквы идут не по алфавиту, а в порядке букваря Жуковой: от частых и простых в произношении к редким. ') +
-      tr('На уровне ') + P.level + tr(' в игре первые ') + plan(P.level).letters.length + tr(' из ') + Logic.ORDER.length + '.</p>' +
+      (ST === 1 ? '' : tr('На уровне ') + topLevel() + tr(' в игре первые ') + plan(topLevel()).letters.length + tr(' из ') + Logic.ORDER.length + '.') + '</p>' +
       '<div class="abc">' + cells + '</div>' +
       tr('<div class="legend"><span><i class="is-hard"></i>была ошибка, стоит повторить</span><span><i class="is-known"></i>освоена на 100%</span>') +
       tr('<span><i class="is-new"></i>ещё не встречалась</span></div></section>') +
@@ -4096,6 +4167,7 @@
       voiceHtml() + cloudHtml() + backupHtml() +
       '<section><h3>' + (LANG === 'he' ? 'על המשחק' : 'О программе') + '</h3>' +
       '<p>' + (LANG === 'he' ? 'השביל המכושף — גרסה ' : 'Заколдованная тропинка — версия ') + GAME_VERSION + '.</p>' +
+      '<p class="row">' + methodBtn('btn-method-p') + '</p>' +
       '<p class="row"><label><input type="checkbox" id="paint-on"' + (Hero.Paint.rigOn ? ' checked' : '') + '> ' + tr('Рисованный герой (если планшет тормозит, выключите — будет простой герой)') + '</label></p>' +
       '<p class="row"><label><input type="checkbox" id="dodge-on"' + (balloonDodge() ? ' checked' : '') + '> ' +
         (LANG === 'he' ? 'בָּלוֹנִים: הַבָּלוֹנִים הַלֹּא נְכוֹנִים בּוֹרְחִים מֵהָעַכְבָּר עוֹד לִפְנֵי הַלְּחִיצָה (לְמַחְשֵׁב, קָשֶׁה יוֹתֵר)'
@@ -4135,6 +4207,7 @@
         var t = $('parents-body').querySelector('.kid-tab.is-on'); if (t) t.focus(); parents.scrollTop = 0;
       });
     });
+    $('btn-method-p').addEventListener('click', openMethod);
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
     if ($('btn-voice-load')) $('btn-voice-load').addEventListener('click', function () { $('voice-file').click(); });
     if ($('voice-file')) $('voice-file').addEventListener('change', function () {
@@ -4177,8 +4250,8 @@
     onSend($('reset-form'), function (e) {
       e.preventDefault();
       if (parseInt($('reset-answer').value, 10) === ga + gb) {
-        if (!viewKid || viewKid === DB.current) { P.stats = {}; P.mix = {}; P.tally = {}; P.prog = {}; save(); }
-        else { var d = clean(DB.data[viewKid]); d.stats = {}; d.mix = {}; d.tally = {}; d.prog = {}; DB.data[viewKid] = d; store(); }
+        if (!viewKid || viewKid === DB.current) { P.stats = {}; P.mix = {}; P.tally = {}; P.prog = {}; forgetSmall(P.small); save(); }
+        else { var d = clean(DB.data[viewKid]); d.stats = {}; d.mix = {}; d.tally = {}; d.prog = {}; forgetSmall(d.small); DB.data[viewKid] = d; store(); }
         renderParents(tr('Статистика сброшена.'));
       } else {
         newGate();
@@ -4221,7 +4294,39 @@
     closeParents();
     if (!DB.current) { if (DB.parents.length && !parentNow()) renderFamily(); else renderWho(); }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !parents.hidden) closeParents(); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!method.hidden) closeMethod(); else if (!parents.hidden) closeParents(); });
+
+  /* ---------- how the game teaches (2.41): the grounds of the method, open to any adult without the parents' code ---------- */
+  var method = $('method'), methodFrom = null, methodLang = 'ru';
+  function methodBtn(id) {
+    return '<button type="button" class="tool" id="' + id + '"><span>' + (LANG === 'he' ? '📖 לַמְּבֻגָּרִים: אֵיךְ הַמִּשְׂחָק מְלַמֵּד' : '📖 Взрослым: как игра учит') + '</span></button>';
+  }
+  function renderMethod() {
+    var T = Method.TEXT[methodLang];
+    method.lang = methodLang; method.dir = methodLang === 'he' ? 'rtl' : 'ltr';
+    $('method-title').textContent = T.title;
+    var other = $('btn-method-lang');
+    other.firstElementChild.textContent = T.openIn; other.lang = methodLang === 'he' ? 'ru' : 'he';
+    $('btn-method-close').firstElementChild.textContent = T.close;
+    $('method-body').innerHTML = Method.html(methodLang, CONTACT_MAIL, CONTACT_TG);
+    method.scrollTop = 0;
+  }
+  function openMethod() {
+    Voice.stop();
+    methodLang = LANG; methodFrom = document.activeElement;
+    renderMethod(); method.hidden = false; $('btn-method-close').focus();
+  }
+  function closeMethod() {
+    method.hidden = true;
+    if (methodFrom && methodFrom.focus) methodFrom.focus();
+  }
+  $('btn-method-close').addEventListener('click', closeMethod);
+  /* only the page changes its language, not the game */
+  $('btn-method-lang').addEventListener('click', function () { methodLang = methodLang === 'he' ? 'ru' : 'he'; renderMethod(); });
+  $('method-body').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.cite'), li = b && $('m-src-' + b.getAttribute('data-src'));
+    if (li) { li.scrollIntoView({ block: 'center' }); li.focus({ preventScroll: true }); }
+  });
 
   /* ---------- what the narrator says ---------- */
   var SAYS = {
@@ -4531,7 +4636,7 @@
       ['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'next', 'odd', 'sort'].forEach(function (sub) {
         for (var k = 0; k < 30; k++) {
           var q = null;
-          try { ST = k % 2 ? 1 : 2; q = lookTask(sub); } catch (e) { q = null; }
+          try { ST = k % 2 ? 1 : 2; S.level = 1 + k % 3; q = lookTask(sub); } catch (e) { q = null; }
           if (q) [taskSpeech(q), q.ok, q.no].forEach(function (s) { if (/\d/.test(s || '')) cutInto(s, []); else sentences(s).forEach(function (z) { add(S_LOOK, z); }); });
         }
       });
@@ -4542,7 +4647,7 @@
         try { ck = clockTask(); } catch (e) { ck = null; }
         if (ck) cutInto([taskSpeech(ck), ck.ok, ck.no], [clockWords(ck.answer)].concat(ck.options.map(clockWords)));
       }
-    } finally { ST = keepST; S.recent = keepS.recent; }
+    } finally { ST = keepST; S.recent = keepS.recent; S.level = keepS.level; }
     (function () {
       var keys = {}, L = 1;
       Object.keys(seen).concat(Object.keys(parts), Object.keys(vals)).forEach(function (k) { keys[k] = 1; L = Math.max(L, k.split(' ').length); });
@@ -4592,6 +4697,7 @@
       add(S_WHOLE, 'ты знаешь на отлично!');
       for (pc = 10; pc <= 90; pc += 10) add(S_WHOLE, 'изучен на ' + pc + ' процентов.');
       B_COLORS.forEach(function (c) { add(S_WHOLE, 'Лопни все ' + c[1] + ' шарики!'); });
+      for (var lo = 2; lo <= LITTLE[1].length; lo++) add(S_WHOLE, 'Открыт уровень ' + lo + '!'); /* stages 1–2 */
       for (var lv = 2; lv <= LEVELS; lv++) { add(S_WHOLE, 'Открыт уровень ' + lv + ': примеры до ' + levelMax(lv) + '!'); add(S_WHOLE, 'Открыт уровень ' + lv + '.'); }
       /* shekel coins (2.38) */
       add(S_WHOLE, 'Сколько здесь всего шекелей?'); add(S_WHOLE, 'Посчитаем вместе:');
@@ -4701,7 +4807,7 @@
     try { ZLS.setItem('zl-lang', to); } catch (e) {}
     /* the hero, the things and the animals stay; levels and statistics belong to the language */
     tune(P); save();
-    chosenLevel = P.level; lastPick = {}; sinceReport = 10;
+    chosenLevel = topLevel(); lastPick = {}; sinceReport = 10;
     Voice.rescan(); applyLang();
     var choosing = S.phase === 'who';
     S = fresh(); Scene.monster(-1);
@@ -4730,7 +4836,7 @@
     if (woodsUsed || kind) { woods = newWoods(kind); Scene.grow(woods.seed, woods.horizon, woods.kind); }
     woodsUsed = true;
     S = fresh(); Scene.monster(-1);
-    S.level = ST <= 2 ? 1 : clamp(chosenLevel, 1, P.level);
+    S.level = clamp(chosenLevel, 1, topLevel());
     /* younger children walk shorter paths (2.27) */
     S.total = ST === 1 ? 6 : ST <= 3 ? 8 : BASE;
     /* most paths have one monster somewhere in the middle; the youngest meet none */
@@ -4744,14 +4850,14 @@
     newTask();
   }
   /* stages 1–2: small sums told as a picture story; stage 2 also asks the first letter of a word */
-  function littleMath() {
-    var max = ST === 1 ? 4 : 5, t = null;
-    for (var i = 0; i < 12; i++) {
-      var add = ST === 1 || Math.random() < 0.6, a, b;
+  function littleMath(want) {
+    var q = little(S.level), max = q.max, t = null;
+    for (var i = 0; i < 40; i++) {
+      var add = want ? want.charAt(0) === '+' : !q.minus || Math.random() < 0.6, a, b;
       if (add) { a = 1 + Math.floor(Math.random() * (max - 1)); b = 1 + Math.floor(Math.random() * (max - a)); }
       else { a = 2 + Math.floor(Math.random() * (max - 1)); b = 1 + Math.floor(Math.random() * (a - 1)); }
       t = LogicRu.mathFromKey(a + (add ? '+' : '−') + b, max, Math.random);
-      if (t && S.recent.indexOf(t.key) < 0) break;
+      if (t && (!want || progKey(t) === want) && (i > 20 || S.recent.indexOf(t.key) < 0)) break;
     }
     t.visual = true;
     t.thing = THINGS[Math.floor(Math.random() * THINGS.length)];
@@ -4782,7 +4888,7 @@
   }
   function shuffled(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
   function lookTask(sub) {
-    var he = LANG === 'he', n3 = ST === 1 ? 3 : 4, t = { kind: 'look', sub: sub, stat: 'look:' + sub, labels: {}, key: sub + ':' + Math.random() };
+    var he = LANG === 'he', lv = little(S.level), n3 = lv.n, t = { kind: 'look', sub: sub, stat: 'look:' + sub, labels: {}, key: sub + ':' + Math.random() };
     function say(ru, hebrew) { return he ? hebrew : ru; }
     if (sub === 'coins') {
       for (var ci = 0, ct; ci < 8; ci++) { ct = Coins.make(plan(S.level).max, LANG, Math.random); if (S.recent.indexOf(ct.key) < 0) break; }
@@ -4821,7 +4927,7 @@
       t.ok = sub === 'mcolor' ? say('Цвет такой же!', 'אוֹתוֹ צֶבַע!') : say('Фигура такая же!', 'אוֹתָהּ צוּרָה!');
       t.no = sub === 'mcolor' ? say('Смотри, вот фигура такого же цвета.', 'הִנֵּה צוּרָה בְּאוֹתוֹ צֶבַע.') : say('Смотри, вот такая же фигура.', 'הִנֵּה אוֹתָהּ צוּרָה.');
     } else if (sub === 'more') {
-      var top = ST === 1 ? 5 : 8, gap = ST === 1 ? 2 : 1, x, y, th = THINGS[Math.floor(Math.random() * THINGS.length)];
+      var top = lv.top, gap = lv.gap, x, y, th = THINGS[Math.floor(Math.random() * THINGS.length)];
       do { x = 1 + Math.floor(Math.random() * top); y = 1 + Math.floor(Math.random() * top); } while (Math.abs(x - y) < gap);
       var less = Math.random() < 0.4, grp = function (k) { var h = ''; for (var i = 0; i < k; i++) h += emo(th.e); return '<span class="lgrp">' + h + '</span>'; };
       t.labels.L = grp(x); t.labels.R = grp(y); t.options = ['L', 'R'];
@@ -4832,7 +4938,7 @@
       t.ok = say('Здесь ' + mine + ', а там ' + other + '.', 'כָּאן ' + mine + ' וְשָׁם ' + other + '.');
       t.no = say('Смотри: здесь ' + mine + ', а там ' + other + '.', 'תִּרְאוּ: כָּאן ' + mine + ' וְשָׁם ' + other + '.');
     } else if (sub === 'next') {
-      var byColor = Math.random() < 0.5, pc = shuffled(L_COLORS), psh = shuffled(L_SHAPES), kinds = ['AB', 'AB', 'AAB', 'ABB'];
+      var byColor = Math.random() < 0.5, pc = shuffled(L_COLORS), psh = shuffled(L_SHAPES), kinds = lv.pats;
       var kind = kinds[Math.floor(Math.random() * kinds.length)], unit = kind.split(''), seq = [], k;
       for (k = 0; k < 6; k++) seq.push(unit[k % unit.length]);
       var want = unit[6 % unit.length];
@@ -4845,8 +4951,8 @@
       t.ok = say('Узор продолжается!', 'הַדֻּגְמָה מַמְשִׁיכָה!');
       t.no = say('Смотри, вот что дальше.', 'הִנֵּה מָה בָּא אַחַר כָּךְ.');
     } else if (sub === 'sort') {
-      /* drag things into baskets: by colour (shapes mixed) or by shape (colours mixed); 2 baskets and 4 things at 3, 3 and 6 at 4 */
-      var nb = ST === 1 ? 2 : 3, ni = ST === 1 ? 4 : 6, byCol = Math.random() < 0.5, bc = shuffled(L_COLORS), bs = shuffled(L_SHAPES), bins = [], items = [];
+      /* drag things into baskets: by colour (shapes mixed) or by shape (colours mixed); 2 baskets and 4 things at 3, 3 and 6 at 4, more at the next levels */
+      var nb = lv.bins, ni = lv.items, byCol = Math.random() < 0.5, bc = shuffled(L_COLORS), bs = shuffled(L_SHAPES), bins = [], items = [];
       for (var bi = 0; bi < nb; bi++) {
         bins.push(byCol ? { k: 'b' + bi, tag: shapeSvg('circle', bc[bi][0]), tint: bc[bi][0] }
           : { k: 'b' + bi, tag: shapeSvg(bs[bi][0], '#7d7466'), tint: '' });
@@ -5030,12 +5136,19 @@
     return (fresh.length ? fresh : list)[Math.floor(Math.random() * (fresh.length ? fresh : list).length)];
   }
   function littleTask() {
-    var r = Math.random(), t = null;
-    if (ST === 1) t = r < 0.15 ? littleMath() : lookTask(lookPick(['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'sort', 'sort']));
-    else t = r < 0.2 ? littleMath() : r < 0.4 ? Logic.letterTask(plan(1), S.recent, Math.random)
-      : lookTask(lookPick(['more', 'next', 'odd', 'mcolor', 'mshape', 'shadow', 'shape', 'sort', 'sort']));
+    var q = little(S.level), pl = plan(S.level), r = Math.random(), t = null;
+    /* half of the tasks are on what this level has not taught yet, so rare letters do not hold the next level back */
+    var pr = smallProg(S.level), last = S.littleKey, todo = smallKeys(S.level).filter(function (k) {
+      return k !== last && !(pr[k] && pr[k].p >= KNOWN_AT) && S.recent.slice(-2).every(function (x) { return 'look:' + String(x).split(':')[0] !== k; });
+    });
+    if (todo.length && Math.random() < 0.5) {
+      var k = todo[Math.floor(Math.random() * todo.length)];
+      t = k.indexOf('look:') === 0 ? lookTask(k.slice(5)) : /^[+−]/.test(k) ? littleMath(k) : Logic.letterFor(k, pl, S.recent, Math.random);
+    }
+    if (!t) t = r < q.math ? littleMath() : r < q.math + q.abc ? Logic.letterTask(pl, S.recent, Math.random) : lookTask(lookPick(q.looks));
     t = t || littleMath();
-    if (ST === 1 && t.options.length > 3) {
+    S.littleKey = progKey(t);
+    if (q.n === 3 && t.options.length > 3) {
       var keep = [t.answer].concat(t.options.filter(function (o) { return o !== t.answer; }).slice(0, 2));
       t.options = t.options.filter(function (o) { return keep.indexOf(o) >= 0; });
     }
@@ -5251,7 +5364,7 @@
   }
   function heLetterName(ch) { var N = LogicHe.NAME || {}; return N[ch] || N[ch + '\u05C1'] || N[ch + '\u05BC'] || ch; }
   function balloonGame() {
-    var he = LANG === 'he', pop = he ? (tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ') : 'Лопни', lvl = clamp(P.level, 1, LEVELS);
+    var he = LANG === 'he', pop = he ? (tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ') : 'Лопни', lvl = topLevel();
     if (ST === 1) {
       var c = pickOf(B_COLORS);
       return { title: (he ? pop + ' אֶת הַבָּלוֹנִים ' + c[2] : pop + ' ' + c[1] + ' шарики') + ' <i class="bl-swatch" style="background:' + c[0] + '"></i>',
@@ -5273,8 +5386,8 @@
         make: function (ok) { var e = ex(ok ? n : other()); return ok ? { label: e.join(''), say: exSay(e) } : { label: e.join('') }; } };
     }
     var digit = Math.random() < (ST === 2 ? 0.5 : 0.4), set;
-    if (digit) set = ST === 2 ? ['1', '2', '3', '4', '5'] : '0123456789'.split('');
-    else set = ST === 2 ? balloonLetters(1).slice(0, 4) : balloonLetters(lvl);
+    if (digit) set = ST === 2 ? '123456789'.slice(0, plan(lvl).max).split('') : '0123456789'.split('');
+    else set = balloonLetters(lvl);
     var ch = pickOf(set), others = set.filter(function (x) { return x !== ch; });
     var look = ((digit ? B_LOOK.d : B_LOOK[he ? 'he' : 'ru'])[ch] || '').split('').filter(function (x) { return x !== ch; });
     var name = he ? (digit ? 'הַסִּפְרָה ' + ch : 'הָאוֹת ' + heLetterName(ch)) : (digit ? 'цифрой ' + ch : 'буквой ' + ruLetter(ch));
@@ -5507,7 +5620,13 @@
         S.found = award();
         S.mount = awardMount(S.level);
         if (S.mount) { P.clean = 0; if (S.mount.need >= CLEAN_FOR_RARE) P.perfect = 0; }
-        P.passed[S.level] = (P.passed[S.level] || 0) + 1;
+        if (ST <= 2) {
+          /* the youngest meet no monsters: the next level opens by itself as soon as 80% is learned (2.40) */
+          var sm = smallRec();
+          P.passed[1] = (P.passed[1] || 0) + 1;
+          sm.passed[S.level] = (sm.passed[S.level] || 0) + 1;
+          if (S.level === sm.level && sm.level < levelCount() && levelReady(S.level)) { sm.level++; S.opened = sm.level; chosenLevel = sm.level; }
+        } else P.passed[S.level] = (P.passed[S.level] || 0) + 1;
         if (ST > 2 && S.level === P.level && levelReady(S.level) && P.level < LEVELS) S.bossDue = true;
         P.fails[S.level] = 0;
       } else { P.wands += WANDS_PER_CHEST; P.clean = 0; P.perfect = 0; P.fails[S.level] = (P.fails[S.level] || 0) + 1; }
@@ -5534,7 +5653,7 @@
         endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') +
           (S.mount ? tr(' Вот это удача! В сундуке ездовое животное: ') + tr(S.mount.name) + '!'
             : S.found ? tr(' В сундуке нашлась новая вещь: ') + tr(S.found.name) + '!' : tr(' В сундуке золотая звезда.')) +
-          (S.opened ? tr(' Открыт уровень ') + S.opened + tr(': примеры до ') + levelMax(S.opened) + '!' : ''));
+          (S.opened ? tr(' Открыт уровень ') + S.opened + (ST <= 2 ? '' : tr(': примеры до ') + levelMax(S.opened)) + '!' : ''));
       } else {
         Sfx.magic();
         endSpeech = Voice.say(scene().beat);

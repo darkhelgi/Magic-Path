@@ -21,6 +21,7 @@ const { chromium } = require('playwright');
         b: { lang, stars: 1, tally: { 'look:shadow': [4, 1] }, prog: { 'look:shadow': { p: 50 } }, stats: { 'look:shadow': { w: 1, r: 0 } }, days: {}, rankSeen: 1 }
       } }));
   }, lang);
+  await p.waitForTimeout(800); /* Chromium loses a fresh write when a file page reloads at once */
   await p.reload(); await p.waitForSelector('#btn-parents', { state: 'visible' }); await p.waitForTimeout(500);
   const open = async () => { await p.hover('#btn-parents'); await p.mouse.down(); await p.waitForSelector('#parents', { state: 'visible', timeout: 9000 }); await p.mouse.up(); };
   const text = s => p.$eval(s, e => e.textContent), saved = () => p.evaluate(() => JSON.parse(ZLS.getItem('zl-players')));

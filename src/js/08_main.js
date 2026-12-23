@@ -18,7 +18,7 @@
   var CONTACT_URL = '';
   /* the site of the game: the privacy policy and the deletion page live there */
   var SITE_URL = 'https://darkhelgi.github.io/Magic-Path/';
-  var CONTACT_MAIL = 'okalachov@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
+  var CONTACT_MAIL = 'magicpath.game@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
   var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, HOLD_MS = 5000;
   /* level 1 counts up to 10, each next level adds 5; three passed forests open the next level */
   /* Age stages (2.27): 1 — 3 years, 2 — 4 years, 3 — 5 years, 4 — 6–7 years (first grade), 5 — 8+ (for now as stage 4).

@@ -291,6 +291,6 @@ var LogicHe = (function () {
     WORDS.forEach(function (w) { if (w.first === letter && (!best || w.word.length < best.length)) best = w.word; });
     return best;
   }
-  return { WORDS: WORDS, ORDER: ORDER, SYL: SYL, NAME: NAME, isSyl: isSyl, levelPlan: levelPlan, anchor: anchor,
+  return { WORDS: WORDS, ORDER: ORDER, SYL: SYL, NAME: NAME, SIGN_NAME: SIGN_NAME, isSyl: isSyl, levelPlan: levelPlan, anchor: anchor,
     letterTask: letterTask, letterFor: letterFor, wordsFor: wordsFor, nextTask: nextTask, clash: clash };
 })();

@@ -125,12 +125,13 @@ var BugReport = (function () {
       '<p class="bug-status" id="bug-status" role="status"></p>' +
       '<div class="bug-btns"><button type="submit" class="bug-send">' + t.send + '</button><button type="button" class="tool bug-close"><span>' + t.cancel + '</span></button></div></form>';
     document.body.appendChild(box);
-    var form = box.firstChild, status = box.querySelector('#bug-status'), go = box.querySelector('.bug-send'), text = box.querySelector('#bug-text'), sending = false;
+    var form = box.firstChild, status = box.querySelector('#bug-status'), go = box.querySelector('.bug-send'), text = box.querySelector('#bug-text'), sending = false, sent = false;
     function close() {
       document.removeEventListener('keydown', esc27, true);
       if (url) URL.revokeObjectURL(url);
       box.remove();
       if (from && from.focus) from.focus();
+      if (sent) ctx.leave(); /* the button says "back to the game", so the parents' page closes too (2.52) */
     }
     /* before the parents' page hears it and closes as well */
     function esc27(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }
@@ -144,6 +145,7 @@ var BugReport = (function () {
       if (!rep.comment) { status.textContent = t.empty; text.focus(); return; }
       sending = true; go.disabled = true; status.textContent = t.sending;
       send(rep).then(function () {
+        sent = true;
         form.innerHTML = '<h2 id="bug-title">' + t.thanks + '</h2><p class="bug-done" role="status">' + t.done + '</p><div class="bug-btns"><button type="button" class="bug-send">' + t.back + '</button></div>';
         var b = form.querySelector('.bug-send'); b.addEventListener('click', close); b.focus();
       }, function (er) {

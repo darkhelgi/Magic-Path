@@ -47,7 +47,7 @@ var Balloons = (function () {
   }
   var PALETTE = ['#e8524a', '#3d7be0', '#f4c430', '#3fae5a', '#f28c28', '#9b59d0', '#f06ba8', '#22b3a8'];
 
-  /* o: { title, say, make(ok) -> {v, label, color, say}, goal, secs, max, rise (seconds to cross the field), share (of right balloons),
+  /* o: { title, say, make(ok) -> {v, label, color, say, big (a letter with a vowel sign)}, goal, secs, max, rise (seconds to cross the field), share (of right balloons),
           dodge, muted(), voice(text), praise() -> text, doneText(n) -> text, nextLabel, closeLabel, reduce, again, againLabel, againIcon } */
   function open(o) {
     quiet = o.muted || quiet;
@@ -84,7 +84,7 @@ var Balloons = (function () {
         var col = it.color || PALETTE[Math.floor(Math.random() * PALETTE.length)];
         el.style.setProperty('--bc', col);
         el.style.width = (2 * R) + 'px'; el.style.height = (2.3 * R) + 'px';
-        el.innerHTML = '<span class="bl-skin"></span>' + (it.label ? '<span class="bl-label" dir="ltr" style="font-size:' + Math.round(R * (String(it.label).length > 2 ? 0.55 : 0.95)) + 'px">' + it.label + '</span>' : '');
+        el.innerHTML = '<span class="bl-skin"></span>' + (it.label ? '<span class="bl-label" dir="ltr" style="font-size:' + Math.round(R * (it.big ? 1.3 : String(it.label).replace(/[\u0591-\u05C7]/g, '').length > 2 ? 0.55 : 0.95)) + 'px">' + it.label + '</span>' : '');
         field.appendChild(el);
         list.push({ el: el, ok: ok, say: it.say || '', x: x, y: y0 == null ? H + R * 1.2 : y0, vx: 0, vy: 0, ph: Math.random() * 6.28, gone: false, boing: 0 });
       }

@@ -1,13 +1,17 @@
 """Собирает игру из src/ в один HTML-файл и (по желанию) в архивы для планшета и Windows.
 
-    python tools/build.py            -> dist/index.html (+ dist/admin.html, статистика для авторов)
+    python tools/build.py            -> dist/index.html (+ dist/admin.html, статистика для авторов,
+                                        + dist/recorder.html, страница записи голоса рассказчика)
     python tools/build.py --zips     -> + dist/zakoldovannaya-tropinka-<версия>.zip
                                         + dist/zakoldovannaya-tropinka-<версия>-windows.zip
 
 Игра по-прежнему один файл: src/index.html — каркас страницы, а метки @@INLINE путь@@
 заменяются содержимым файлов из src/ (код, стили, картинки-JSON) байт в байт.
+Голос рассказчика (2.39): если есть src/voice/voice.zip (его сохраняет recorder.html), он встраивается
+в игру base64 на место метки @@VOICEPACK@@. Список фраз для recorder.html — src/voice/lines.json,
+его обновляет node tools/voice_lines.js после изменений в том, что говорит рассказчик.
 """
-import os, re, sys, zipfile
+import base64, os, re, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
@@ -20,15 +24,29 @@ def read(path):
         return f.read()
 
 
-def build_html():
-    page = read(os.path.join(SRC, 'index.html'))
+def inline_page(name):
+    page = read(os.path.join(SRC, name))
 
     def inline(m):
         return read(os.path.join(SRC, m.group(1)))
 
     html, n = re.subn(r'@@INLINE ([^@]+)@@', inline, page)
     if '@@INLINE' in html:
-        sys.exit('в src/index.html осталась незаменённая метка @@INLINE')
+        sys.exit('в src/%s осталась незаменённая метка @@INLINE' % name)
+    return html, n
+
+
+def voice_pack():
+    path = os.path.join(SRC, 'voice', 'voice.zip')
+    if not os.path.exists(path):
+        return ''
+    with open(path, 'rb') as f:
+        return base64.b64encode(f.read()).decode('ascii')
+
+
+def build_html():
+    html, n = inline_page('index.html')
+    html = html.replace('@@VOICEPACK@@', voice_pack())
     ver = re.search(r"GAME_VERSION = '([0-9.]+)'", read(os.path.join(SRC, 'js', '08_main.js')))
     return html, n, ver.group(1) if ver else 'dev'
 
@@ -61,6 +79,12 @@ def main():
     # админка со статистикой лежит рядом с игрой на GitHub Pages: .../admin.html
     with open(os.path.join(DIST, 'admin.html'), 'w', encoding='utf-8', newline='') as f:
         f.write(read(os.path.join(SRC, 'admin.html')))
+    # страница записи голоса рассказчика: .../recorder.html
+    if os.path.exists(os.path.join(SRC, 'voice', 'lines.json')):
+        rec, _ = inline_page('recorder.html')
+        with open(os.path.join(DIST, 'recorder.html'), 'w', encoding='utf-8', newline='') as f:
+            f.write(rec)
+        print('запись голоса: %s (%.1f МБ)' % (os.path.join(DIST, 'recorder.html'), len(rec.encode('utf-8')) / 1e6))
     if '--zips' in sys.argv:
         for p in zips(html, ver):
             print('архив:', p)

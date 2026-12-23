@@ -1,6 +1,6 @@
 // A hard Hebrew letter gets its own balloon game (2.42). A child misses every letter it is asked (takes one that is
 // not in the word at all) and answers the rest with the first option; the game must open two tasks after a letter's second miss, ask for that letter by name, say the
-// name on a pop, name a wrong balloon by its own letter (2.53), and give way to the next task.
+// name on a pop, name a wrong balloon by its own letter (2.59), and give way to the next task.
 // node tests/drill.js dist/index.html he 7 shots/drill      also: ... ru 7 shots/drill (no such game may open)
 // With CARRY=1 the path is left right after the second miss: the game must come at the start of the next path.
 const { chromium } = require('playwright');

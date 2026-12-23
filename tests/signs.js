@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
         kinds[kind] = (kinds[kind] || 0) + 1; if (!examples[kind]) examples[kind] = [g.say, g.make(true).say, g.again, g.make(false)];
         for (let k = 0; k < 4; k++) {
           const ok = g.make(true), no = g.make(false);
-          /* a wrong balloon says its own sign, never the asked one (2.53) */
+          /* a wrong balloon says its own sign, never the asked one (2.59) */
           if (!no.say || no.say === ok.say) wrong.push('says ' + no.say + ' on a wrong balloon, asked ' + ok.say);
           if (kind === 'digit' && no.say !== no.label) wrong.push('says ' + no.say + ' on ' + no.label);
           if (kind === 'letter' && LANG === 'he' && no.say !== LogicHe.NAME[no.label]) wrong.push('says ' + no.say + ' on ' + no.label);

@@ -4,7 +4,7 @@
    The game decides what is on the balloons: Balloons.open(o) asks o.make(ok) for each new balloon.
    2.34: a balloon may carry a word to say (it.say) — the narrator names the letter or digit of every popped balloon.
    2.42: with o.again (a letter being drilled) a button says it once more.
-   2.53: a wrong balloon says what is on it, never the asked sign, or the child ties that sound to a wrong sign. */
+   2.59: a wrong balloon says what is on it, never the asked sign, or the child ties that sound to a wrong sign. */
 var Balloons = (function () {
   'use strict';
   var ac = null, quiet = function () { return false; };

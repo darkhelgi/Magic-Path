@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.41';
+  var GAME_VERSION = '2.42';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -79,9 +79,10 @@
   })();
   function storeNote() { return canStore ? '' : '<p class="hint">' + tr('Этот браузер не сохраняет данные игры: игроки и прогресс пропадут, когда страница закроется. Откройте игру там же, где играли раньше, или установите её как приложение.') + '</p>'; }
 
+  var DRILL_FIRST = 2; /* a balloon game owed from an earlier path waits for two tasks of the new one */
   function fresh() {
     return { phase: 'start', level: 1, opened: 0, done: 0, total: BASE, errors: 0, right: 0, gloom: 0, streak: 0,
-      history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, found: null, redo: [],
+      history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, found: null, redo: [], drillAt: DRILL_FIRST, drills: 0,
       miss: 0, run: 0, mount: null };
   }
   var S = fresh();
@@ -321,6 +322,24 @@
       i--;
     }
     return null;
+  }
+  /* 2.42, Hebrew only: a letter missed again after it had come back is owed a balloon game of its own, two tasks later.
+     The debt sits in the statistics (s.bl), so a path that ends first leaves it to the next one; three right answers cancel it.
+     After a game the count starts anew (s.bw): it takes two more mistakes on the letter to earn another. */
+  var DRILL_MISSES = 2, DRILL_WAIT = 2, DRILLS_A_PATH = 2;
+  function noteDrill(t) {
+    if (LANG !== 'he' || ST === 1 || t.kind !== 'letter' || !LogicHe.NAME[t.stat]) return;
+    var s = P.stats[t.stat];
+    if (!s || s.bl || s.w - (s.bw | 0) < DRILL_MISSES) return;
+    /* a second letter waits its turn and does not push the first one's game back */
+    if (!Object.keys(P.stats).some(function (k) { return P.stats[k] && P.stats[k].bl; })) S.drillAt = Math.max(S.drillAt, S.done + DRILL_WAIT);
+    s.bl = 1;
+  }
+  function drillDue() {
+    if (LANG !== 'he' || ST === 1 || S.drills >= DRILLS_A_PATH || S.done < S.drillAt) return null;
+    var known = plan(S.level).letters;
+    return Object.keys(P.stats).filter(function (k) { return P.stats[k] && P.stats[k].bl && known.indexOf(k) >= 0; })
+      .sort(function (a, b) { return P.stats[b].w - P.stats[a].w; })[0] || null;
   }
   /* lifetime count of [right, wrong] answers per example and per letter, for the parents' page */
   function tally(key, ok) {
@@ -2073,7 +2092,7 @@
   }
 
   function toStart() {
-    run++; Voice.stop(); S = fresh();
+    run++; Voice.stop(); S = fresh(); Scene.monster(-1);
     woods = newWoods(); woodsUsed = false; Scene.grow(woods.seed, woods.horizon, woods.kind);
     Scene.snap();
     if (DB.current) renderStart(); else renderWho();
@@ -5367,6 +5386,7 @@
       noteMix(t, btn.getAttribute('data-v'));
       var longer = noteWrong(t.stat), dropped = null;
       queueRedo(t);
+      noteDrill(t);
       if (ST > 2 && S.miss > 0 && S.miss % MISS_LOSE === 0) dropped = loseItem();
       if (S.miss === MISS_FLICKER) extra = tr(' Фонарик замигал — будь внимательнее!');
       if (dropped) extra = tr(' Ой! Герой потерял вещь ') + scene().loc + ': ' + tr(dropped.name) +
@@ -5403,6 +5423,8 @@
   function nextStep(mine) {
     if (S.done >= S.total) return finish(mine);
     if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine);
+    var owed = drillDue();
+    if (owed) return meetDrill(mine, owed);
     if (S.flags.bAt === S.done && !S.flags.bl) return meetBalloons(mine);
     newTask();
   }
@@ -5522,6 +5544,21 @@
         return { label: pickOf(pool.length ? pool : others) };
       } };
   }
+  /* 2.42: the game for one hard letter: the letter against those the child took for it, then against look-alikes */
+  function drillGame(ch) {
+    var pop = tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ', name = heLetterName(ch), known = plan(S.level).letters;
+    function base(l) { return l.replace(/[\u0591-\u05C7]/g, ''); }
+    var mixed = Object.keys(P.mix[ch] || {}).filter(function (l) { return l !== ch && LogicHe.NAME[l]; });
+    var others = known.filter(function (l) { return base(l) !== base(ch); });
+    var look = others.filter(function (l) { return (B_LOOK.he[base(ch)] || '').indexOf(base(l)) >= 0; });
+    return { title: pop + ' בָּלוֹנִים עִם הָאוֹת <b>' + ch + '</b>',
+      say: pop + ' אֶת כָּל הַבָּלוֹנִים עִם הָאוֹת ' + name + '!', again: 'הָאוֹת ' + name,
+      make: function (ok) {
+        if (ok) return { label: ch, say: name };
+        var q = Math.random();
+        return { label: pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others) };
+      } };
+  }
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
   /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
   function balloonPrize(res) {
@@ -5542,14 +5579,14 @@
         (function again() { Hero.paint(pc, hh, foc); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
       } };
   }
-  function runBalloons(prize) {
-    var gm = balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
+  function runBalloons(prize, own) {
+    var gm = own || balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
     if (!P.balloons || typeof P.balloons !== 'object') P.balloons = { g: 0, p: 0, m: 0 };
     setPhase('balloons');
     return Balloons.open({ title: gm.title, say: gm.say, make: gm.make,
       goal: ST === 1 ? 6 : ST === 2 ? 8 : 10, secs: ST <= 2 ? 75 : 60,
       max: [0, 4, 5, 6, 7, 7][ST], rise: [0, 9, 8, 7, 6, 6][ST], share: [0, 0.5, 0.42, 0.36, 0.32, 0.32][ST],
-      dodge: balloonDodge(), reduce: reduceMotion,
+      dodge: !own && balloonDodge(), again: gm.again, againLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', againIcon: ICON_SPEAK, reduce: reduceMotion,
       muted: function () { return muted; }, voice: function (t) { Voice.say(t); }, praise: function () { return pick('right'); },
       doneText: function (n) {
         return he ? (n ? (g ? 'פּוֹצַצְתְּ ' : 'פּוֹצַצְתָּ ') + (n === 1 ? 'בָּלוֹן אֶחָד!' : n + ' בָּלוֹנִים!') : 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!')
@@ -5571,6 +5608,15 @@
     if (mine !== run) return;
     S.flags.bl = 1;
     runBalloons(true).then(function () { if (mine === run) newTask(); });
+  }
+  /* 2.42: the balloon game owed to a hard letter; the letter's own task comes back right after it */
+  function meetDrill(mine, ch) {
+    if (mine !== run) return;
+    var s = P.stats[ch];
+    delete s.bl; s.bw = s.w; save();
+    S.drills++; S.drillAt = S.done + DRILL_WAIT + 1;
+    if (S.flags.bAt === S.done) S.flags.bl = 1; /* never two balloon games in a row */
+    runBalloons(false, drillGame(ch)).then(function () { if (mine === run) newTask(); });
   }
   function meetMonster(mine) {
     if (mine !== run) return;
@@ -5807,6 +5853,14 @@
   })();
   var DOOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M11 12h10M17 8l4 4-4 4"/></svg>';
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  var HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>';
+  /* the path goes on under the exit window, so a find or the balloons may have opened there meanwhile */
+  function goHome() {
+    toStart();
+    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close');
+    if (find) find.remove();
+    if (balloons) balloons.click();
+  }
   function exitAsk() {
     if (document.querySelector('.exitbox')) return;
     var box = document.createElement('div'); box.className = 'exitbox';
@@ -5821,8 +5875,10 @@
       /* a tab the child opened from the file manager cannot be closed by the page itself: then a goodbye screen stays */
       try { window.close(); } catch (e) {}
       box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('До встречи!') + '</h2><p>' + tr('Всё сохранено. Эту вкладку можно закрыть.') + '</p><div class="ebtns">' +
+        '<button type="button" class="e-home">' + HOME + tr('На главную') + '</button>' +
         '<button type="button" class="e-no">' + PLAY + tr('Играть снова') + '</button></div></div>';
       box.querySelector('.e-no').addEventListener('click', function () { box.remove(); Full.enter(); });
+      box.querySelector('.e-home').addEventListener('click', function () { box.remove(); goHome(); Full.enter(); });
     });
   }
   $('btn-exit').addEventListener('click', exitAsk);

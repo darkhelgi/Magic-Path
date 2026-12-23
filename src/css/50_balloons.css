@@ -5,6 +5,7 @@
 .bl-head { display: flex; align-items: center; gap: .8em; padding: .6em 1em .3em; }
 .bl-title { flex: 1; margin: 0; font-size: clamp(1.2rem, 3.2vh, 1.8rem); font-weight: 700; color: #123b33; text-align: center; }
 .bl-title b { display: inline-block; min-width: 1.4em; padding: 0 .25em; border-radius: .4em; background: #fff; color: #c0392b; font-size: 1.3em; }
+.bl-title b.is-nikud { font-size: 1.7em; line-height: 1.25; }
 .bl-title i.bl-swatch { display: inline-block; width: 1.1em; height: 1.3em; border-radius: 50% 50% 48% 48%; vertical-align: -.25em; box-shadow: inset -4px -6px 0 rgba(0, 0, 0, .15); }
 .bl-count { font-weight: 700; font-size: 1.3rem; color: #123b33; background: rgba(255, 255, 255, .7); padding: .2em .6em; border-radius: 1em; }
 .bl-close { width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .8); font-size: 30px; line-height: 1; color: #123b33; cursor: pointer; }

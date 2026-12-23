@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.41';
+  var GAME_VERSION = '2.42';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -113,7 +113,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'small'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -239,7 +239,7 @@
   /* ---------- experience and ranks (2.28), as in the Geo game ----------
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
-     every balloon game with at least three popped balloons 3 (2.30).
+     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.42).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -263,7 +263,7 @@
   function xpOf(d) {
     var right = 0;
     Object.keys(d.days || {}).forEach(function (k) { right += (d.days[k] && d.days[k].r) | 0; });
-    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0);
+    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0);
   }
   function rankOf(xp) { var r = RANKS[0]; RANKS.forEach(function (x) { if (xp >= x.xp) r = x; }); return r; }
   function rankPct(xp) {
@@ -649,6 +649,8 @@
       }
       return {
         has: !!PACKS && typeof fetch === 'function',
+        /* the daylight picture of a sprite this scene has, for the windows over the game (2.42) */
+        picture: function (name) { return img[name] ? img[name][0].src : ''; },
         prepare: function (names, pack) {
           if (!PACKS) return;
           wantNames = names; wantPack = pack || 'forest'; want = [];
@@ -1989,6 +1991,7 @@
     return {
       grow: function (seed, horizon, kind) { H0 = H; F = generate(seed, horizon, kind); },
       react: function (m, seconds) { mood = m; moodUntil = time + seconds; },
+      picture: function (name) { return Art.picture(name); },
       monster: function (type, st, boss) { mon = type == null || type < 0 ? null : { type: type, st: st, since: time, boss: !!(boss || (mon && mon.boss && mon.type === type)) }; },
       snap: function () {
         dispTotal = S.total; heroT = S.total ? S.done / S.total : 0; gloom = S.gloom;
@@ -3974,12 +3977,15 @@
       var g = P.prog['look:' + k] || { p: 0 }, tl = P.tally['look:' + k];
       return '<li>' + lookName(k) + ': <b>' + Math.round(g.p) + '%</b> · ' + (LANG === 'he' ? 'נָכוֹן ' : 'верно ') + tl[0] + ', ' + (LANG === 'he' ? 'טָעוּת ' : 'ошибок ') + tl[1] + '</li>';
     }
-    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && k !== 'coins' && P.tally['look:' + k]; }).map(row);
+    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && k !== 'coins' && k !== 'scales' && P.tally['look:' + k]; }).map(row);
     /* the clock and the shekel coins (2.38) are for the older ones, so each has its own line */
     var clock = (P.tally['look:clock'] ? '<p class="hint">' + (LANG === 'he' ? 'שָׁעוֹן (נִלְמַד, נָכוֹן, טָעוּת):' : 'Часы (освоено, верно, ошибок):') +
       '</p><ul class="hardlist">' + row('clock') + '</ul>' : '') +
       (P.tally['look:coins'] ? '<p class="hint">' + (LANG === 'he' ? 'מַטְבְּעוֹת שֶׁקֶל (נִלְמַד, נָכוֹן, טָעוּת):' : 'Монеты-шекели (освоено, верно, ошибок):') +
-      '</p><ul class="hardlist">' + row('coins') + '</ul>' : '');
+      '</p><ul class="hardlist">' + row('coins') + '</ul>' : '') +
+      /* the chest on the scales (2.42) comes at any age; a mistake is a pan that got too heavy */
+      (P.tally['look:scales'] ? '<p class="hint">' + (LANG === 'he' ? 'תֵּבָה עִם מֹאזְנַיִם (נִלְמַד, נָכוֹן, טָעוּת):' : 'Сундук с весами (освоено, верно, ошибок):') +
+      '</p><ul class="hardlist">' + row('scales') + '</ul>' : '');
     if (!rows.length) return clock;
     return '<p class="hint">' + (LANG === 'he' ? 'מְשִׂימוֹת לַקְּטַנִּים (נִלְמַד, נָכוֹן, טָעוּת):' : 'Задания для малышей (освоено, верно, ошибок):') + '</p><ul class="hardlist">' + rows.join('') + '</ul>' + clock;
   }
@@ -4499,6 +4505,7 @@
       var q = SCENES[k];
       ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
     });
+    Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
     (VOICE_FIXED[LANG] || []).forEach(function (s) { sentences(s).forEach(function (z) { add(S_TALE, z); }); });
     /* pieces of the task sentences: everything except the values that change from task to task */
     var parts = {}, vals = {};
@@ -4819,7 +4826,7 @@
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {
     var to = LANG === 'he' ? 'ru' : 'he', btn = this;
-    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons';
+    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales';
     if (!mid || Date.now() - langArmed < 3000) { langArmed = 0; setLang(to); return; }
     /* in the middle of a path the switch asks once more: the path starts over */
     langArmed = Date.now();
@@ -4845,6 +4852,10 @@
     var bp = typeof window.TROPINKA_BALLOONS_P === 'number' ? window.TROPINKA_BALLOONS_P : PATH_BALLOONS[ST];
     S.flags.bAt = -1;
     if (Math.random() < bp) { do { S.flags.bAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.bAt === S.flags.mAt); }
+    /* 2.42: on a path without balloons a chest locked with scales may stand, never at the monster's step */
+    var sp = typeof window.TROPINKA_SCALES_P === 'number' ? window.TROPINKA_SCALES_P : PATH_SCALES;
+    S.flags.sAt = -1;
+    if (S.flags.bAt < 0 && Math.random() < sp) { do { S.flags.sAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.sAt === S.flags.mAt); }
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
     newTask();
@@ -4875,7 +4886,7 @@
   var LOOK_NAME = { shadow: ['тени', 'צְלָלִים'], same: ['такая же картинка', 'אוֹתָהּ תְּמוּנָה'], color: ['цвета', 'צְבָעִים'],
     shape: ['формы', 'צוּרוֹת'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
     mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
-    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'] };
+    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'] };
   /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
   function coinChance() { return typeof window.TROPINKA_COINS_P === 'number' ? window.TROPINKA_COINS_P : 0.15; }
   function lookName(sub) { var n = LOOK_NAME[sub]; return n ? n[LANG === 'he' ? 1 : 0] : sub; }
@@ -5282,6 +5293,7 @@
     if (S.done >= S.total) return finish(mine);
     if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine);
     if (S.flags.bAt === S.done && !S.flags.bl) return meetBalloons(mine);
+    if (S.flags.sAt === S.done && !S.flags.sc) return meetScales(mine);
     newTask();
   }
   /* ---------- a monster on the trail: write a letter or a digit to scare it off ---------- */
@@ -5404,11 +5416,16 @@
   /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
   function balloonPrize(res) {
     if (!res.full || Math.random() >= BALLOON_PRIZE) return null;
+    var got = thingPrize();
+    if (got) { P.balloons.items = (P.balloons.items | 0) + 1; save(); }
+    return got;
+  }
+  /* a new thing for the hero, shown on the hero; null when everything is already found */
+  function thingPrize() {
     var it = award();
     if (!it) return null;
     var rig = Hero.Paint.rigOn && P.rig;
     if (rig) Hero.Paint.useEq(P.rig.eq);
-    P.balloons.items = (P.balloons.items | 0) + 1;
     save();
     var name = tr(it.name);
     return { html: '<div class="bl-prize"><canvas width="200" height="250"></canvas><b>' + esc(name) + '</b></div>',
@@ -5450,6 +5467,60 @@
     S.flags.bl = 1;
     runBalloons(true).then(function () { if (mine === run) newTask(); });
   }
+  /* ---------- the chest on the scales (2.42) ----------
+     A small chest on the path opens when both pans weigh the same. At 3 the child puts as many things as lie on the other
+     pan, at 4 also small weights with dots, from 5 weights with numbers up to the level's biggest number; from 6 a part of
+     the weight may already stand there (4 + ? = 10) or the load is a sum itself (8 + 5 = 10 + ?).
+     About one path in three has it. Inside there is a thing for the hero now and then, otherwise a wand. */
+  var PATH_SCALES = 0.45, SCALES_PRIZE = 0.35;
+  var SCALES_SAY = {
+    ru: { things: 'Сундук заперт. Положи на другую чашу столько же, и он откроется!', ask: 'Сундук заперт. Сделай весы ровными, и он откроется!',
+      heavy: 'Слишком тяжело! Сними что-нибудь.', light: 'Пока легко. Добавь ещё.', other: 'Попробуй другую гирю.', done: 'Весы ровные! Сундук открылся!' },
+    he: { things: 'הַתֵּבָה נְעוּלָה. שִׂימוּ בַּצַּד הַשֵּׁנִי אוֹתוֹ מִסְפָּר, וְהִיא תִּפָּתַח!', ask: 'הַתֵּבָה נְעוּלָה. אַזְּנוּ אֶת הַמֹּאזְנַיִם, וְהִיא תִּפָּתַח!',
+      heavy: 'כָּבֵד מִדַּי! הוֹרִידוּ מַשֶּׁהוּ.', light: 'עֲדַיִן קַל מִדַּי. הוֹסִיפוּ עוֹד.', other: 'נַסּוּ מִשְׁקֹלֶת אַחֶרֶת.', done: 'הַמֹּאזְנַיִם מְאֻזָּנִים! הַתֵּבָה נִפְתְּחָה!' }
+  };
+  /* the result as a sentence, in the words the balloons use: "8 плюс 5 равно 10 плюс 3" */
+  function scalesSpeech(left, right) {
+    if (left.length + right.length > 5) return '';
+    var he = LANG === 'he', and = he ? ' וְעוֹד ' : ' плюс ', a = left.join(and), b = right.join(and);
+    /* one number goes last, as in an example: "3 плюс 4 равно 7" */
+    return (left.length === 1 ? b + (he ? ' שָׁוֶה ' : ' равно ') + a : a + (he ? ' שָׁוֶה ' : ' равно ') + b) + '.';
+  }
+  function scalesPrize() {
+    var it = Math.random() < SCALES_PRIZE ? thingPrize() : null;
+    if (it) return it;
+    P.wands++; save();
+    return { html: '<span class="sc-wand">' + ICON_WAND + '<span>' + wandsGot(1) + '</span></span>', say: wandsGot(1) };
+  }
+  function runScales() {
+    var he = LANG === 'he', say = SCALES_SAY[LANG], back = S.phase;
+    var heavy = THINGS.filter(function (x) { return x.e !== '🎈' && x.e !== '🌸'; }), th = heavy[Math.floor(Math.random() * heavy.length)]; /* a balloon weighs nothing */
+    var q = Scales.make(ST, levelMax(S.level), S.level, Math.random), ask = q.mode === 'things' ? say.things : say.ask;
+    setPhase('scales');
+    return Scales.open({ puzzle: q, thing: { pic: WORD_PIC[th.e] || '', emoji: th.e }, chest: Scene.picture('chest'), title: ask,
+      say: { ask: ask, heavy: say.heavy, light: say.light, other: q.mode === 'num' ? say.other : say.heavy, done: say.done },
+      count: q.mode === 'things', sign: ST >= 3, totals: ST <= 2, reduce: reduceMotion,
+      equation: q.mode === 'things' ? null : scalesSpeech,
+      voice: function (t) { Voice.say(t); }, sound: function (n) { Sfx[n](); }, reward: scalesPrize,
+      closeLabel: he ? 'סְגִירָה' : 'Закрыть', listenLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', listenIcon: ICON_SPEAK, nextLabel: he ? 'הָלְאָה' : 'Дальше'
+    }).then(function (r) {
+      Voice.stop();
+      if (r.opened) {
+        /* right — the pan never got too heavy (the little ones may slip once) */
+        var ok = r.over <= (ST <= 2 ? 1 : 0), c = P.scales && typeof P.scales === 'object' ? P.scales : (P.scales = { g: 0, m: 0 });
+        c.g = (c.g | 0) + 1; c.m = (c.m | 0) + r.over;
+        learn('look:scales', ok); tally('look:scales', ok);
+      }
+      if (S.phase === 'scales') setPhase(back);
+      return r;
+    });
+  }
+  function meetScales(mine) {
+    if (mine !== run) return;
+    S.flags.sc = 1;
+    runScales().then(function () { if (mine === run) newTask(); });
+  }
+  try { window.ZL_scales = function () { meetScales(run); }; } catch (e) {}   /* for the automatic checks */
   function meetMonster(mine) {
     if (mine !== run) return;
     S.flags.met = 1;

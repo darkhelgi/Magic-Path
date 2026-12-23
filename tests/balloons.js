@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(() => {
+  await p.addInitScript(() => { window.TROPINKA_SCALES_P = 0;
     window.TROPINKA_BALLOONS_P = 1; window.__said = [];
     try { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { window.__said.push(u.text); return sp(u); }; } catch (e) {}
   });

@@ -81,6 +81,17 @@ const KID = LANG === 'he' ? 'נועה' : 'Златослава', MAIL = 'secret.
     no("set role anon; insert into public.tropinka_bugs (comment, status) values ('x', 'done')", 'a stranger cannot set the status');
     no("set role anon; insert into storage.objects values ('tropinka-bugs', '../x.html')", 'nor put another kind of file');
     ok(psql('-c', "set role authenticated; set t.uid = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'; select count(*) from public.tropinka_bugs") === '0', 'a parent account sees none');
+    // the daily look at new reports (tools/bugs.py) with its own key
+    const inbox = fs.mkdtempSync(path.join(require('os').tmpdir(), 'bugs-')), key = psql('-c', 'select public.tropinka_new_reader_key()');
+    const look = k => { try { return JSON.parse(execFileSync('python3', [path.join(__dirname, '..', 'tools', 'bugs.py'), inbox], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { TROPINKA_URL: URL, TROPINKA_READER: k, NO_PROXY: 'localhost' }) })); } catch (e) { return { error: e.status + ' ' + e.stderr }; } };
+    psql('-c', "update public.tropinka_bugs set contact = 'answer@example.com'");
+    let got = look(key); const r0 = got.new && got.new[0] || {}; console.log('  ', JSON.stringify(got).slice(0, 300));
+    ok(got.new.length === 1 && r0.comment === row.comment && fs.readFileSync(r0.picture).length > 5000, 'the reader gets the report and its picture');
+    ok(r0.has_contact === true && JSON.stringify(got).indexOf('answer@') < 0, 'but not the e-mail for the answer');
+    got = look(key); ok(got.new.length === 0 && got.open === 1, 'the second look brings nothing twice');
+    ok(/^3 /.test(look('0'.repeat(64)).error), 'a wrong key is refused'); ok(/^3 /.test(look('').error), 'and no key too');
+    no('set role anon; select public.tropinka_new_reader_key()', 'a stranger cannot make a key'); no('set role anon; select * from public.tropinka_reader', 'nor see its print');
+    psql('-c', 'select public.tropinka_new_reader_key()'); ok(/^3 /.test(look(key).error), 'a new key turns the old one off');
     no("set role anon; insert into public.tropinka_bugs (comment) select 'flood' from generate_series(1, 40)", 'a flood is stopped');
 
     // the authors' page
@@ -93,6 +104,7 @@ const KID = LANG === 'he' ? 'נועה' : 'Златослава', MAIL = 'secret.
     await a.click('.bug summary'); await a.waitForTimeout(300); await a.screenshot({ path: OUT + '-admin.png', fullPage: true });
     await a.click('[data-do=done]'); await a.waitForSelector('.bug', { state: 'detached' }); await a.click('[data-bugs=done]'); await a.waitForSelector('.bug');
     ok(psql('-c', 'select status, resolved_at is not null from public.tropinka_bugs') === 'done|t', '«Решено» is kept');
+    got = look(psql('-c', 'select public.tropinka_new_reader_key()')); ok(got.open === 0 && got.removed === 1 && !fs.existsSync(r0.picture), 'the copy of a solved report is deleted');
     await a.click('[data-do=del]'); ok(psql('-c', 'select count(*) from public.tropinka_bugs') === '1', 'one press on «Удалить» only asks');
     await a.click('[data-do=del]'); await a.waitForSelector('.bug', { state: 'detached' });
     ok(psql('-c', 'select (select count(*) from public.tropinka_bugs) + (select count(*) from storage.objects)') === '0', 'deleted with its picture');

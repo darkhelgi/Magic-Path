@@ -484,6 +484,8 @@
        the others are read by the synthesizer as before */
     function one(text) {
       if (typeof MyVoice === 'undefined' || !MyVoice.on() || !MyVoice.count(LANG)) return synthOne(text);
+      /* coin sums are written "5 + 2 = 7": the recorded voice has the words */
+      if (LANG === 'ru') text = String(text).replace(/[\u2066-\u2069]/g, '').replace(/\s\+\s/g, ' плюс ').replace(/\s=\s/g, ' равно ');
       var parts = sentences(text), plans = parts.map(function (q) { return MyVoice.plan(LANG, q); }), my = turn, said = false;
       if (!plans.some(Boolean)) return synthOne(text);
       return parts.reduce(function (pr, q, i) {
@@ -3758,7 +3760,9 @@
     });
     if ($('btn-easier')) $('btn-easier').addEventListener('click', function () { chosenLevel = S.level - 1; startGame(); });
     var rl = restLine(S.dayPaths), mine = run;
-    if (rl) wait(5200).then(function () { if (mine === run && (S.phase === 'won' || S.phase === 'lost')) Voice.say(rl); });
+    if (rl) wait(1500).then(function () { return Promise.all([endSpeech, wait(1200)]); }).then(function () {
+      if (mine === run && (S.phase === 'won' || S.phase === 'lost')) Voice.say(rl);
+    });
     updateBar(); updateSound();
   }
 
@@ -3900,10 +3904,12 @@
       var g = P.prog['look:' + k] || { p: 0 }, tl = P.tally['look:' + k];
       return '<li>' + lookName(k) + ': <b>' + Math.round(g.p) + '%</b> · ' + (LANG === 'he' ? 'נָכוֹן ' : 'верно ') + tl[0] + ', ' + (LANG === 'he' ? 'טָעוּת ' : 'ошибок ') + tl[1] + '</li>';
     }
-    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && P.tally['look:' + k]; }).map(row);
-    /* the clock (2.38) is for the older ones, so it has its own line */
-    var clock = P.tally['look:clock'] ? '<p class="hint">' + (LANG === 'he' ? 'שָׁעוֹן (נִלְמַד, נָכוֹן, טָעוּת):' : 'Часы (освоено, верно, ошибок):') +
-      '</p><ul class="hardlist">' + row('clock') + '</ul>' : '';
+    var rows = Object.keys(LOOK_NAME).filter(function (k) { return k !== 'clock' && k !== 'coins' && P.tally['look:' + k]; }).map(row);
+    /* the clock and the shekel coins (2.38) are for the older ones, so each has its own line */
+    var clock = (P.tally['look:clock'] ? '<p class="hint">' + (LANG === 'he' ? 'שָׁעוֹן (נִלְמַד, נָכוֹן, טָעוּת):' : 'Часы (освоено, верно, ошибок):') +
+      '</p><ul class="hardlist">' + row('clock') + '</ul>' : '') +
+      (P.tally['look:coins'] ? '<p class="hint">' + (LANG === 'he' ? 'מַטְבְּעוֹת שֶׁקֶל (נִלְמַד, נָכוֹן, טָעוּת):' : 'Монеты-шекели (освоено, верно, ошибок):') +
+      '</p><ul class="hardlist">' + row('coins') + '</ul>' : '');
     if (!rows.length) return clock;
     return '<p class="hint">' + (LANG === 'he' ? 'מְשִׂימוֹת לַקְּטַנִּים (נִלְמַד, נָכוֹן, טָעוּת):' : 'Задания для малышей (освоено, верно, ошибок):') + '</p><ul class="hardlist">' + rows.join('') + '</ul>' + clock;
   }
@@ -4471,6 +4477,11 @@
       add(S_TALE, tr('Зато в сундуке ')); add(S_TALE, tr('Новое звание: ')); add(S_TALE, he ? 'וְהִנֵּה פְּרָס:' : 'А вот и подарок:');
       add(S_TALE, tr(' Вот это удача! В сундуке ездовое животное: ')); add(S_TALE, tr(' В сундуке нашлась новая вещь: '));
       add(S_TALE, restLine(3)); add(S_TALE, restLine(5).replace(/\d+/, '5'));
+      /* 2.39: praise for a run of right answers, things found on the path, a level opened */
+      [' Пять верных ответов подряд!', ' Десять подряд, вот это да!', ' Смотри, на тропинке что-то лежит!',
+        ' На тропинке нашлась потеря: ', ' Смотри, находка на тропинке: ', ' Все вещи найдены!', ' Все животные найдены!'
+      ].forEach(function (q) { add(S_TALE, tr(q).replace(/^[.\s]+/, '')); });
+      if (!he) { add(S_TALE, 'пригодился!'); add(S_TALE, 'Вот находка:'); }
       for (var e = 2; e <= 5; e++) add(S_TALE, easierLine(e));
       wandsGot(1); cutInto(wandsGot(3), []); add(S_TALE, wandsGot(1));
       add(S_TALE, tr('Привет, ')); add(S_TALE, tr('! Идём в путь.').replace(/^[!\s]+/, ''));
@@ -4581,6 +4592,11 @@
       add(S_WHOLE, 'ты знаешь на отлично!');
       for (pc = 10; pc <= 90; pc += 10) add(S_WHOLE, 'изучен на ' + pc + ' процентов.');
       B_COLORS.forEach(function (c) { add(S_WHOLE, 'Лопни все ' + c[1] + ' шарики!'); });
+      for (var lv = 2; lv <= LEVELS; lv++) { add(S_WHOLE, 'Открыт уровень ' + lv + ': примеры до ' + levelMax(lv) + '!'); add(S_WHOLE, 'Открыт уровень ' + lv + '.'); }
+      /* shekel coins (2.38) */
+      add(S_WHOLE, 'Сколько здесь всего шекелей?'); add(S_WHOLE, 'Посчитаем вместе:');
+      for (var cs = 1; cs <= 40; cs++) add(S_WHOLE, 'Всего ' + cs + ' ' + ruNoun(cs, ['шекель', 'шекеля', 'шекелей']) + '.');
+      add(S_WHOLE, 'Сколько слогов в слове?'); add(S_WHOLE, 'Прохлопай!');
     }
     return secs.filter(function (s) { return bySec[s].length; }).map(function (s) { return { sec: s, items: bySec[s] }; });
   }
@@ -4752,7 +4768,10 @@
   var L_PICS = '🐸 🌳 🐊 🐍 🐢 🦖 🍐 🦜 🦚 🚌 🍍 🦈 🦆 🐌 🐘 🦉 🐶 ✈️ 🚀 🐱 🐴 🦁 🦒 🐄 🐳 🐐 🐧 🐝 🦋 🍌 🍎 🎈 ⭐ ❤️ ☂️ 🍄 🎸 🚲 🏠 ⛵ 🦔 🐭 🦊 🦓 🐬 🐫 🦅 🐷 🐑 🦘 🔑 ✂️ 🥄 🐓 🕷️ 🚂 ⚓ 🎩 🪑 👑'.split(' ');
   var LOOK_NAME = { shadow: ['тени', 'צְלָלִים'], same: ['такая же картинка', 'אוֹתָהּ תְּמוּנָה'], color: ['цвета', 'צְבָעִים'],
     shape: ['формы', 'צוּרוֹת'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
-    mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'] };
+    mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
+    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'] };
+  /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
+  function coinChance() { return typeof window.TROPINKA_COINS_P === 'number' ? window.TROPINKA_COINS_P : 0.15; }
   function lookName(sub) { var n = LOOK_NAME[sub]; return n ? n[LANG === 'he' ? 1 : 0] : sub; }
   function shapeSvg(sh, col) {
     var d = { circle: '<circle cx="24" cy="24" r="19"/>', square: '<rect x="6" y="6" width="36" height="36" rx="3"/>',
@@ -4765,6 +4784,10 @@
   function lookTask(sub) {
     var he = LANG === 'he', n3 = ST === 1 ? 3 : 4, t = { kind: 'look', sub: sub, stat: 'look:' + sub, labels: {}, key: sub + ':' + Math.random() };
     function say(ru, hebrew) { return he ? hebrew : ru; }
+    if (sub === 'coins') {
+      for (var ci = 0, ct; ci < 8; ci++) { ct = Coins.make(plan(S.level).max, LANG, Math.random); if (S.recent.indexOf(ct.key) < 0) break; }
+      return ct;
+    }
     if (sub === 'shadow' || sub === 'same') {
       var ps = shuffled(L_PICS.filter(function (e) { return WORD_PIC[e]; })).slice(0, n3), a = ps[0];
       t.answer = a; t.key = sub + ':' + a; ps.forEach(function (e) { t.labels[e] = emo(e); }); t.options = shuffled(ps);
@@ -5027,6 +5050,7 @@
     else if (S.task.kind === 'letter' && S.level >= 3 && Math.random() < 0.25) S.task = readTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && Math.random() < 0.15) S.task = soundTask(plan(S.level)) || S.task;
     else if (S.task.kind === 'letter' && S.level >= 2 && Math.random() < 0.12) S.task = syllTask() || S.task;
+    else if (S.task.kind === 'math' && Math.random() < coinChance()) S.task = lookTask('coins');
     /* two counting mistakes in a row switch on pictures; two right answers in a row switch them off */
     var vt = S.task;
     if (vt.kind === 'math' && (S.mathHelp || 0) > 0 && (vt.op === '+' ? vt.a + vt.b : vt.a) <= 20) {
@@ -5507,16 +5531,18 @@
       renderEnd();
       if (won) {
         Sfx.fanfare();
-        Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') +
+        endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') +
           (S.mount ? tr(' Вот это удача! В сундуке ездовое животное: ') + tr(S.mount.name) + '!'
             : S.found ? tr(' В сундуке нашлась новая вещь: ') + tr(S.found.name) + '!' : tr(' В сундуке золотая звезда.')) +
           (S.opened ? tr(' Открыт уровень ') + S.opened + tr(': примеры до ') + levelMax(S.opened) + '!' : ''));
       } else {
         Sfx.magic();
-        Voice.say(scene().beat);
+        endSpeech = Voice.say(scene().beat);
       }
     }
   }
+  /* the chest speech at the end of a path; the "paths today" line waits for it, or it cut off the name of the find */
+  var endSpeech = null;
 
   /* ---------- full screen: the game opens like an app, not like a browser page ----------
      A browser lets a page go full screen only from a tap, so the first tap anywhere does it; after the

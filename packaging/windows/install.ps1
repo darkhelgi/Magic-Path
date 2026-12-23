@@ -1,5 +1,6 @@
 ﻿# Заколдованная тропинка {VERSION} — установка для Windows 11
 $ErrorActionPreference = 'Stop'
+Write-Host 'Заколдованная тропинка {VERSION}: установка'
 $src = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dst = Join-Path $env:LOCALAPPDATA 'ZakoldovannayaTropinka'
 try {
@@ -24,20 +25,29 @@ try {
           "--disable-features=Translate,msEdgeTranslate,msUndersideButton,msHubApps --autoplay-policy=no-user-gesture-required"
 
   $sh = New-Object -ComObject WScript.Shell
+  $made = 0
   $name = 'Заколдованная тропинка.lnk'
   $dirs = @([Environment]::GetFolderPath('Desktop'), (Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))
   foreach ($d in $dirs) {
-    # WScript.Shell saves a shortcut only under a name in the system code page: on a Hebrew or English Windows
-    # a Russian name fails. So the shortcut is saved under a Latin name and then renamed by PowerShell.
-    $tmp = Join-Path $d 'Zakoldovannaya-Tropinka.lnk'
-    $l = $sh.CreateShortcut($tmp)
-    $l.TargetPath = $edge; $l.Arguments = $arg; $l.WorkingDirectory = $dst
-    $l.IconLocation = (Join-Path $dst 'tropinka.ico') + ',0'; $l.Description = 'Zakoldovannaya Tropinka'
-    $l.Save()
-    $fin = Join-Path $d $name
-    if (Test-Path -LiteralPath $fin) { Remove-Item -LiteralPath $fin -Force }
-    Rename-Item -LiteralPath $tmp -NewName $name
+    try {
+      # WScript.Shell can save a shortcut only under a path in the system code page: on a Hebrew or English Windows
+      # a Russian name fails. So the shortcut is saved in the game folder (Latin path) and then copied by PowerShell,
+      # which handles any name.
+      $tmp = Join-Path $dst 'Zakoldovannaya-Tropinka.lnk'
+      if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
+      $l = $sh.CreateShortcut($tmp)
+      $l.TargetPath = $edge; $l.Arguments = $arg; $l.WorkingDirectory = $dst
+      $l.IconLocation = (Join-Path $dst 'tropinka.ico') + ',0'; $l.Description = 'Zakoldovannaya Tropinka'
+      $l.Save()
+      $fin = Join-Path $d $name
+      try { Copy-Item -LiteralPath $tmp -Destination $fin -Force }
+      catch { Copy-Item -LiteralPath $tmp -Destination (Join-Path $d 'Zakoldovannaya-Tropinka.lnk') -Force }
+      $made++
+    } catch {
+      Write-Host ('Значок в папке ' + $d + ' не создан: ' + $_.Exception.Message) -ForegroundColor Yellow
+    }
   }
+  if (-not $made) { Write-Host ('Игру можно открыть файлом ' + (Join-Path $dst 'zakoldovannaya-tropinka.html')) -ForegroundColor Yellow }
   Write-Host ''
   Write-Host 'Готово! На рабочем столе и в меню «Пуск» появился значок «Заколдованная тропинка».' -ForegroundColor Green
   Write-Host 'Игра запускается на весь экран. Выйти: кнопка «Выйти» в игре (или Alt+F4).'

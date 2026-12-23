@@ -1,0 +1,53 @@
+/* 2.47: geometry — name a shape, count its corners and sides, put a shape together */
+.answer.is-look .gshape { width: 2.1em; height: 2.1em; }
+.pic.is-geo { line-height: 0; }
+.pic.is-geo .gshape { width: clamp(7rem, 21vh, 11rem); height: clamp(7rem, 21vh, 11rem); }
+.answer.is-look .gname { font-size: clamp(1rem, 2.6vh, 1.35rem); font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.answer.is-look .gnum { font-weight: 700; }
+/* after the answer: the sides or corners that the explanation is about */
+.gtell { display: none; }
+.gshape.is-told { overflow: visible; }
+.gshape.is-told .gtell { display: block; }
+.gtell > * { animation: gcount .35s calc(var(--i, 0) * .25s + .2s) both; }
+.gcase, .gpair { fill: none; stroke-linecap: round; }
+.gcase { stroke: #22302a; stroke-width: 10; }
+.gpair { stroke-width: 6; }
+.gpair.is-a { stroke: #ffd34d; }
+.gpair.is-b { stroke: #6fe0ff; }
+.gtell circle { fill: #ffd34d; stroke: #22302a; stroke-width: 2; }
+.gfig { width: clamp(8.5rem, 21vh, 13rem); height: clamp(8.5rem, 21vh, 13rem); display: block; overflow: visible; filter: drop-shadow(0 3px 4px rgba(0,0,0,.25)); }
+body.is-soft .gfig { width: clamp(8rem, 18vh, 12rem); height: clamp(8rem, 18vh, 12rem); }
+.gmark { cursor: pointer; }
+.ghit { fill: transparent; stroke: none; }
+path.ghit { fill: none; stroke: transparent; stroke-width: 15; stroke-linecap: round; pointer-events: stroke; }
+.gdot { fill: #fff; stroke: #3a2e24; stroke-width: 1.2; }
+.gline { fill: none; stroke: transparent; stroke-width: 4; stroke-linecap: round; }
+.gmark.is-on .gdot { fill: #ffd34d; }
+.gmark.is-on .gline { stroke: #ffd34d; }
+.gmark text { font: 700 10px/1 Rubik, system-ui, sans-serif; fill: #fff; stroke: #22302a; stroke-width: 2.4px; paint-order: stroke; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.gfig.is-shown .gmark { cursor: default; animation: gcount .3s calc(var(--i, 0) * .16s) both; }
+@keyframes gcount { from { opacity: 0; } to { opacity: 1; } }
+/* the sample in one frame, the place to build in another, the parts beside them */
+.gbox { width: min(100%, 800px); user-select: none; -webkit-user-select: none; }
+.gbox svg { display: block; width: 100%; height: auto; max-height: 33vh; overflow: visible; }
+.gbox svg.is-tall { max-height: 58vh; }
+.gframe { stroke-width: 2.5; }
+.gframe.is-sample { fill: rgba(255,255,255,.1); stroke: rgba(255,255,255,.45); }
+.gframe.is-board { fill: rgba(255,255,255,.2); stroke: #ffd34d; }
+.gbox.has-sel .gframe.is-board { stroke-width: 5; cursor: pointer; }
+.gsample path { stroke: rgba(0,0,0,.45); stroke-width: 1.5; stroke-linejoin: round; }
+.gout { fill: rgba(20,30,40,.5); stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
+.gslot { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 1.6; stroke-dasharray: 5 4; stroke-linejoin: round; }
+.gout, .gslot, .gsample, .ghelp { pointer-events: none; }
+.gpiece { cursor: grab; touch-action: none; }
+.gpiece path { stroke: rgba(0,0,0,.5); stroke-width: 2; stroke-linejoin: round; }
+.gpiece.is-sel path { stroke: #ffd34d; stroke-width: 5; }
+.gpiece.is-drag { cursor: grabbing; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
+.gpiece.is-back { transition: transform .25s ease; }
+.gpiece.is-in { cursor: default; pointer-events: none; }
+.gpiece.is-off { opacity: .4; }
+.ghelp { fill: #ffd34d; opacity: 0; }
+.ghelp.is-lit { animation: glit 1.6s ease; }
+@keyframes glit { 0%, 100% { opacity: 0; } 20%, 60% { opacity: .75; } 40% { opacity: .3; } }
+.is-done .gslot { display: none; }
+.is-done .gframe.is-board { fill: rgba(255, 211, 77, .35); }

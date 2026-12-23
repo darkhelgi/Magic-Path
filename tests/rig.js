@@ -7,6 +7,7 @@ const { chromium } = require('playwright');
   p.on('pageerror', e => errs.push(String(e)));
   await p.goto(/^(https?|file):/.test(file) ? file : 'file://' + require('path').resolve(file));
   await p.waitForTimeout(2000);
+  await require('./parent')(p);
   await p.fill('#new-name', 'T');
   await p.click('#new-player .go');
   await p.waitForTimeout(500);

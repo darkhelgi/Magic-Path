@@ -9,7 +9,7 @@ const fs = require('fs');
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
   await p.exposeFunction('__said', t => said.push(t));
-  await p.addInitScript((lang) => {
+  await p.addInitScript((lang) => { window.TROPINKA_SCALES_P = 0;
     if (lang === 'he') { try { localStorage.setItem('zl-lang', 'he'); } catch (e) {} }
     const S = window.speechSynthesis;
     if (S) {
@@ -28,6 +28,7 @@ const fs = require('fs');
     await p.evaluate(() => { ZLS.setItem('zl-players', JSON.stringify({ current: 'a', players: [{ id: 'a', name: 'Мия', born: '2023-06' }], data: { a: { lang: 'ru', stars: 3, days: { '2026-12-01': { n: 1, r: 9, w: 0, ms: 1 } }, rankSeen: 1 } }, parents: [] })); });
     await p.reload(); await p.waitForTimeout(2500);
   } else {
+  await require('./parent')(p);
   await p.fill('#new-name', lang === 'he' ? 'מיה' : 'Мия');
   await p.click('#new-player .go');
   /* 2.27: a new player tells their age */
@@ -56,7 +57,7 @@ const fs = require('fs');
           ['aria-label', 'data-say', 'title', 'placeholder'].forEach(a => { const v = e.getAttribute(a); if (v && /[А-Яа-яЁё]/.test(v)) texts.push(a + ':' + v.slice(0, 90)); });
         });
       }
-      const pri = ['.fword', '.answer:not(.is-gone)', '.prize', '#btn-easier', '.road', '.go'];
+      const pri = ['.fword', '.gbox.has-sel .is-board', '.gpiece:not(.is-in)', '.answer:not(.is-gone)', '.prize', '#btn-easier', '.road', '.go'];
       let cands = [];
       for (const sel of pri) { if (sel === '.prize' && Math.random() < 0.75) continue; cands = Array.from(document.querySelectorAll(sel)).filter(vis); if (cands.length) break; }
       let target = null;

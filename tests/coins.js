@@ -7,10 +7,11 @@ const { chromium } = require('playwright');
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(() => { window.TROPINKA_COINS_P = 1; window.TROPINKA_BALLOONS_P = 0;
+  await p.addInitScript(() => { window.TROPINKA_SCALES_P = 0; window.TROPINKA_GEO_P = 0; window.TROPINKA_COINS_P = 1; window.TROPINKA_BALLOONS_P = 0;
     const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await require('./parent')(p);
   await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(600);
   await p.click('#btn-go'); await p.waitForTimeout(1500);

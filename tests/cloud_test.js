@@ -17,7 +17,7 @@ const log = (...a) => console.log(...a);
   async function openParents(p) {
     const q = await p.$('#btn-parents'); const r = await q.boundingBox();
     await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(5600); await p.mouse.up(); await p.waitForTimeout(600);
-    await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); await p.waitForTimeout(800);
+    await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); await p.waitForTimeout(800); await p.click('#ptab-family');
   }
   const fam = (pid, cur) => ({ current: cur || '', parents: [{ id: pid, name: 'Олег', pin: '1234' }], parent: pid, players: [], data: {} });
   // device A: two kids
@@ -26,8 +26,8 @@ const log = (...a) => console.log(...a);
   A0.data = { a: { lang: 'ru', stars: 25, days: { '2026-12-01': { n: 1, r: 300, w: 3, ms: 1 } }, rankSeen: 7 }, b: { lang: 'ru', stars: 2, days: { '2026-12-01': { n: 1, r: 12, w: 0, ms: 1 } }, rankSeen: 1 } };
   const A = await dev(A0);
   await openParents(A);
-  await A.fill('#cloud-mail', 'parent@example.com'); await A.fill('#cloud-pass', 'secret77');
-  await A.click('#cloud-new'); await A.waitForTimeout(1500);
+  await A.fill('#acc-mail', 'parent@example.com'); await A.fill('#acc-pass', 'secret77');
+  await A.click('#acc-new'); await A.waitForTimeout(1500);
   await A.$eval('#cloudbox', e => e.scrollIntoView());
   log('A after signup:', await A.textContent('#cloud-msg'));
   await A.check('[data-share="a"]'); await A.waitForTimeout(1200);
@@ -35,27 +35,24 @@ const log = (...a) => console.log(...a);
   await A.check('[data-share="b"]'); await A.waitForTimeout(1200);
   await A.$eval('#cloudbox', e => e.scrollIntoView());
   await A.screenshot({ path: OUT + '-A-parents.png' });
-  log('A msg:', await A.textContent('#cloud-msg'));
+  log('A msg:', await A.textContent('#rate-msg'));
   // device C: another family, a child with the same name
   const C0 = fam('f9', 'z'); C0.players = [{ id: 'z', name: 'мия', born: '2019-05', parent: 'f9' }]; C0.data = { z: { lang: 'ru', stars: 40, days: { d: { r: 900 } } } };
   const C = await dev(C0);
   await openParents(C);
-  await C.fill('#cloud-mail', 'other@example.com'); await C.fill('#cloud-pass', 'secret88'); await C.click('#cloud-new'); await C.waitForTimeout(1500);
+  await C.fill('#acc-mail', 'other@example.com'); await C.fill('#acc-pass', 'secret88'); await C.click('#acc-new'); await C.waitForTimeout(1500);
   await C.check('[data-share="z"]'); await C.waitForTimeout(1500);
-  log('C name-taken msg:', await C.textContent('#cloud-msg'), 'checked:', await C.isChecked('[data-share="z"]'));
+  log('C name-taken msg:', await C.textContent('#rate-msg'), 'checked:', await C.isChecked('[data-share="z"]'));
   await C.fill('[data-rname="z"]', 'Мия Ц'); await C.dispatchEvent('[data-rname="z"]', 'change'); await C.waitForTimeout(1200);
   await C.check('[data-share="z"]'); await C.waitForTimeout(1500);
-  log('C after rename:', await C.textContent('#cloud-msg'));
+  log('C after rename:', await C.textContent('#rate-msg'));
   // device B: same family on a new tablet, no children yet
-  const B = await dev(fam('f2'));
+  const B = await dev({ players: [], parents: [], data: {} });
   await B.screenshot({ path: OUT + '-B-who.png' });
-  await B.click('#btn-cloudkids'); await B.waitForTimeout(600);
-  await B.fill('#make-name', 'Олег'); await B.fill('#make-pin', '4321'); await B.press('#make-pin', 'Enter'); await B.waitForTimeout(800);
-  await B.fill('#cloud-mail', 'parent@example.com'); await B.fill('#cloud-pass', 'wrong-pass'); await B.click('#cloud-in'); await B.waitForTimeout(1200);
-  log('B wrong pass:', await B.textContent('#cloud-msg'));
-  await B.fill('#cloud-pass', 'secret77'); await B.click('#cloud-in'); await B.waitForTimeout(2000);
-  log('B after sign-in:', await B.textContent('#cloud-msg'));
-  await B.click('#btn-parents-close'); await B.waitForTimeout(800); await B.screenshot({ path: OUT + '-B-after.png' });
+  await B.fill('#acc-mail', 'parent@example.com'); await B.fill('#acc-pass', 'wrong-pass'); await B.click('#acc-in'); await B.waitForTimeout(1200);
+  log('B wrong pass:', await B.textContent('#acc-msg'));
+  await B.fill('#acc-pass', 'secret77'); await B.click('#acc-in'); await B.waitForTimeout(2000);
+  await B.screenshot({ path: OUT + '-B-after.png' });
   log('B kids:', await B.evaluate(() => JSON.parse(ZLS.getItem('zl-players')).players.map(q => q.name + ':' + q.parent + ':' + (q.share ? 'share' : ''))));
   // the world tab on device A, stage 4 and stage 1, Russian; then Hebrew on B
   await A.click('#btn-parents-close'); await A.waitForTimeout(800);

@@ -6,9 +6,10 @@ const { chromium } = require('playwright');
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(() => { const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); });
+  await p.addInitScript(() => { window.TROPINKA_SCALES_P = 0; const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await require('./parent')(p);
   await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(600);
   await p.click('#btn-go'); await p.waitForTimeout(1500);
@@ -38,7 +39,7 @@ const { chromium } = require('playwright');
     }
     const r = await p.evaluate(() => {
       function vis(e) { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled; }
-      const pri = ['.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.answer:not(.is-gone)', '#btn-easier', '#btn-bonus', '.road', '.go'];
+      const pri = ['.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.gbox.has-sel .is-board', '.gpiece:not(.is-in)', '.answer:not(.is-gone)', '#btn-easier', '#btn-bonus', '.road', '.go'];
       for (const sel of pri) { const c = Array.from(document.querySelectorAll(sel)).filter(vis); if (c.length) { const e = c[Math.floor(Math.random() * c.length)]; e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, sel]; } }
       return null;
     });

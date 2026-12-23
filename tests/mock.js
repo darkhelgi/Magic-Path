@@ -14,6 +14,7 @@ http.createServer((req, res) => {
     console.log(req.method, req.url, b.slice(0, 120));
     if (u.pathname === '/auth/v1/signup') { if (users[body.email]) return send(res, 422, { code: 'user_already_exists', msg: 'User already registered' }); const x = users[body.email] = { id: 'u' + (++n), email: body.email, pass: body.password }; return send(res, 200, sess(x)); }
     if (u.pathname === '/auth/v1/token' && q.grant_type === 'password') { const x = users[body.email]; if (!x || x.pass !== body.password) return send(res, 400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); return send(res, 200, sess(x)); }
+    if (u.pathname === '/auth/v1/user' && req.method === 'PUT') { if (!uid) return send(res, 401, { message: 'jwt' }); const x = Object.values(users).find(y => y.id === uid); if (x.pass === body.password) return send(res, 422, { code: 'same_password', msg: 'New password should be different from the old password.' }); x.pass = body.password; return send(res, 200, { id: x.id, email: x.email }); }
     if (u.pathname === '/auth/v1/logout') return send(res, 204);
     if (u.pathname === '/rest/v1/tropinka_saves') {
       if (!uid) return send(res, 401, { message: 'jwt' });

@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => {
     window.close = () => {}; /* a tab the page may not close, as on the tablet */
-    window.TROPINKA_BALLOONS_P = 0;
+    window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_SCALES_P = 0; window.TROPINKA_GEO_P = 0;
     const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20);
   });
   const phase = () => p.$eval('#app', e => e.getAttribute('data-phase'));
@@ -18,6 +18,7 @@ const { chromium } = require('playwright');
   const leave = async how => { await p.click('#btn-exit'); await p.click('.exitbox .e-yes'); await p.waitForSelector('.exitbox .e-home'); if (how.shot) await p.screenshot({ path: out + '-' + how.shot + '.png' }); await p.click('.exitbox ' + how.btn); await p.waitForTimeout(400); };
   await p.goto('file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   if (lang === 'he') { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await require('./parent')(p);
   await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="3"]'); await p.waitForTimeout(600);
 

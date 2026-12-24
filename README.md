@@ -41,6 +41,7 @@ src/
   css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
+tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
 android/            приложение для Android: окно, которое показывает dist/index.html
 packaging/windows/  установщик для Windows (Install.cmd, install.ps1, значок)
 supabase/           база общего рейтинга и облака: schema.sql и инструкция

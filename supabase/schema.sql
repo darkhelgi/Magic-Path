@@ -285,3 +285,49 @@ drop policy if exists "tropinka bug shot admin read" on storage.objects;
 create policy "tropinka bug shot admin read" on storage.objects for select to authenticated using (bucket_id = 'tropinka-bugs' and public.tropinka_is_admin());
 drop policy if exists "tropinka bug shot admin delete" on storage.objects;
 create policy "tropinka bug shot admin delete" on storage.objects for delete to authenticated using (bucket_id = 'tropinka-bugs' and public.tropinka_is_admin());
+
+-- ===== Чтение новых сообщений для ежедневного разбора (tools/bugs.py) =====
+-- Отдельный ключ только на чтение: по нему видны новые сообщения об ошибках и их снимки и больше ничего —
+-- ни детей, ни аккаунтов, ни статистики. Изменить или удалить с ним ничего нельзя. Почты для ответа в выдаче нет, только отметка, что она есть.
+-- Ключ приходит в заголовке x-tropinka-reader. В базе лежит только его отпечаток, прочитать сам ключ потом нельзя.
+-- Завести ключ или заменить старый (SQL Editor):  select public.tropinka_new_reader_key();
+-- Отключить чтение:                               delete from public.tropinka_reader;
+create table if not exists public.tropinka_reader (
+  one     boolean primary key default true check (one),
+  hash    text not null,
+  made_at timestamptz not null default now()
+);
+alter table public.tropinka_reader enable row level security;
+revoke all on public.tropinka_reader from anon, authenticated;
+
+create or replace function public.tropinka_new_reader_key() returns text
+language plpgsql security definer set search_path = '' as $$
+declare k text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+begin
+  insert into public.tropinka_reader (one, hash) values (true, encode(sha256(convert_to(k, 'UTF8')), 'hex'))
+    on conflict (one) do update set hash = excluded.hash, made_at = now();
+  return k;
+end $$;
+
+create or replace function public.tropinka_is_reader() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.tropinka_reader r where r.hash =
+    encode(sha256(convert_to(nullif(current_setting('request.headers', true), '')::json ->> 'x-tropinka-reader', 'UTF8')), 'hex'));
+$$;
+
+create or replace function public.tropinka_bug_feed() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.tropinka_is_reader() then raise exception 'not reader' using errcode = '42501'; end if;
+  return (select coalesce(jsonb_agg(to_jsonb(b) order by b.created_at), '[]'::jsonb) from (
+    select id, created_at, comment, contact is not null as has_contact, meta, image_path
+    from public.tropinka_bugs where status = 'new' order by created_at limit 200) b);
+end $$;
+
+revoke all on function public.tropinka_new_reader_key() from public, anon, authenticated;
+revoke all on function public.tropinka_is_reader() from public;
+grant execute on function public.tropinka_is_reader() to anon, authenticated;
+revoke all on function public.tropinka_bug_feed() from public, authenticated;
+grant execute on function public.tropinka_bug_feed() to anon;
+drop policy if exists "tropinka bug shot reader" on storage.objects;
+create policy "tropinka bug shot reader" on storage.objects for select to anon using (bucket_id = 'tropinka-bugs' and public.tropinka_is_reader());

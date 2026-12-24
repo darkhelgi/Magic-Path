@@ -5,10 +5,10 @@
 const http = require('http'); const { execFileSync } = require('child_process');
 const port = +process.argv[2] || 5578, db = process.argv[3] || 'tropinka_test';
 const users = { 'admin@example.com': 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'parent@example.com': 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' };
-const files = {};
+const files = {}; let headers = {}; /* as Supabase gives them to the rules: request.headers */
 const lit = s => "'" + String(s).replace(/'/g, "''") + "'";
 function sql(role, uid, q) {
-  const pre = 'set role ' + role + '; ' + (uid ? "set t.uid = '" + uid + "'; " : '');
+  const pre = 'set role ' + role + '; set request.headers = ' + lit(JSON.stringify(headers)) + '; ' + (uid ? "set t.uid = '" + uid + "'; " : '');
   return execFileSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', pre + q], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 function send(res, code, body) { res.writeHead(code, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Content-Type': 'application/json' }); res.end(body === undefined ? '' : JSON.stringify(body)); }
@@ -18,7 +18,7 @@ http.createServer((req, res) => {
     const raw = Buffer.concat(parts), file = /^\/storage\//.test(req.url), b = file ? '<' + raw.length + ' bytes>' : raw.toString('utf8');
     const path = req.url.split('?')[0], q = new URL(req.url, 'http://x').searchParams, body = b && !file ? JSON.parse(b) : null;
     const uid = (req.headers.authorization || '').replace('Bearer ', '') || null;
-    const role = uid ? 'authenticated' : 'anon';
+    const role = uid ? 'authenticated' : 'anon'; headers = req.headers;
     console.log('  ', req.method, req.url, b.slice(0, 140));
     try {
       if (path === '/auth/v1/token') {
@@ -32,6 +32,7 @@ http.createServer((req, res) => {
         if (!uid) return send(res, 401, { message: 'jwt' });
         return send(res, 200, JSON.parse(sql(role, uid, 'select public.tropinka_admin_stats(' + lit(body.d_from) + ', ' + lit(body.d_to) + ')')));
       }
+      if (path === '/rest/v1/rpc/tropinka_bug_feed') return send(res, 200, JSON.parse(sql(role, uid, 'select public.tropinka_bug_feed()')));
       if (path === '/rest/v1/tropinka_bugs') {
         const eq = ['id', 'status'].filter(k => q.get(k)).map(k => k + '::text = ' + lit(q.get(k).replace(/^eq\./, ''))).join(' and ') || 'true';
         const vals = o => Object.keys(o).map(k => k === 'meta' ? lit(JSON.stringify(o[k])) + '::jsonb' : o[k] === null ? 'null' : lit(o[k])).join(', ');
@@ -50,7 +51,7 @@ http.createServer((req, res) => {
       }
       send(res, 404, { code: 'PGRST202', message: 'not found' });
     } catch (e) {
-      const m = String(e.stderr || e.message), no = /not admin|row-level security|permission denied/.test(m);
+      const m = String(e.stderr || e.message), no = /not admin|not reader|row-level security|permission denied/.test(m);
       send(res, no ? 403 : 400, { code: no ? '42501' : 'P0001', message: m.split('\n')[0] });
     }
   });

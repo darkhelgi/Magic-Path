@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.64** (политика: кто помогает разбирать сообщения об ошибках; в 2.63: нарисованные весы, гири и сундук в мини-игре с весами). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.65** (подсказка браузера о полном экране не закрывает задания). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -82,6 +82,7 @@ node tests/drill.js dist/index.html he 7 shots/drill      # трудная бу�
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
 node tests/answers.js dist/index.html 1280 800 ru 3 shots/answers  # размер цифр и букв на кнопках ответов (ширина, высота, язык, возраст)
 node tests/find.js dist/index.html ru 3 shots/find             # находка на тропинке: в 3–4 года картинки, с 5 лет слова (ru или he)
+node tests/fullnote.js dist/index.html ru 3 shots/fullnote     # подсказка браузера о полном экране не закрывает задания (ru или he)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере
 node tests/stats_test.js dist/index.html dist/admin.html     # статистика и админка (нужен локальный PostgreSQL, база tropinka_test)

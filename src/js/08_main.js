@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.64';
+  var GAME_VERSION = '2.65';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -5654,7 +5654,12 @@
     if (S.flags.bAt < 0 && Math.random() < sp) { do { S.flags.sAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.sAt === S.flags.mAt); }
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
-    newTask();
+    if (!Full.noted()) { newTask(); return; }
+    /* this very tap opened the full screen: the first task waits until the browser's note is gone */
+    var mine = run;
+    setPhase('feedback'); updateBar();
+    panel.innerHTML = '<section class="intro is-start"><h1>' + ruHe('В путь!', 'לַדֶּרֶךְ!') + '</h1></section>';
+    Full.quiet().then(function () { if (mine === run) newTask(); });
   }
   /* stages 1–2: small sums told as a picture story; stage 2 also asks the first letter of a word */
   function littleMath(want) {
@@ -6085,6 +6090,7 @@
       $('feedback').textContent = glue(rightText(t, praise), extra);
       Sfx.good();
       Scene.react('happy', 0.9);
+      Full.again();
       flow = Promise.all([Voice.say([praise, rightSpeech(t, ''), spoken === null ? extra : spoken]), wait(t.sub === 'geo' ? 3000 : 1000)]); /* time to read what the shape is when the sound is off */
     } else {
       S.errors++; S.history.push(0); S.streak = 0; S.run = 0; if (ST > 2) S.miss++;
@@ -6121,7 +6127,7 @@
       }).then(function () { return wait(1200 + longer); });
     }
     updateBar();
-    flow.then(function () {
+    flow.then(Full.quiet).then(function () {
       if (mine !== run) return;
       if (S.pendingFind) { var pf = S.pendingFind; S.pendingFind = null; return readFind(pf, mine).then(function () { if (mine !== run) return; nextStep(mine); }); }
       nextStep(mine);
@@ -6628,23 +6634,40 @@
 
   /* ---------- full screen: the game opens like an app, not like a browser page ----------
      A browser lets a page go full screen only from a tap, so the first tap anywhere does it; after the
-     system "back" gesture the next tap brings it back. Only the exit button stops this. */
+     system "back" gesture a later tap brings it back. Only the exit button stops this.
+     2.65: each time, Chrome on Android lays its own note "to exit full screen..." over the bottom of the page for a few
+     seconds, and a page can neither remove nor move it. So full screen never starts while a task waits for an answer
+     (a right answer brings it back), and the next task comes when the note is gone: see quiet(). */
   var Full = (function () {
-    var root = document.documentElement, left = false;
+    var root = document.documentElement, left = false, asked = null, noteTill = 0;
+    var NOTE = 4500; /* the note stays about 3.5 seconds; the rest is for its fading and a slow tablet */
+    /* on a computer and on an iPad the note is at the top, away from the tasks. Not by the name "Android":
+       Chrome on a large tablet calls itself a computer */
+    var low = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && !/Apple/.test(navigator.vendor || '');
     function on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
     function lock() { try { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () {}); } catch (e) {} }
     function enter() {
       if (on() || left) return;
       var f = root.requestFullscreen || root.webkitRequestFullscreen; if (!f) return;
-      try { var pr = f.call(root, { navigationUI: 'hide' }); if (pr && pr.then) pr.then(lock, function () {}); else lock(); } catch (e) {}
+      function done() { asked = null; if (low) noteTill = Date.now() + NOTE; lock(); }
+      try {
+        var pr = f.call(root, { navigationUI: 'hide' });
+        if (pr && pr.then) asked = pr.then(done, function () { asked = null; }); else done();
+      } catch (e) {}
+    }
+    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales'].indexOf(S.phase) < 0) enter(); }
+    /* resolves when the browser's note no longer covers the page; at once when there is none */
+    function quiet() {
+      return Promise.race([Promise.resolve(asked), wait(1500)]).then(function () { return wait(Math.max(0, noteTill - Date.now())); });
     }
     function leave() {
       left = true;
       try { var x = document.exitFullscreen || document.webkitExitFullscreen; if (on() && x) x.call(document); } catch (e) {}
     }
-    document.addEventListener('pointerup', enter, true);
-    document.addEventListener('keyup', enter, true);
-    return { enter: function () { left = false; enter(); }, leave: leave, on: on };
+    document.addEventListener('pointerup', tap, true);
+    document.addEventListener('keyup', tap, true);
+    return { enter: function () { left = false; tap(); }, again: enter, leave: leave, on: on,
+      quiet: quiet, noted: function () { return !!asked && low || noteTill > Date.now(); } };
   })();
   var DOOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M11 12h10M17 8l4 4-4 4"/></svg>';
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';

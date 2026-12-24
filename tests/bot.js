@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), buildShape = require('./build_shape');
 const fs = require('fs');
 (async () => {
   const [file, w, h, lang, secs, out, smart, age] = process.argv.slice(2);
@@ -36,6 +36,7 @@ const fs = require('fs');
   let n = 0, shots = 0, endShots = 0, last = '', same = 0, maxSame = 0;
   const mem = [];
   while (Date.now() - t0 < secs * 1000) {
+    if (await buildShape(p)) continue;
     n++;
     const r = await p.evaluate(() => {
       function vis(e) { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled; }
@@ -62,7 +63,7 @@ const fs = require('fs');
         const e = set && set.length ? set[0] : document.querySelector('[data-pan="right"] .sc-item:not(.is-lock)');
         if (e) e.classList.add('bot-next');
       }
-      const pri = ['.sc-next', '.bot-next', '.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.gbox.has-sel .is-board', '.gpiece:not(.is-in)', '.answer:not(.is-gone)', '.prize', '#btn-easier', '#btn-bonus', '.road', '.go'];
+      const pri = ['.sc-next', '.bot-next', '.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.answer:not(.is-gone)', '.prize', '#btn-easier', '#btn-bonus', '.road', '.go'];
       let cands = [];
       for (const sel of pri) { if (sel === '.prize' && Math.random() < 0.75) continue; cands = Array.from(document.querySelectorAll(sel)).filter(vis); if (cands.length) break; }
       let target = null;

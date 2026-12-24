@@ -16,6 +16,8 @@
 <style id="method-css">@@INLINE css/70_method.css@@</style>
 <style id="parents-css">@@INLINE css/80_parents.css@@</style>
 <style id="scales-css">@@INLINE css/80_scales.css@@</style>
+<style id="saves-css">@@INLINE css/85_saves.css@@</style>
+<style id="bug-css">@@INLINE css/90_bug.css@@</style>
 </head>
 <body>
 <div id="app" data-phase="start">
@@ -40,13 +42,14 @@
       <span id="exit-label">Выйти</span>
     </button>
   </header>
-  <div class="scene"><canvas id="forest" role="img" aria-label="Лесная тропинка"></canvas></div>
+  <div class="scene"><canvas id="forest" role="img" aria-label="Лесная тропинка"></canvas><button type="button" class="savewarn" id="save-warn" hidden></button></div>
   <main id="panel"></main>
 </div>
 <div class="sheet" id="parents" role="dialog" aria-modal="true" aria-labelledby="parents-title" hidden>
   <div class="sheet-in">
     <header class="sheet-head">
       <h2 id="parents-title">Для родителей</h2>
+      <button type="button" class="tool" id="btn-bug" hidden><span>🐞 Сообщить об ошибке</span></button>
       <button type="button" class="tool" id="btn-parents-close"><span>Вернуться к игре</span></button>
     </header>
     <div class="sheet-in" id="parents-body"></div>
@@ -85,8 +88,15 @@
 <script id="myvoice">@@INLINE js/077_myvoice.js@@</script>
 <script id="method-text">@@INLINE js/078_method.js@@</script>
 <script id="geometry">@@INLINE js/079_geometry.js@@</script>
+<template id="privacy-ru">@@INLINE privacy/ru.html@@</template>
+<template id="privacy-he">@@INLINE privacy/he.html@@</template>
+<script id="app-bridge">@@INLINE js/082_app.js@@</script>
 <script id="account-pass">@@INLINE js/079_account.js@@</script>
 <script id="scales">@@INLINE js/079_scales.js@@</script>
+<script id="saves">@@INLINE js/079_saves.js@@</script>
+<script id="html2canvas">@@INLINE js/vendor/html2canvas-pro.min.js@@</script>
+<script id="bug">@@INLINE js/080_bug.js@@</script>
+<script id="ratename">@@INLINE js/081_ratename.js@@</script>
 <script type="application/octet-stream" id="voice-pack">@@VOICEPACK@@</script>
 
 <script>@@INLINE js/08_main.js@@</script>
@@ -95,5 +105,6 @@
 <script type="application/json" id="art-hero">@@INLINE art/hero.json@@</script>
 <script type="application/json" id="art-monsters">@@INLINE art/monsters.json@@</script>
 <script type="application/json" id="art-mountain">@@INLINE art/mountain.json@@</script>
+<script type="application/json" id="art-scales">@@INLINE art/scales.json@@</script>
 </body>
 </html>

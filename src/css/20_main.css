@@ -451,6 +451,12 @@ table.week th { color: var(--mist); font-weight: 500; }
 html[lang="he"] .findbox .fword, .findbox .fword:lang(he) { min-height: 84px; font-size: 2.5rem; line-height: 1.5; font-weight: 600; }
 .findbox .fword.is-right { background: var(--good); border-color: var(--good); }
 .findbox .fword.is-wrong { background: #ec8f86; border-color: #ec8f86; opacity: .55; }
+/* ages 3–4 choose a picture, not a word (2.61) */
+.findbox.is-pics canvas { width: auto; height: min(225px, 28vh); }
+.findbox.is-pics .fq { flex-wrap: wrap; font-size: 1.7rem; font-weight: 700; }
+.findbox.is-pics .fwords { grid-template-columns: repeat(3, 1fr); }
+.findbox.is-pics .fword { padding: 6px; min-width: 0; }
+.findbox.is-pics .fword canvas { display: block; margin: 0 auto; max-width: 100%; height: auto; max-height: 28vh; background: none; }
 .prize b { font-size: 1.25rem; max-width: 9em; }
 .ebar { width: 150px; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, .12); overflow: hidden; }
 .ebar i { display: block; height: 100%; background: var(--good); border-radius: 7px; }

@@ -12,11 +12,13 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.47';
+  var GAME_VERSION = '2.63';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
-  var CONTACT_MAIL = 'okalachov@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
+  /* the site of the game: the privacy policy and the deletion page live there */
+  var SITE_URL = 'https://darkhelgi.github.io/Magic-Path/';
+  var CONTACT_MAIL = 'magicpath.game@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
   var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, HOLD_MS = 5000;
   /* level 1 counts up to 10, each next level adds 5; three passed forests open the next level */
   /* Age stages (2.27): 1 — 3 years, 2 — 4 years, 3 — 5 years, 4 — 6–7 years (first grade), 5 — 8+ (for now as stage 4).
@@ -140,17 +142,27 @@
   /* every child on this tablet has a name and their own progress */
   var DB = { current: '', players: [], data: {}, parents: [], parent: '' }, orphan = null, unlocked = false;
   try {
-    var raw = JSON.parse(ZLS.getItem('zl-players') || 'null');
-    if (raw && raw.players && raw.players.length) {
+    var raw = Saves.read();
+    /* a parent with an account stays even when the last child was deleted */
+    if (raw && Array.isArray(raw.players) && (raw.players.length || (Array.isArray(raw.parents) && raw.parents.some(function (q) { return q && q.email; })))) {
       DB.players = raw.players.filter(function (q) { return q && q.id && q.name; });
+      DB.players.forEach(function (q) { delete q.rateName; }); /* typed by hand before 2.51 */
       DB.data = raw.data && typeof raw.data === 'object' ? raw.data : {};
       DB.parents = Array.isArray(raw.parents) ? raw.parents.filter(function (q) { return q && q.id && q.name; }) : [];
       DB.parent = DB.parents.some(function (q) { return q.id === raw.parent; }) ? raw.parent : (DB.parents[0] ? DB.parents[0].id : '');
+      DB.players = DB.players.filter(function (q) {
+        var f = DB.parents.filter(function (x) { return x.id === q.parent; })[0], gone = isGone(f, q);
+        if (gone) delete DB.data[q.id];
+        return !gone;
+      });
       DB.current = DB.players.some(function (q) { return q.id === raw.current; }) ? raw.current : '';
     }
     /* progress saved before names existed goes to the first child who signs in */
     if (!DB.players.length) orphan = JSON.parse(ZLS.getItem('zl-save') || 'null');
   } catch (e) {}
+  /* A deleted child leaves only a number and a time on the parent (f.gone), so that another device or an old copy in the
+     cloud does not bring the child back. A child loaded from a file later than that (q.at) is wanted again. */
+  function isGone(f, q) { return !!(f && f.gone && +f.gone[q.id] > (+q.at || 0)); }
   /* a child belongs to the family that signed in when the child was created */
   function kidsOf() {
     if (!DB.parents.length) return DB.players;
@@ -175,25 +187,26 @@
       f = { id: 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1000) };
       DB.parents.push(f);
     }
+    /* a corrected address is another account for the cloud */
+    if (f.email && mailKey(f.email) !== mailKey(email)) { delete f.on; delete f.wait; }
     /* children added before there were families join the first one */
     DB.players.forEach(function (q) { if (!q.parent) q.parent = f.id; });
     f.email = f.name = String(email).trim(); f.h = PassHash.make(pass); delete f.pin;
-    if (v) f.on = 1;
+    if (v) { f.on = 1; delete f.wait; }
     enterParent(f);
     if (v) cloudKeep(v);
     return f;
   }
   function enterParent(f) {
     DB.parent = f.id; unlocked = true;
+    if (f.due) cloudPush();
     if (DB.current && !kidsOf().some(function (q) { return q.id === DB.current; })) { DB.current = ''; P = blank(); }
     store();
   }
   if (DB.current && kidsOf().indexOf(DB.players.filter(function (q) { return q.id === DB.current; })[0]) < 0) DB.current = '';
   var P = DB.current ? clean(DB.data[DB.current]) : blank();
   tr.girl = function () { return !!(P && P.hero && P.hero.gender === 'girl'); };
-  function store() {
-    try { ZLS.setItem('zl-players', JSON.stringify(DB)); } catch (e) {}
-  }
+  function store() { return Saves.write(DB); }
   function save() { if (DB.current) { DB.data[DB.current] = P; store(); } }
   function playerName() {
     for (var i = 0; i < DB.players.length; i++) if (DB.players[i].id === DB.current) return DB.players[i].name;
@@ -201,7 +214,7 @@
   }
   function addPlayer(name, age) {
     var id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
-    var rec = { id: id, name: name, parent: DB.parent };
+    var rec = { id: id, name: name, parent: DB.parent, sid: randomId() };
     if (age) rec.born = bornFor(age);
     DB.players.push(rec);
     DB.current = id;
@@ -216,6 +229,7 @@
     DB.players = DB.players.filter(function (q) { return q.id !== id; });
     delete DB.data[id];
     if (DB.current === id) { DB.current = ''; P = blank(); }
+    ZLS.dropOld(id);
     store();
   }
   /* ---------- age and stage (2.27) ----------
@@ -689,8 +703,6 @@
       }
       return {
         has: !!PACKS && typeof fetch === 'function',
-        /* the daylight picture of a sprite this scene has, for the windows over the game (2.45) */
-        picture: function (name) { return img[name] ? img[name][0].src : ''; },
         prepare: function (names, pack) {
           if (!PACKS) return;
           wantNames = names; wantPack = pack || 'forest'; want = [];
@@ -2061,7 +2073,6 @@
     return {
       grow: function (seed, horizon, kind) { H0 = H; F = generate(seed, horizon, kind); },
       react: function (m, seconds) { mood = m; moodUntil = time + seconds; },
-      picture: function (name) { return Art.picture(name); },
       backdrop: backdrop,
       monster: function (type, st, boss) { mon = type == null || type < 0 ? null : { type: type, st: st, since: time, boss: !!(boss || (mon && mon.boss && mon.type === type)) }; },
       snap: function () {
@@ -2152,9 +2163,10 @@
     if (DB.current) renderStart(); else renderWho();
   }
   function renderWho(note) {
+    if ($('parents').hidden) unlocked = false;
     /* a new player belongs to a parent's account, so the account comes first */
     var ready = !!(parentNow() || {}).email;
-    if (!ready && !DB.players.length) { renderAccount(); return; }
+    if (!ready && !DB.players.length) { renderAccount(note); return; }
     setPhase('who');
     var tiles = kidsOf().map(function (q) {
       var d = clean(DB.data[q.id]);
@@ -2307,18 +2319,19 @@
     updateBar(); updateSound();
   }
   /* the first screen of a new device, and the way to a new player while the parent has no account yet */
-  function renderAccount() {
+  function renderAccount(note) {
     setPhase('who');
     panel.innerHTML = '<section class="intro is-start">' +
       tr('<h1>Заколдованная <span>тропинка</span></h1>') + '<div id="start-acc"></div>' + storeNote() + oldSaveBtn() +
       (DB.players.length ? tr('<button type="button" class="tool" id="btn-cancel"><span>Назад</span></button>') : '') + '</section>';
-    accView($('start-acc'), { f: parentNow(), locked: !unlocked, mail: true, done: function (n) { renderWho(n); } });
+    accView($('start-acc'), { f: parentNow(), locked: !unlocked, mail: true, done: function (n) { renderWho(n); } }, note);
     if ($('btn-cancel')) $('btn-cancel').addEventListener('click', function () { renderWho(); });
     wireOldSave();
     updateBar(); updateSound();
   }
   /* the parents' page opens on the same account; the first visit makes one */
   function renderLock(note) {
+    $('btn-bug').hidden = true; /* only for the parent who signed in */
     $('parents-body').innerHTML = '<section id="lock-acc"></section>';
     accView($('lock-acc'), { f: parentNow(), locked: true, other: true, done: function (n) { cloudNote = n || ''; renderParents(); } }, note);
   }
@@ -2328,11 +2341,18 @@
      o.locked  the parent still has to show who they are
      o.mail    a profile with an old code has to get an e-mail before going on
      o.other   offer another parent's account
-     o.done    called with a note for the parent once they are in */
+     o.done    called with a note for the parent once they are in
+     Since 2.53 the address is proved by a code from a letter, never by a link: the game may run as a file or as an app.
+     kind 'mail'    the code that proves the address of a new account (o.pass = the password just typed, kept only here)
+     kind 'forgot'  asks for a letter; 'reset' takes its code and a new password (o.to = the address, o.by = kind of code) */
   function accView(box, o, note, kind) {
     var f = o.f, sess = f && f.id === DB.parent ? cloudSess() : null;
     kind = kind || (!f ? 'new' : f.email ? 'pass' : o.locked ? 'code' : 'new');
-    var h = '<h3>' + (kind === 'pass' || kind === 'code' ? tr('Вход для родителя') : kind === 'forgot' ? ruHe('Новый пароль', 'סיסמה חדשה') : ruHe('Аккаунт родителя', 'חשבון ההורה')) + '</h3>', sum = 0;
+    var h = '<h3>' + (kind === 'pass' || kind === 'code' ? tr('Вход для родителя') : kind === 'forgot' || kind === 'reset' ? ruHe('Новый пароль', 'סיסמה חדשה')
+      : kind === 'mail' ? ruHe('Код из письма', 'הקוד מהמייל') : ruHe('Аккаунт родителя', 'חשבון ההורה')) + '</h3>', proved = null;
+    function link(id, label) { return '<button type="button" class="linkish" id="' + id + '">' + label + '</button>'; }
+    function codeField() { return field('acc-code', ruHe('Код из письма:', 'הקוד מהמייל:'), 'type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" dir="ltr"'); }
+    var forgot = link('acc-forgot', ruHe('Забыли пароль?', 'שכחתם את הסיסמה?')), more = link('acc-more', ruHe('Прислать ещё раз', 'שליחה חוזרת')), spam = ruHe(' Если письма нет, посмотрите в папке «Спам».', ' אם המייל לא הגיע, בדקו בתיקיית הספאם.');
     function field(id, label, attrs) { return '<div class="acc-f"><label for="' + id + '">' + label + '</label><input id="' + id + '" ' + attrs + '></div>'; }
     function passField(id, label, fresh) { return field(id, label, 'type="password" autocomplete="' + (fresh ? 'new' : 'current') + '-password" maxlength="72" dir="ltr"'); }
     var enter = '<button type="submit" class="tool is-main" id="acc-in"><span>' + tr('Войти') + '</span></button>';
@@ -2341,36 +2361,71 @@
         '<input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">' +
         '<button type="submit" class="tool"><span>' + tr('Войти') + '</span></button></form>';
     } else if (kind === 'new') {
-      h += '<p>' + (f ? ruHe('Теперь вместо кода одна почта и один пароль: для этой страницы, для новых игроков и для облака. Дети и их прогресс останутся.', 'במקום הקוד יש עכשיו דוא״ל וסיסמה אחת: לדף הזה, לשחקנים חדשים ולענן. הילדים וההתקדמות נשארים.')
+      h += '<p>' + (f && f.email ? ruHe('Введите правильный адрес и пароль, мы пришлём новый код. Дети и их прогресс останутся.', 'הזינו את הכתובת הנכונה וסיסמה, ונשלח קוד חדש. הילדים וההתקדמות נשארים.')
+        : f ? ruHe('Теперь вместо кода одна почта и один пароль: для этой страницы, для новых игроков и для облака. Дети и их прогресс останутся.', 'במקום הקוד יש עכשיו דוא״ל וסיסמה אחת: לדף הזה, לשחקנים חדשים ולענן. הילדים וההתקדמות נשארים.')
         : ruHe('Почту и пароль вводит родитель. К этому аккаунту привязаны дети, их прогресс и страница для родителей.', 'את הדוא״ל והסיסמה מזין ההורה. לחשבון הזה קשורים הילדים, ההתקדמות שלהם והדף להורים.')) + '</p>' +
         '<form class="acc" id="acc-form" autocomplete="on">' +
-        '<div class="acc-two">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr" value="' + esc((sess && sess.email) || '') + '"') +
+        '<div class="acc-two">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr" value="' + esc((sess && sess.email) || (f && f.email) || '') + '"') +
         passField('acc-pass', tr('Пароль (не короче 6 знаков):')) + '</div>' +
-        '<p class="row">' + enter + (sess ? '' : '<button type="button" class="tool" id="acc-new"><span>' + tr('Создать аккаунт') + '</span></button>') + '</p></form>';
+        (statsAsked() ? '' : '<label class="acc-ok"><input type="checkbox" id="acc-stats"><span>' + statsAsk() + '</span></label>') +
+        '<p class="row">' + enter + (sess ? '' : '<button type="button" class="tool" id="acc-new"><span>' + tr('Создать аккаунт') + '</span></button>') + '</p></form>' +
+        '<p class="row acc-links">' + forgot + '</p>' +
+        '<p class="hint">' + ruHe('Какие данные хранит игра и как их удалить: ', 'אילו נתונים המשחק שומר ואיך מוחקים אותם: ') +
+        '<button type="button" class="linkish" id="acc-privacy">' + privacyName() + '</button></p>';
     } else if (kind === 'pass') {
       h += '<form class="acc" id="acc-form" autocomplete="on">' +
         field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" dir="ltr" readonly value="' + esc(f.email) + '"') +
         passField('acc-pass', ruHe('Пароль:', 'סיסמה:')) + '<p class="row">' + enter + '</p></form>' +
-        '<p class="row acc-links"><button type="button" class="linkish" id="acc-forgot">' + ruHe('Забыли пароль?', 'שכחתם את הסיסמה?') + '</button>' +
-        (o.other ? '<button type="button" class="linkish" id="acc-other">' + ruHe('Другой родитель', 'הורה אחר') + '</button>' : '') + '</p>';
-    } else {
-      var a = 100 + Math.floor(Math.random() * 400), b = 100 + Math.floor(Math.random() * 400); sum = a + b;
-      h += '<p>' + ruHe('Решите пример, чтобы мы знали, что это взрослый, и придумайте новый пароль для ', 'פתרו את התרגיל כדי שנדע שזה מבוגר, ובחרו סיסמה חדשה עבור ') + '<b dir="ltr">' + esc(f.email) + '</b>.</p>' +
-        '<form class="acc" id="acc-form">' + field('acc-sum', '<bdi dir="ltr" id="acc-task">' + a + ' + ' + b + ' =</bdi>', 'type="text" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr"') +
-        passField('acc-pass', tr('Пароль (не короче 6 знаков):'), true) +
-        '<p class="row"><button type="submit" class="tool is-main"><span>' + ruHe('Сменить пароль и войти', 'החלפת הסיסמה וכניסה') + '</span></button>' +
+        '<p class="row acc-links">' + forgot +
+        (o.other ? '<button type="button" class="linkish" id="acc-other">' + ruHe('Другой родитель', 'הורה אחר') + '</button>' : '') + '</p>' +
+        (o.other ? '<p class="hint">' + ruHe('Пароль нужен при каждом входе. Не сохраняйте его в браузере, если на этом устройстве играет ребёнок.', 'הסיסמה נדרשת בכל כניסה. אל תשמרו אותה בדפדפן אם ילד משחק במכשיר הזה.') + '</p>' : '');
+    } else if (kind === 'forgot') {
+      h += '<p>' + ruHe('Пришлём на почту код. С ним можно придумать новый пароль. Дети и их прогресс останутся.', 'נשלח קוד לדוא״ל, ואיתו אפשר לבחור סיסמה חדשה. הילדים וההתקדמות נשארים.') + '</p>' +
+        '<form class="acc" id="acc-form">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr"' + (f && f.email ? ' readonly' : '') + ' value="' + esc((f && f.email) || o.to || '') + '"') +
+        '<p class="row"><button type="submit" class="tool is-main"><span>' + ruHe('Прислать код', 'שליחת קוד') + '</span></button>' +
         '<button type="button" class="tool" id="acc-back"><span>' + ruHe('Назад', 'חזרה') + '</span></button></p></form>';
+    } else if (kind === 'reset') {
+      /* the server does not say whether such an account exists, so neither does the game */
+      h += '<p>' + ruHe('Если аккаунт с почтой ', 'אם קיים חשבון עם הדוא״ל ') + '<b dir="ltr">' + esc(o.to) + '</b>' + ruHe(' есть, на неё придёт письмо с кодом.', ', יגיע אליו מייל עם קוד.') + spam + '</p>' +
+        '<form class="acc" id="acc-form">' + codeField() + passField('acc-pass', ruHe('Новый пароль (не короче 6 знаков):', 'סיסמה חדשה (לפחות 6 תווים):'), true) +
+        '<p class="row"><button type="submit" class="tool is-main"><span>' + ruHe('Сменить пароль и войти', 'החלפת הסיסמה וכניסה') + '</span></button>' +
+        '<button type="button" class="tool" id="acc-back"><span>' + ruHe('Назад', 'חזרה') + '</span></button></p></form><p class="row acc-links">' + more + '</p>';
+    } else {
+      h += '<p>' + ruHe('На адрес ', 'לכתובת ') + '<b dir="ltr">' + esc(f.email) + '</b>' + ruHe(' отправлено письмо с кодом. Введите код, и прогресс детей будет сохраняться в облако.', ' נשלח מייל עם קוד. הזינו את הקוד, וההתקדמות של הילדים תישמר בענן.') + spam + '</p>' +
+        '<form class="acc" id="acc-form">' + codeField() +
+        '<p class="row"><button type="submit" class="tool is-main"><span>' + ruHe('Подтвердить', 'אישור') + '</span></button>' +
+        '<button type="button" class="tool" id="acc-later"><span>' + ruHe('Позже', 'אחר כך') + '</span></button></p></form>' +
+        '<p class="row acc-links">' + more + link('acc-fix', ruHe('Исправить адрес', 'תיקון הכתובת')) + '</p>';
     }
     box.innerHTML = h + '<p class="acc-msg" id="acc-msg" role="status">' + esc(note || '') + '</p>';
     function el(id) { return box.querySelector('#' + id); }
     function say(t) { if (el('acc-msg')) el('acc-msg').textContent = t; }
-    function wait(job) {
+    function wait(job, then) {
       if (cloudBusy) return;
       cloudBusy = true; say(tr('Подключаюсь…'));
+      var typed = el('acc-pass') ? el('acc-pass').value : '';
+      askCode = '';
       /* the message is painted before the password is worked out */
       setTimeout(function () {
-        job().then(function (n) { cloudBusy = false; if (box.isConnected) o.done(n || ''); }, function (e) { cloudBusy = false; say(e.own || cloudWhy(e)); });
+        job().then(function (n) {
+          cloudBusy = false;
+          if (!box.isConnected) return;
+          if (then) then(n); else if (askCode && askCode === DB.parent) accView(box, accCodeFor(o, typed), '', 'mail'); else o.done(n || '');
+        }, function (e) { cloudBusy = false; say(e.own || cloudWhy(e)); });
       }, 30);
+    }
+    function address() {
+      var mail = mailKey(el('acc-mail').value);
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return mail;
+      say(tr('Проверьте адрес почты.')); el('acc-mail').focus(); return '';
+    }
+    function code() {
+      var c = el('acc-code').value.replace(/\D/g, '');
+      if (c.length >= 6) return c;
+      say(ruHe('Введите код из письма, только цифры.', 'הזינו את הקוד מהמייל, ספרות בלבד.')); el('acc-code').focus(); return '';
+    }
+    function ask(mail) {
+      wait(function () { return codeAsk(mail); }, function (r) { accView(box, Object.assign({}, o, { to: mail, by: r.by }), r.note, 'reset'); });
     }
     function passed() {
       var pass = el('acc-pass').value;
@@ -2378,9 +2433,13 @@
       say(tr('Пароль должен быть не короче 6 знаков.')); el('acc-pass').focus(); return '';
     }
     function go(create) {
-      var mail = mailKey(el('acc-mail').value), pass;
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { say(tr('Проверьте адрес почты.')); el('acc-mail').focus(); return; }
-      if ((pass = passed())) wait(function () { return accEnter(mail, pass, create, f); });
+      var mail = address(), pass;
+      if (!mail) return;
+      var yes = el('acc-stats') && el('acc-stats').checked;
+      if ((pass = passed())) wait(function () {
+        var asked = el('acc-stats');
+        return accEnter(mail, pass, create, f).then(function (n) { if (asked) statsSet(yes); return n; });
+      });
     }
     if (kind === 'code') {
       onSend(el('lock'), function (e) {
@@ -2392,33 +2451,84 @@
     } else onSend(el('acc-form'), function (e) {
       e.preventDefault();
       if (kind === 'new') { go(false); return; }
-      if (kind === 'forgot' && parseInt(el('acc-sum').value, 10) !== sum) { accView(box, o, tr('Ответ неверный. Попробуйте другой пример.'), 'forgot'); return; }
-      var pass = passed();
-      if (pass) wait(function () { return kind === 'forgot' ? accChange(f, pass).then(function () { enterParent(f); return accNoteChanged(); }) : accUnlock(f, pass); });
+      if (kind === 'forgot') { var to = address(); if (to) ask(to); return; }
+      var c = kind === 'mail' || (kind === 'reset' && !proved) ? code() : '-', pass = c && (kind === 'mail' ? o.pass : passed());
+      if (!c || (!pass && kind !== 'mail')) return;
+      wait(kind === 'pass' ? function () { return accUnlock(f, pass); } : function () {
+        /* a code works once: when only the second step failed, the next try goes on from there */
+        return (proved ? Promise.resolve(proved) : codeCheck(kind === 'mail' ? f.email : o.to, c, kind === 'mail' ? 'email' : o.by)).then(function (v) {
+          proved = v;
+          return kind === 'mail' ? accProved(f, pass, v) : accReset(o.to, pass, v, f);
+        });
+      });
     });
+    if (el('acc-more')) el('acc-more').addEventListener('click', function () {
+      if (kind === 'reset') ask(o.to);
+      else wait(function () { return net('/auth/v1/resend', { method: 'POST', body: { type: 'signup', email: f.email } }); }, function () { say(ruHe('Отправили новое письмо. Прежний код больше не подойдёт.', 'שלחנו מייל חדש. הקוד הקודם כבר לא יתאים.')); });
+    });
+    if (el('acc-later')) el('acc-later').addEventListener('click', function () {
+      /* the family tab says it by itself */
+      o.done(o.other || o.quiet ? '' : ruHe('Почта ещё не подтверждена, поэтому прогресс хранится только на этом устройстве.', 'הדוא״ל עדיין לא אושר, ולכן ההתקדמות נשמרת רק במכשיר הזה.'));
+    });
+    if (el('acc-fix')) el('acc-fix').addEventListener('click', function () { accView(box, o, '', 'new'); });
+    if (el('acc-privacy')) el('acc-privacy').addEventListener('click', openPrivacy);
     if (el('acc-new')) el('acc-new').addEventListener('click', function () { go(true); });
-    if (el('acc-forgot')) el('acc-forgot').addEventListener('click', function () { accView(box, o, '', 'forgot'); });
+    if (el('acc-forgot')) el('acc-forgot').addEventListener('click', function () { accView(box, Object.assign({}, o, { to: el('acc-mail').value.trim() }), '', 'forgot'); });
     if (el('acc-back')) el('acc-back').addEventListener('click', function () { accView(box, o); });
     if (el('acc-other')) el('acc-other').addEventListener('click', function () { accView(box, { done: o.done }); });
     var first = box.querySelector('input:not([readonly])'); if (first && !o.quiet) first.focus();
   }
   function accNoteChanged() { return ruHe('Пароль изменён.', 'הסיסמה הוחלפה.'); }
   function accBad() { return { own: ruHe('Пароль не подошёл.', 'הסיסמה לא מתאימה.') }; }
-  function isDown(e) { return e.code === 'offline' || e.status === 404 || e.status === 429 || e.status >= 500; }
+  function isDown(e) { return e.code === 'offline' || e.code === 'email_address_not_authorized' || e.status === 404 || e.status === 429 || e.status >= 500; }
   function isWrong(e) { return /invalid login|invalid_credentials/i.test(e.message + e.code); }
+  /* the password is right, but nobody has shown yet that the address is theirs */
+  function isUnproved(e) { return e.code === 'confirm' || /not confirmed|email_not_confirmed/i.test(e.message + e.code); }
+  function isOften(e) { return /rate_limit|security purposes/i.test(e.message + e.code); }
+  /* askCode: the parent whose address turned out to be unproved during the last call; f.wait remembers it */
+  var askCode = '';
+  function accWaits(f) { f.on = 1; f.wait = 1; askCode = f.id; store(); return ''; }
+  function accCodeFor(o, pass) { return Object.assign({}, o, { f: parentNow(), pass: pass }); }
+  /* a letter with a code for a new password. An account that only this device knows yet is made in the cloud by the same
+     letter. The answer is the kind of code to expect */
+  function codeAsk(mail) {
+    var f = parentBy(mail), own = !!(f && !f.on), r = { by: own ? 'email' : 'recovery', note: '' };
+    return net(own ? '/auth/v1/otp' : '/auth/v1/recover', { method: 'POST', body: own ? { email: mail, create_user: true } : { email: mail } }).then(function () { return r; }, function (e) {
+      /* asked twice within a minute: the first letter still counts, so there must be a place for its code */
+      if (isOften(e)) { r.note = cloudWhy(e); return r; }
+      if (e.code === 'offline') e.own = ruHe('Чтобы сменить пароль, нужен интернет: код приходит в письме.', 'כדי להחליף סיסמה צריך אינטרנט: הקוד מגיע במייל.');
+      throw e;
+    });
+  }
+  function codeCheck(mail, code, type) {
+    return net('/auth/v1/verify', { method: 'POST', body: { type: type, email: mail, token: code } }).then(function (j) { var v = sessFrom(j); v.email = v.email || mail; return v; });
+  }
+  function passPut(v, pass) {
+    return net('/auth/v1/user', { method: 'PUT', token: v.at, body: { password: pass } }).catch(function (e) { if (e.code !== 'same_password') throw e; });
+  }
+  /* the account may have been started earlier with another password, even by a stranger: the one typed here wins */
+  function accProved(f, pass, v) {
+    return (pass ? passPut(v, pass) : Promise.resolve()).then(function () {
+      if (pass) adoptParent(f.email, pass, v); else { f.on = 1; delete f.wait; store(); cloudKeep(v); }
+      return accSync();
+    });
+  }
+  function accReset(mail, pass, v, f) {
+    return passPut(v, pass).then(function () { adoptParent(mail, pass, v, f); return accSync(); }).then(function (n) { return accNoteChanged() + (n ? ' ' + n : ''); });
+  }
   /* sign in or sign up with an e-mail; without the internet a new account starts on this device and joins the cloud later */
   function accEnter(email, pass, create, old) {
     var here = parentBy(email);
     if (here && here !== old && PassHash.check(pass, here.h)) { adoptParent(email, pass, null, old); return soon(accJoin(here, pass)); }
     return cloudAuth(email, pass, create).then(function (v) { adoptParent(email, pass, v, old); return accSync(); }, function (e) {
+      if (!create && isUnproved(e)) return accWaits(adoptParent(email, pass, null, old));
       if (!create || !(isDown(e) || e.code === 'confirm')) {
         if (e.code === 'offline') e.own = ruHe('Нет связи с интернетом. В готовый аккаунт можно войти, когда связь появится. Новый аккаунт можно создать и сейчас.', 'אין חיבור לאינטרנט. לחשבון קיים אפשר להיכנס כשהחיבור יחזור. חשבון חדש אפשר ליצור גם עכשיו.');
         throw e;
       }
-      if (here) throw accBad();
+      if (here && (here !== old || (!here.h && e.code !== 'confirm'))) throw accBad();
       var f = adoptParent(email, pass, null, old);
-      if (e.code === 'confirm') { f.on = 1; store(); return cloudWhy(e); }
-      return accLater();
+      return e.code === 'confirm' ? accWaits(f) : accLater();
     });
   }
   function accLater() { return ruHe('Аккаунт создан на этом устройстве. К облаку он подключится, когда вы войдёте с интернетом.', 'החשבון נוצר במכשיר הזה. הוא יתחבר לענן כשתיכנסו עם חיבור לאינטרנט.'); }
@@ -2427,6 +2537,7 @@
   function accUnlock(f, pass) {
     if (f.h && PassHash.check(pass, f.h)) { enterParent(f); return soon(accJoin(f, pass)); }
     return cloudAuth(f.email, pass, false).then(function (v) { adoptParent(f.email, pass, v); return accSync(); }, function (e) {
+      if (isUnproved(e)) return accWaits(adoptParent(f.email, pass, null));
       /* a profile from a backup file has no password of its own */
       if (!f.h && !f.on && (isWrong(e) || isDown(e))) return accEnter(f.email, pass, true, f);
       throw isWrong(e) || (f.h && isDown(e)) ? accBad() : e;
@@ -2438,12 +2549,13 @@
   function accJoin(f, pass) {
     if (cloudSess()) return Promise.resolve('');
     function other() { return ruHe('В облаке у этой почты другой пароль. Введите его на вкладке «Семья», чтобы подключиться.', 'בענן יש לדוא״ל הזה סיסמה אחרת. הזינו אותה בלשונית «משפחה» כדי להתחבר.'); }
-    function ok(v) { if (DB.parent !== f.id) return ''; f.on = 1; store(); cloudKeep(v); return accSync(); }
+    function ok(v) { if (DB.parent !== f.id) return ''; f.on = 1; delete f.wait; store(); cloudKeep(v); return accSync(); }
     return cloudAuth(f.email, pass, false).then(ok, function (e) {
+      if (isUnproved(e)) return accWaits(f);
       if (!isWrong(e)) return cloudWhy(e);
       if (f.on) return other();
       return cloudAuth(f.email, pass, true).then(ok, function (e2) {
-        if (e2.code === 'confirm') { f.on = 1; store(); }
+        if (e2.code === 'confirm') return accWaits(f);
         return /already registered|user_already_exists/i.test(e2.message + e2.code) ? other() : cloudWhy(e2);
       });
     });
@@ -2457,11 +2569,71 @@
   function accChange(f, pass) {
     var job = Promise.resolve();
     if (f.on) job = (f.id === DB.parent ? cloudToken() : Promise.resolve(null)).then(function (v) {
-      if (!v) throw { own: ruHe('Пароль можно сменить только там, где вход уже выполнен. Напишите нам: ', 'אפשר להחליף סיסמה רק במכשיר שבו כבר נכנסתם. כתבו לנו: ') + CONTACT_MAIL };
-      return net('/auth/v1/user', { method: 'PUT', token: v.at, body: { password: pass } }).catch(function (e) { if (e.code !== 'same_password') throw e; });
+      if (!v) throw { own: ruHe('Облако сейчас не подключено. Подключите его или выйдите и нажмите «Забыли пароль?».', 'הענן לא מחובר עכשיו. חברו אותו, או צאו ולחצו על «שכחתם את הסיסמה?».') };
+      return passPut(v, pass);
     });
     return job.then(function () { f.h = PassHash.make(pass); store(); });
   }
+
+  /* ---------- deleting a child or the whole account (2.49) ----------
+     Nothing is reported as deleted before the server said so. The password is asked again: a sum would not do here. */
+  function accProve(f, pass) {
+    if (!f.email) return pass === f.pin ? Promise.resolve() : Promise.reject({ own: tr('Код не подошёл.') });
+    if (f.h && PassHash.check(pass, f.h)) return Promise.resolve();
+    if (!f.on) return Promise.reject(accBad());
+    return cloudAuth(f.email, pass, false).then(function () {}, function (e) { throw isWrong(e) || (f.h && isDown(e)) ? accBad() : e; });
+  }
+  function kidErase(f, id, pass) {
+    return accProve(f, pass).then(function () {
+      var q = kidRec(id);
+      if (!q) return '';
+      var done = ruHe('Удалено: ', 'נמחק: ') + q.name + '.';
+      clearTimeout(pushTimer);
+      f.gone = f.gone || {}; f.gone[id] = Date.now();
+      if (f.on || cloudSess()) f.due = 1;
+      dropPlayer(id); statsForget(sidsOf(q));
+      if (!f.due) return done;
+      function later() { return done + ' ' + ruHe('Копия в облаке удалится, когда вы войдёте с интернетом.', 'העותק בענן יימחק כשתיכנסו עם חיבור לאינטרנט.'); }
+      return cloudPushNow().then(function (ok) { return ok ? done : later(); }, later);
+    });
+  }
+  /* here: only this device, for an account the cloud no longer knows */
+  function accErase(f, pass, here) {
+    var fits = f.h && PassHash.check(pass, f.h);
+    clearTimeout(pushTimer);
+    if (here || !(f.on || cloudSess())) return fits ? Promise.resolve(famDrop(f)) : Promise.reject(accBad());
+    return cloudAuth(f.email, pass, false).then(function (v) {
+      /* another device may count the same child under its own number: the copy in the cloud knows it */
+      return net('/rest/v1/tropinka_saves?select=data&family=eq.' + v.uid, { token: v.at }).then(function (rows) {
+        var c = rows && rows[0] && rows[0].data;
+        return c && Array.isArray(c.players) ? allSids(c.players) : [];
+      }, function () { return []; }).then(function (sids) {
+        return net('/rest/v1/rpc/tropinka_delete_me', { method: 'POST', token: v.at, body: {} }).then(function () { famDrop(f, sids); }, function (e) {
+          e.own = e.code === 'offline' ? ruHe('Связь прервалась. Попробуйте ещё раз.', 'החיבור נקטע. נסו שוב.')
+            : ruHe('Сервер не удалил аккаунт, поэтому здесь тоже ничего не удалено. Напишите нам: ', 'השרת לא מחק את החשבון, ולכן גם כאן לא נמחק דבר. כתבו לנו: ') + CONTACT_MAIL;
+          throw e;
+        });
+      });
+    }, function (e) {
+      if (isWrong(e) && fits) { e.here = true; e.own = ruHe('В облаке нет аккаунта с такой почтой и паролем: его уже удалили или сменили пароль на другом устройстве. Можно удалить данные только здесь.', 'בענן אין חשבון עם הדוא״ל והסיסמה האלה: הוא כבר נמחק, או שהסיסמה הוחלפה במכשיר אחר. אפשר למחוק את הנתונים רק כאן.'); }
+      else if (isWrong(e)) e.own = accBad().own;
+      else if (isUnproved(e) && fits) { e.here = true; e.own = ruHe('Почта не подтверждена, на сервере есть только её адрес. Чтобы стереть и его, сначала подтвердите почту. Или удалите данные только здесь.', 'הדוא״ל לא אושר, ובשרת נמצאת רק הכתובת. כדי למחוק גם אותה, אשרו קודם את הדוא״ל. או מחקו את הנתונים רק כאן.'); }
+      else if (e.code === 'offline') e.own = ruHe('Чтобы удалить аккаунт, нужен интернет: его копия хранится на сервере. Пока ничего не удалено.', 'כדי למחוק את החשבון צריך אינטרנט: העותק שלו נשמר בשרת. עדיין לא נמחק דבר.');
+      throw e;
+    });
+  }
+  /* the family leaves this device: the children, the e-mail, the password digest and the cloud session */
+  function famDrop(f, sids) {
+    var kids = DB.players.filter(function (q) { return q.parent === f.id; });
+    kids.forEach(function (q) { dropPlayer(q.id); });
+    DB.parent = f.id; cloudKeep(null);
+    DB.parents = DB.parents.filter(function (q) { return q !== f; });
+    DB.parent = DB.parents[0] ? DB.parents[0].id : '';
+    unlocked = false; pulledFor = ''; cloudNote = ''; cloudSynced = 0;
+    store();
+    statsForget(allSids(kids).concat(sids || []));
+  }
+  function allSids(kids) { return kids.reduce(function (l, q) { return q ? l.concat(sidsOf(q)) : l; }, []); }
 
   /* how much of the alphabet and the counting this child has mastered */
   function overall(d) {
@@ -2612,7 +2784,7 @@
   /* ---------- the common rating and the cloud (2.29) ----------
      A parent signs in with e-mail and password (Supabase, the game's own project). The family's children are copied
      to the cloud after every path; a child shows up in the common rating only if the parent ticks it.
-     Everybody sees only the rating name, the hero, the stage, the experience and the rank. */
+     Everybody sees only a name from the ready lists, the hero, the stage, the experience and the rank. */
   var CLOUD = { url: (window.TROPINKA_CLOUD_URL || 'https://xylhyphdrbcwyllojfav.supabase.co'), key: (window.TROPINKA_CLOUD_KEY || 'sb_publishable_q6f9sumI1OcbYSm24YIUBw_8dgWM7F7') };
   var cloudNote = '', cloudSynced = 0, cloudBusy = false;
   function cloudSlot() { return 'zl-cloud:' + (DB.parent || '-'); }
@@ -2633,7 +2805,8 @@
           var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
           if (!r.ok) {
             var er = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status));
-            er.status = r.status; er.code = j && (j.code || j.error_code); throw er;
+            er.status = r.status; /* the sign-in server puts the number of the answer into `code` and the word into `error_code` */
+            er.code = j && (typeof j.code === 'string' ? j.code : j.error_code || j.code); throw er;
           }
           return j;
         });
@@ -2655,7 +2828,11 @@
   function cloudAuth(email, pass, create) {
     return net(create ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pass } })
       .then(function (j) {
-        if (!j || !j.access_token) { var e = new Error('confirm'); e.code = 'confirm'; throw e; }
+        if (!j || !j.access_token) {
+          /* while letters are on, the server does not say that the address is taken: it answers with a person who has no identities */
+          var u = j && (j.user || j), e = new Error(u && Array.isArray(u.identities) && !u.identities.length ? 'user_already_exists' : 'confirm');
+          e.code = e.message; throw e;
+        }
         var v = sessFrom(j); v.email = v.email || email; return v;
       });
   }
@@ -2667,31 +2844,41 @@
   function cloudWhy(e) {
     var m = String((e && e.message) || ''), c = e && e.code;
     if (c === 'offline') return tr('Нет связи с интернетом.');
-    if (c === 'confirm') return tr('Мы отправили письмо: подтвердите адрес и потом войдите.');
+    if (/otp_expired|expired or is invalid/i.test(m + c)) return ruHe('Код не подошёл или устарел. Проверьте цифры или попросите новый.', 'הקוד לא מתאים או שפג תוקפו. בדקו את הספרות או בקשו קוד חדש.');
+    if (e && isOften(e)) return ruHe('Слишком часто. Подождите пару минут и попробуйте снова. Если письмо уже пришло, его код действует.', 'יותר מדי בקשות. חכו כמה דקות ונסו שוב. אם המייל כבר הגיע, הקוד שבו תקף.');
+    if (/email_address_not_authorized|error sending/i.test(m + c)) return ruHe('Письмо не отправилось. Попробуйте позже или напишите нам: ', 'המייל לא נשלח. נסו שוב מאוחר יותר או כתבו לנו: ') + CONTACT_MAIL;
     if (/invalid login|invalid_credentials/i.test(m + c)) return tr('Неверная почта или пароль.');
     if (/already registered|user_already_exists/i.test(m + c)) return tr('Такой аккаунт уже есть. Нажмите «Войти».');
-    if (/not confirmed|email_not_confirmed/i.test(m + c)) return ruHe('Адрес ещё не подтверждён: откройте письмо от игры.', 'הכתובת עדיין לא אושרה: פתחו את המייל מהמשחק.');
+    if (/not confirmed|email_not_confirmed/i.test(m + c)) return ruHe('Почта ещё не подтверждена.', 'הדוא״ל עדיין לא אושר.');
     if (/password/i.test(m)) return tr('Пароль должен быть не короче 6 знаков.');
     if (/email/i.test(m)) return tr('Проверьте адрес почты.');
     if (e && (e.status === 404 || c === 'PGRST205' || c === '42P01')) return tr('Сервер рейтинга ещё не настроен.');
     return tr('Не получилось: ') + m;
   }
-  function rateName(q) { return String(q.rateName || q.name).trim().slice(0, 20); }
+  /* the pair of numbers from the ready lists (src/js/081_ratename.js), never the child's own name; q.rt = when the parent last
+     changed the name or the tick, so that the newest decision wins on all devices */
+  function rateCode(q) { if (!RateName.pair(q.rn)) q.rn = RateName.any(); return q.rn; }
+  function rateName(q) { return bare(RateName.show(rateCode(q), LANG)); }
+  function bare(t) { return t.replace(/[\u0591-\u05C7]/g, ''); }
   function kidRow(q, v) {
     var d = clean(DB.data[q.id]), xp = xpOf(d);
-    return { family: v.uid, local_id: q.id, name: rateName(q), face: d.hero || {}, stage: stageOf(q), xp: xp, rank: rankOf(xp).n,
+    return { family: v.uid, local_id: q.id, name: rateCode(q), face: d.hero || {}, stage: stageOf(q), xp: xp, rank: rankOf(xp).n,
       stars: d.stars | 0, public: !!q.share };
   }
-  function pushKid(q, v) {
+  function pushKid(q, v, tries) {
     var up = { method: 'POST', token: v.at, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } };
     up.body = kidRow(q, v);
     return net('/rest/v1/tropinka_kids?on_conflict=family,local_id', up).catch(function (e) {
       if (e.code !== '23505' || !q.share) throw e;
-      /* the name is taken in the common rating: keep the child, but out of the rating */
-      q.share = false; store();
-      cloudNote = tr('Имя «') + rateName(q) + tr('» в общем рейтинге уже занято. Придумайте другое имя для рейтинга и включите снова.');
-      up.body = kidRow(q, v);
-      return net('/rest/v1/tropinka_kids?on_conflict=family,local_id', up);
+      /* two children in the rating never have the same name: take another one from the lists */
+      var was = rateName(q); tries = tries || 0;
+      if (tries < 8) q.rn = RateName.any(); else q.share = false;
+      q.rt = Date.now(); store();
+      return pushKid(q, v, tries + 1).then(function () {
+        cloudNote = q.share ? ruHe('Имя «', 'השם «') + was + ruHe('» в рейтинге уже занято, поэтому стоит «', '» כבר תפוס בדירוג, ולכן נבחר «') + rateName(q) + ruHe('». Можно выбрать другое.', '». אפשר לבחור שם אחר.')
+          : ruHe('Свободное имя не нашлось. Выберите другое и включите рейтинг снова.', 'לא נמצא שם פנוי. בחרו שם אחר והפעילו את הדירוג שוב.');
+        cloudPush();
+      });
     });
   }
   /* copy the family to the cloud: the whole save, then a row per child. The copy replaces what is there, so the children
@@ -2703,18 +2890,20 @@
       return v;
     }).then(function (v) {
       if (!v) return false;
-      var kids = kidsOf(), data = {};
-      kids.forEach(function (q) { data[q.id] = DB.data[q.id] || null; });
+      var f = parentNow(), kids = kidsOf().filter(function (q) { return !isGone(f, q); }), data = {};
+      /* one number for the statistics on all devices, so that they can be erased together with the child */
+      kids.forEach(function (q) { data[q.id] = DB.data[q.id] || null; if (!q.sid) q.sid = randomId(); rateCode(q); });
+      store();
       return net('/rest/v1/tropinka_saves?on_conflict=family', { method: 'POST', token: v.at,
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: { family: v.uid, data: { players: kids, data: data, at: Date.now() }, version: GAME_VERSION } })
+        body: { family: v.uid, data: { players: kids, data: data, gone: (f && f.gone) || {}, at: Date.now() }, version: GAME_VERSION } })
         .then(function () { return Promise.all(kids.map(function (q) { return pushKid(q, v); })); })
         .then(function () {
           var keep = kids.map(function (q) { return '"' + String(q.id).replace(/["\\,()]/g, '') + '"'; }).join(',');
           return net('/rest/v1/tropinka_kids?family=eq.' + v.uid + (keep ? '&local_id=not.in.(' + encodeURIComponent(keep) + ')' : ''),
             { method: 'DELETE', token: v.at, headers: { Prefer: 'return=minimal' } });
         })
-        .then(function () { cloudSynced = Date.now(); return true; });
+        .then(function () { cloudSynced = Date.now(); if (f && f.due) { delete f.due; store(); } return true; });
     });
   }
   var pushTimer = 0;
@@ -2722,6 +2911,20 @@
     clearTimeout(pushTimer);
     if (!cloudSess()) return;
     pushTimer = setTimeout(function () { cloudPushNow().catch(function () {}); }, 3000);
+  }
+  /* children deleted on another device are deleted here too; the one who is on the path right now goes at the next start */
+  function pullGone(gone) {
+    var f = parentNow(), calm = S.phase === 'who' || S.phase === 'start' || S.phase === 'rating', shown = false;
+    if (!f || !gone || typeof gone !== 'object') return;
+    f.gone = f.gone || {};
+    Object.keys(gone).forEach(function (id) { f.gone[id] = Math.max(+f.gone[id] || 0, +gone[id] || 0); });
+    kidsOf().filter(function (q) { return isGone(f, q); }).forEach(function (q) {
+      statsForget(sidsOf(q));
+      if (q.id === DB.current && !calm) return;
+      dropPlayer(q.id); shown = true;
+    });
+    store();
+    if (shown && calm) renderWho();
   }
   /* bring children from the cloud: new ones are added, a child who has more experience in the cloud is taken from there */
   function cloudPull() {
@@ -2731,15 +2934,27 @@
         var c = rows && rows[0] && rows[0].data, got = 0;
         pulledFor = v.uid;
         if (!c || !Array.isArray(c.players)) return 0;
+        pullGone(c.gone);
+        var f = parentNow();
         c.players.forEach(function (cq) {
-          if (!cq || !cq.id || !cq.name) return;
+          if (!cq || !cq.id || !cq.name || isGone(f, cq)) return;
           var cd = c.data && c.data[cq.id], lq = kidRec(cq.id);
           if (!cd) return;
+          if (lq && cq.sid && lq.sid !== cq.sid) {
+            lq.was = sidsOf(lq).concat(sidsOf(cq).slice(1)).filter(function (id, i, all) { return id !== cq.sid && all.indexOf(id) === i; });
+            lq.sid = cq.sid; store();
+          }
+          delete cq.rateName;
+          if (lq && (+cq.rt || 0) >= (+lq.rt || 0) && RateName.pair(cq.rn) && (lq.rn !== cq.rn || +cq.rt > (+lq.rt || 0))) {
+            lq.rn = cq.rn;
+            if (cq.rt) { lq.rt = cq.rt; lq.share = !!cq.share; }
+            store();
+          }
           if (!lq) {
             var nq = JSON.parse(JSON.stringify(cq)); nq.parent = DB.parent || nq.parent;
             DB.players.push(nq); DB.data[cq.id] = cd; got++;
           } else if (xpOf(clean(cd)) > xpOf(clean(DB.data[cq.id]))) {
-            ['name', 'born', 'stage', 'share', 'rateName'].forEach(function (k) { if (cq[k] !== undefined) lq[k] = cq[k]; });
+            ['name', 'born', 'stage', 'at'].concat(lq.rt || cq.rt ? [] : ['share']).forEach(function (k) { if (cq[k] !== undefined) lq[k] = cq[k]; });
             DB.data[cq.id] = cd; got++;
             if (cq.id === DB.current) { P = clean(cd); setStage(); }
           }
@@ -2749,12 +2964,19 @@
       });
     });
   }
-  /* ---------- anonymous usage statistics for the authors ----------
+  /* ---------- usage statistics for the authors, without names ----------
      Every child gets a random number that says nothing about them. Per day the game sends how many paths were
      walked, how many answers were given and how many seconds went to tasks, plus the stage, the language and
-     the version. No names, no heroes, no family, no e-mail. Parents can switch it off. */
+     the version. No names, no heroes, no family, no e-mail. It is off until a parent allows it. */
   var STATS_DAYS = 30;
-  function statsOn() { try { return ZLS.getItem('zl-stats') !== '0'; } catch (e) { return true; } }
+  /* nothing is sent until a parent has said yes (2.51): on the account form or on the parents' page */
+  function statsOn() { try { return ZLS.getItem('zl-stats') === '1'; } catch (e) { return false; } }
+  function statsAsked() { try { return ZLS.getItem('zl-stats') !== null; } catch (e) { return true; } }
+  function statsSet(on) { try { ZLS.setItem('zl-stats', on ? '1' : '0'); } catch (e) {} if (on) statsSend(true); }
+  function statsAsk() {
+    return ruHe('Разрешаю отправлять авторам игры статистику без имён: сколько троп, ответов и минут в день, ступень и язык. Это необязательно, решение можно изменить в настройках.',
+      'לאפשר שליחת סטטיסטיקה בלי שמות ליוצרי המשחק: כמה שבילים, תשובות ודקות ביום, שלב ושפה. זו לא חובה, ואפשר לשנות את ההחלטה בהגדרות.');
+  }
   function randomId() {
     var b = new Uint8Array(16), i;
     if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b); else for (i = 0; i < 16; i++) b[i] = Math.random() * 256 | 0;
@@ -2784,11 +3006,30 @@
     net('/rest/v1/rpc/tropinka_stat', { method: 'POST', body: { p: rows } })
       .then(function () { if (all) try { ZLS.setItem('zl-stats-at', dayKey()); } catch (e) {} }, function () {});
   }
+  /* the child's number, and the ones that other devices gave the same child before 2.49 */
+  function sidsOf(q) { return [q.sid].concat(Array.isArray(q.was) ? q.was : []).filter(Boolean); }
+  /* the numbers of deleted children wait here until the server has dropped their statistics */
+  function statsForget(list) {
+    var wait = [];
+    try { wait = JSON.parse(ZLS.getItem('zl-forget') || '[]'); } catch (e) {}
+    (list || []).forEach(function (id) { if (id && wait.indexOf(id) < 0) wait.push(id); });
+    function keep() { try { if (wait.length) ZLS.setItem('zl-forget', JSON.stringify(wait)); else ZLS.removeItem('zl-forget'); } catch (e) {} }
+    keep();
+    if (!wait.length) return;
+    var part = wait.slice(0, 24);
+    net('/rest/v1/rpc/tropinka_forget', { method: 'POST', body: { p: part } }).then(function () {
+      try { wait = JSON.parse(ZLS.getItem('zl-forget') || '[]'); } catch (e) {}
+      wait = wait.filter(function (id) { return part.indexOf(id) < 0; });
+      keep();
+      if (wait.length) statsForget();
+    }, function () {});
+  }
   function cloudHtml() {
     var f = parentNow() || {}, v = cloudSess(), kids = kidsOf();
     if (!f.email) return '<section class="cloudbox" id="cloudbox"></section>';
     var out = '<section class="cloudbox" id="cloudbox"><h3>' + ruHe('Аккаунт родителя', 'חשבון ההורה') + '</h3><p>' + tr('Вы вошли как ') + '<b dir="ltr">' + esc(f.email) + '</b>. ' +
-      (v ? tr('Прогресс детей сохраняется в облако после каждой тропы.') : ruHe('Облако пока не подключено, прогресс хранится только здесь.', 'הענן עדיין לא מחובר, ההתקדמות נשמרת רק כאן.')) + '</p>';
+      (v ? tr('Прогресс детей сохраняется в облако после каждой тропы.') : f.wait ? ruHe('Почта ещё не подтверждена, поэтому прогресс хранится только здесь. Введите пароль, потом код из письма.', 'הדוא״ל עדיין לא אושר, ולכן ההתקדמות נשמרת רק כאן. הזינו את הסיסמה ואחר כך את הקוד מהמייל.')
+        : ruHe('Облако пока не подключено, прогресс хранится только здесь.', 'הענן עדיין לא מחובר, ההתקדמות נשמרת רק כאן.')) + '</p>';
     out += v ? '<p class="row"><button type="button" class="tool" id="cloud-sync"><span>' + tr('Сохранить в облако сейчас') + '</span></button>' +
       '<button type="button" class="tool" id="cloud-pull"><span>' + tr('Загрузить детей из облака') + '</span></button></p>'
       : '<form class="gate" id="join-form"><label for="join-pass">' + ruHe('Пароль, чтобы подключить облако:', 'סיסמה לחיבור הענן:') + '</label><input id="join-pass" class="is-long" type="password" autocomplete="current-password" maxlength="72" dir="ltr">' +
@@ -2796,15 +3037,64 @@
     out += '<p id="cloud-msg" role="status">' + esc(cloudNote || (cloudSynced ? tr('Сохранено в облако в ') + new Date(cloudSynced).toTimeString().slice(0, 5) + '.' : '')) + '</p>' +
       fold('pass', ruHe('Сменить пароль', 'החלפת סיסמה'), '<form class="gate" id="pass-form"><label for="pass-new">' + ruHe('Новый пароль (не короче 6 знаков):', 'סיסמה חדשה (לפחות 6 תווים):') + '</label>' +
         '<input id="pass-new" class="is-long" type="password" autocomplete="new-password" maxlength="72" dir="ltr"><button type="submit" class="tool"><span>' + ruHe('Сменить', 'החלפה') + '</span></button></form><p id="pass-msg" role="status"></p>') +
+      fold('bye', ruHe('Удалить аккаунт', 'מחיקת החשבון'), '<p>' + ruHe('Удалятся почта и пароль, все дети этого аккаунта, их прогресс, строки в общем рейтинге и статистика: и здесь, и в облаке. Вернуть их будет нельзя. На других устройствах аккаунт нужно удалить так же.', 'יימחקו הדוא״ל והסיסמה, כל הילדים בחשבון הזה, ההתקדמות שלהם, השורות בדירוג המשותף והסטטיסטיקה: גם כאן וגם בענן. אי אפשר יהיה לשחזר אותם. במכשירים אחרים צריך למחוק את החשבון באותה דרך.') + '</p>' +
+        '<p>' + ruHe('Если прогресс ещё пригодится, сначала сохраните его в файл: блок «Перенос прогресса» ниже.', 'אם ההתקדמות עוד תידרש, שמרו אותה קודם לקובץ: החלק «העברת ההתקדמות» למטה.') + '</p>' +
+        byeForm('bye', '', ruHe('Удалить аккаунт навсегда', 'מחיקת החשבון לתמיד'))) +
       '<p class="row"><button type="button" class="tool" id="cloud-out"><span>' + ruHe('Выйти', 'יציאה') + '</span></button></p></section>';
-    if (v && kids.length) out += '<section class="cloudbox" id="ratebox"><h3>' + ruHe('Общий рейтинг', 'דירוג משותף') + '</h3><p>' + tr('Кого показывать в общем рейтинге. Там видны только имя для рейтинга, герой и звание. Лучше выбрать прозвище, а не полное имя.') + '</p>' +
+    if (v && kids.length) out += '<section class="cloudbox" id="ratebox"><h3>' + ruHe('Общий рейтинг', 'דירוג משותף') + '</h3><p>' + ruHe('Отметьте, кого показывать всем игрокам. Они увидят имя из готового списка, героя, ступень, опыт и звание. Настоящее имя ребёнка туда не попадает.', 'סמנו את מי להציג לכל השחקנים. הם יראו שם מתוך רשימה מוכנה, את הדמות, השלב, הניסיון והדרגה. השם האמיתי של הילד לא מופיע שם.') + '</p>' +
       '<ul class="cloudkids">' + kids.map(function (q) {
         return '<li><label><input type="checkbox" data-share="' + esc(q.id) + '"' + (q.share ? ' checked' : '') + '> <b>' + esc(q.name) + '</b></label> ' +
-          '<input type="text" maxlength="20" data-rname="' + esc(q.id) + '" value="' + esc(q.rateName || '') + '" placeholder="' + esc(q.name) + '" aria-label="' + tr('Имя в рейтинге: ') + esc(q.name) + '"></li>';
+          rateSelects(q) + '</li>';
       }).join('') + '</ul><p id="rate-msg" role="status">' + esc(rateNote) + '</p></section>';
     return out;
   }
-  var rateNote = '';
+  /* two lists side by side in the order of the language: «Смелый» «Ёжик», in Hebrew the animal comes first */
+  function rateSelects(q) {
+    var p = RateName.pair(rateCode(q));
+    function list(part, label, words, on) {
+      return '<select data-' + part + '="' + esc(q.id) + '" aria-label="' + label + ': ' + esc(q.name) + '">' + words.map(function (w, i) {
+        return '<option value="' + i + '"' + (i === on ? ' selected' : '') + '>' + bare(w) + '</option>'; }).join('') + '</select>';
+    }
+    var how = list('rhow', ruHe('Имя в рейтинге, какой', 'שם בדירוג, תואר'), RateName.how(p[1], LANG), p[0]), who = list('rwho', ruHe('Имя в рейтинге, кто', 'שם בדירוג, חיה'), RateName.who(LANG), p[1]);
+    return '<span class="rname">' + ruHe(how + who, who + how) + '</span>';
+  }
+  var rateNote = '', kidNote = '';
+  function byeForm(id, extra, label) {
+    var f = parentNow() || {}, code = !f.email;
+    return '<form class="acc" id="' + id + '-form">' + extra + '<div class="acc-f"><label for="' + id + '-pass">' + (code ? tr('Код:') : ruHe('Пароль от аккаунта:', 'סיסמת החשבון:')) + '</label>' +
+      '<input id="' + id + '-pass" type="password" autocomplete="off" maxlength="72" dir="ltr"' + (code ? ' inputmode="numeric"' : '') + '></div>' +
+      '<p class="row"><button type="submit" class="tool is-danger"><span>' + label + '</span></button></p></form><p class="acc-msg" id="' + id + '-msg" role="status"></p>';
+  }
+  function kidByeHtml(kids) {
+    return fold('kidbye', ruHe('Удалить ребёнка', 'מחיקת ילד'), '<p>' + ruHe('Удалятся имя, возраст, герой, прогресс, строка в общем рейтинге и статистика ребёнка: здесь, в облаке и на других устройствах этого аккаунта. Вернуть их будет нельзя.', 'יימחקו השם, הגיל, הדמות, ההתקדמות, השורה בדירוג המשותף והסטטיסטיקה של הילד: כאן, בענן ובמכשירים האחרים של החשבון. אי אפשר יהיה לשחזר אותם.') + '</p>' +
+      byeForm('kidbye', '<div class="acc-f"><label for="kidbye-kid">' + ruHe('Кого удалить:', 'את מי למחוק:') + '</label><select id="kidbye-kid"><option value="">' + ruHe('Выберите ребёнка', 'בחרו ילד') + '</option>' +
+        kids.map(function (q) { return '<option value="' + esc(q.id) + '">' + esc(q.name) + '</option>'; }).join('') + '</select></div>', ruHe('Удалить ребёнка навсегда', 'מחיקת הילד לתמיד')));
+  }
+  function wireBye() {
+    function form(id, job, done) {
+      var here = false;
+      onSend($(id + '-form'), function (e) {
+        e.preventDefault();
+        var f = parentNow(), pass = $(id + '-pass').value, m = $(id + '-msg');
+        if (cloudBusy || !f) return;
+        if (id === 'kidbye' && !$('kidbye-kid').value) { m.textContent = ruHe('Выберите ребёнка.', 'בחרו ילד.'); $('kidbye-kid').focus(); return; }
+        if (!pass) { $(id + '-pass').focus(); return; }
+        cloudBusy = true; m.textContent = ruHe('Удаляю…', 'מוחק…');
+        setTimeout(function () {
+          job(f, pass, here).then(function (n) { cloudBusy = false; done(n); }, function (er) {
+            cloudBusy = false; m.textContent = er.own || cloudWhy(er);
+            if (!er.here || !$(id + '-form')) return;
+            here = true;
+            $(id + '-form').querySelector('button span').textContent = ruHe('Удалить только с этого устройства', 'מחיקה מהמכשיר הזה בלבד');
+          });
+        }, 30);
+      });
+    }
+    form('kidbye', function (f, pass) { return kidErase(f, $('kidbye-kid').value, pass); }, function (n) { pOpen.kidbye = false; kidNote = n; renderParents(); kidNote = ''; });
+    form('bye', accErase, function () {
+      leaveParents(ruHe('Аккаунт и его данные удалены.', 'החשבון והנתונים שלו נמחקו.'));
+    });
+  }
   function wireCloud() {
     var box = $('parents-body'), f = parentNow();
     function say(t) { cloudNote = t; var m = $('cloud-msg'); if (m) m.textContent = t; }
@@ -2831,10 +3121,15 @@
         if (cloudBusy || !pass) return;
         cloudBusy = true; say(tr('Подключаюсь…'));
         /* the password typed here is the one the cloud accepts, so it becomes the password of this device too */
+        askCode = '';
         cloudAuth(f.email, pass, false).then(function (v) { adoptParent(f.email, pass, v); return accSync(); }, function (er) {
+          if (isUnproved(er)) return accWaits(adoptParent(f.email, pass, null));
           if (!isWrong(er) || f.on || !PassHash.check(pass, f.h)) throw er;
           return accJoin(f, pass);
-        }).then(function (n) { cloudBusy = false; cloudNote = n; again(); }, function (er) { cloudBusy = false; say(isWrong(er) ? accBad().own : cloudWhy(er)); });
+        }).then(function (n) {
+          cloudBusy = false; cloudNote = n;
+          if (askCode === f.id && $('cloudbox')) accView($('cloudbox'), accCodeFor({ other: true, done: function (n) { cloudNote = n; again(); } }, pass), '', 'mail'); else again();
+        }, function (er) { cloudBusy = false; say(isWrong(er) ? accBad().own : cloudWhy(er)); });
       });
       return;
     }
@@ -2850,16 +3145,20 @@
       }, function (e) { cloudBusy = false; tell(cloudWhy(e)); });
     }
     Array.prototype.forEach.call(box.querySelectorAll('[data-share]'), function (c) {
-      c.addEventListener('change', function () { var q = kidRec(c.getAttribute('data-share')); if (!q) return; q.share = c.checked; store(); sync(true); });
+      c.addEventListener('change', function () { var q = kidRec(c.getAttribute('data-share')); if (!q) return; q.share = c.checked; q.rt = Date.now(); store(); rated(); });
     });
-    Array.prototype.forEach.call(box.querySelectorAll('[data-rname]'), function (c) {
+    Array.prototype.forEach.call(box.querySelectorAll('.rname'), function (c) {
+      var how = c.querySelector('[data-rhow]'), who = c.querySelector('[data-rwho]');
       c.addEventListener('change', function () {
-        var q = kidRec(c.getAttribute('data-rname')); if (!q) return;
-        var t = c.value.replace(/\s+/g, ' ').trim().slice(0, 20);
-        if (t) q.rateName = t; else delete q.rateName;
-        store(); sync(true);
+        var q = kidRec(how.getAttribute('data-rhow')); if (!q) return;
+        q.rn = how.value + '-' + who.value; q.rt = Date.now(); store();
+        /* the first word agrees with the animal */
+        RateName.how(+who.value, LANG).forEach(function (w, i) { how.options[i].textContent = bare(w); });
+        rated();
       });
     });
+    /* a change made while the last one is still on its way goes out right after it */
+    function rated() { if (cloudBusy) cloudPush(); else sync(true); }
     $('cloud-sync').addEventListener('click', function () { sync(); });
     $('cloud-pull').addEventListener('click', function () {
       if (cloudBusy) return;
@@ -2902,16 +3201,17 @@
     $('btn-back').addEventListener('click', function () { renderStart(); });
     updateBar(); updateSound();
     var asked = worldStage, mine = {};
-    kidsOf().forEach(function (q) { if (q.share) mine[rateName(q).toLowerCase()] = q; });
+    kidsOf().forEach(function (q) { if (q.share) mine[rateCode(q)] = q; });
     var stageQ = worldStage === 4 ? 'in.(4,5)' : 'eq.' + worldStage;
     net('/rest/v1/tropinka_board?select=id,name,face,stage,xp,rank,stars&stage=' + stageQ + '&order=xp.desc,updated_at.asc&limit=30')
       .then(function (list) {
         if (asked !== worldStage || boardTab !== 'world' || !$('world-list')) return;
-        list = Array.isArray(list) ? list : [];
+        /* a name typed by hand in an older version is not shown */
+        list = (Array.isArray(list) ? list : []).filter(function (k) { k.code = k.name; k.name = RateName.show(k.code, LANG); return k.name; });
         var places = worldStage > 2;
         if (!places) list.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
         $('world-list').innerHTML = list.length ? '<div class="board">' + list.map(function (k, n) {
-          var r = RANKS[Math.max(0, Math.min(RANKS.length, k.rank | 0) - 1)] || RANKS[0], my = !!mine[String(k.name).toLowerCase()];
+          var r = RANKS[Math.max(0, Math.min(RANKS.length, k.rank | 0) - 1)] || RANKS[0], my = !!mine[k.code];
           return '<div class="card' + (my ? ' is-me' : '') + '">' + (places ? '<div class="rank">' + (n + 1) + '</div>' : '') +
             '<canvas class="face" width="180" height="150" data-w="' + n + '" role="img" aria-label="' + esc(k.name) + '"></canvas>' +
             '<b>' + esc(k.name) + '</b>' +
@@ -3695,7 +3995,7 @@
       '<div class="answers" id="answers">' +
       t.options.map(function (o, i) {
         var gone = S.gone.indexOf(o) >= 0;
-        return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
+        return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : !(t.labels && t.labels[o]) && /^(\d+|[<>=])$/.test(o) ? ' is-num' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
           (gone ? ' disabled' : '') + (t.sort || t.hide ? ' hidden' : '') + '>' + (t.labels && t.labels[o] ? t.labels[o] : t.sub === 'read' ? emo(o) : o) + '</button>';
       }).join('') +
       '</div>' +
@@ -3836,50 +4136,71 @@
     var i = LANG === 'he' ? 1 : 0, g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl', w = READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id];
     return w ? w[i] : tr(o.name);
   }
+  /* ages 3–4 cannot read yet (2.61): the narrator names the find and the child taps the same picture among three;
+     a miss only takes the wrong picture away, so the find is never lost */
   function readFind(f, mine) {
-    var it = f.it, he = LANG === 'he';
-    /* two other names of things, the same kind first, all different */
+    var it = f.it, he = LANG === 'he', soft = ST <= 2;
+    /* two other things, all with different names */
     var all = rigLeft().concat((P.rig.owned || []).map(function (q) { var ri = rigInfo(q); return ri ? { id: q, slot: ri.slot, name: rigName(q) } : null; }).filter(Boolean));
     var seen = {}; seen[readWord(it)] = 1;
-    var same = all.filter(function (o) { return o.slot === it.slot; }), other = all.filter(function (o) { return o.slot !== it.slot; });
+    /* pictures: only things for the hand, which look nothing alike; two outfits on the same hero would be hard to tell apart */
+    var other = all.filter(function (o) { return soft ? o.slot === 'prop' && o.id !== it.id : o.slot !== it.slot; });
     var wrong = [];
     [other].forEach(function (pool) {   /* words of other kinds of things: "шапка" and "шляпа" side by side would be a trap */
       pool.sort(function () { return Math.random() - 0.5; }).forEach(function (o) {
-        var n = hasWord(o) ? readWord(o) : ''; if (wrong.length < 2 && n && !seen[n]) { seen[n] = 1; wrong.push(n); }
+        var n = hasWord(o) ? readWord(o) : ''; if (wrong.length < 2 && n && !seen[n]) { seen[n] = 1; wrong.push(o); }
       });
     });
-    var words = [readWord(it)].concat(wrong).sort(function () { return Math.random() - 0.5; });
-    var box = document.createElement('div'); box.className = 'findbox';
+    var picks = shuffled([it].concat(wrong));
+    var box = document.createElement('div'); box.className = 'findbox' + (soft ? ' is-pics' : '');
     box.innerHTML = '<div class="fcard" role="dialog" aria-label="' + esc(he ? 'מְצִיאָה עַל הַשְּׁבִיל' : 'Находка на тропинке') + '">' +
       '<canvas id="find-pic" width="240" height="300"></canvas>' +
-      '<div class="fq"><span>' + (he ? 'מָה מָצָאנוּ? מִצְאוּ אֶת הַמִּלָּה' : 'Что нашлось? Найди слово') + '</span></div>' +
-      '<div class="fwords">' + words.map(function (w) { return '<button type="button" class="fword" dir="auto">' + esc(w) + '</button>'; }).join('') + '</div></div>';
+      '<div class="fq"><span>' + (soft ? esc(readWord(it)) : he ? 'מָה מָצָאנוּ? מִצְאוּ אֶת הַמִּלָּה' : 'Что нашлось? Найди слово') + '</span>' +
+      (soft ? '<button type="button" class="listen" id="find-listen">' + ICON_SPEAK + tr('<span>Послушать</span></button>') : '') + '</div>' +
+      '<div class="fwords">' + picks.map(function (o, i) {
+        var w = esc(readWord(o));
+        return '<button type="button" class="fword" data-i="' + i + '" dir="auto"' + (soft ? ' aria-label="' + w + '"><canvas width="240" height="300"></canvas>' : '>' + w) + '</button>';
+      }).join('') + '</div></div>';
     document.body.appendChild(box);
-    var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id;
     var pc = $('find-pic'), tries = 0;
     /* a thing for the hand is shown by itself, big; a hat or an outfit on the hero */
-    function drawPic() {
-      if (it.slot !== 'prop') { Hero.paint(pc, hh, it.slot === 'outfit' ? 'full' : 'rg_' + it.slot); return; }
+    function drawPic(pc, it) {
+      if (it.slot !== 'prop') {
+        var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id;
+        Hero.paint(pc, hh, it.slot === 'outfit' ? 'full' : 'rg_' + it.slot); return;
+      }
       var m = Hero.Paint.meta('rg_p_' + it.id), im = m && Hero.Paint.pic('rg_p_' + it.id + '_f'), c = pc.getContext('2d');
       c.clearRect(0, 0, pc.width, pc.height); if (!im) return;
       var k = Math.min((pc.width - 30) / m.w, (pc.height - 30) / m.h);
       c.imageSmoothingQuality = 'high'; c.drawImage(im, (pc.width - m.w * k) / 2, (pc.height - m.h * k) / 2, m.w * k, m.h * k);
     }
-    (function again() { if (!pc.isConnected) return; drawPic(); if (++tries < 10) setTimeout(again, tries < 4 ? 250 : 700); })();
-    Voice.say([he ? 'מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.' : 'Что нашлось на тропинке? Найди его название.']);
+    (function again() {
+      if (!pc.isConnected) return;
+      drawPic(pc, it);
+      Array.prototype.forEach.call(box.querySelectorAll('.fword canvas'), function (c, i) { drawPic(c, picks[i]); });
+      if (++tries < 10) setTimeout(again, tries < 4 ? 250 : 700);
+    })();
+    function ask() {
+      Voice.say(soft ? [he ? 'מָה מָצָאנוּ עַל הַשְּׁבִיל?' : 'Что нашлось на тропинке?', readWord(it) + '.', he ? 'מִצְאוּ אֶת אוֹתָהּ תְּמוּנָה.' : 'Найди такую же картинку.']
+        : [he ? 'מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.' : 'Что нашлось на тропинке? Найди его название.']);
+    }
+    ask();
+    if (soft) $('find-listen').addEventListener('click', ask);
     return new Promise(function (done) {
       var miss = 0;
       Array.prototype.forEach.call(box.querySelectorAll('.fword'), function (b) {
         b.addEventListener('click', function () {
           if (b.disabled) return;
-          var ok = b.textContent === readWord(it);
+          var o = picks[+b.getAttribute('data-i')], ok = o === it;
           if (ok) {
             b.classList.add('is-right'); Sfx.good(); grantFind(f);
+            if (soft) $('find-listen').disabled = true;
             Array.prototype.forEach.call(box.querySelectorAll('.fword'), function (o) { o.disabled = true; });
             Promise.all([Voice.say([he ? 'נָכוֹן!' : 'Верно!', readWord(it) + '.', he ? (P && P.hero && P.hero.gender === 'girl' ? 'עַכְשָׁו זֶה שֶׁלָּךְ.' : 'עַכְשָׁו זֶה שֶׁלְּךָ.') : 'Теперь это твоё.']), wait(1600)]).then(function () { box.remove(); updateBar(); done(); });
           } else {
             b.classList.add('is-wrong'); b.disabled = true; Sfx.sad(); miss++;
-            if (miss >= 2) {
+            if (soft) Voice.say([readWord(o) + '.', he ? 'נַסּוּ שׁוּב.' : 'Попробуй ещё.']);
+            else if (miss >= 2) {
               Array.prototype.forEach.call(box.querySelectorAll('.fword'), function (o) { o.disabled = true; });
               Promise.all([Voice.say([he ? 'הַמְּצִיאָה הִתְחַבְּאָה. אוּלַי נִפְגֹּשׁ אוֹתָהּ שׁוּב.' : 'Находка спряталась. Может, она ещё встретится на тропинке.']), wait(1800)]).then(function () { box.remove(); done(); });
             } else Voice.say([he ? 'זוֹ מִלָּה אַחֶרֶת. נַסּוּ שׁוּב.' : 'Это другое слово. Попробуй ещё.']);
@@ -4109,7 +4430,9 @@
       }, 1);
       var name = 'tropinka-' + dayKey() + '.json', done = he ? 'הקובץ נשמר בתיקיית ההורדות.' : 'Файл сохранён в папку «Загрузки».';
       /* inside Claude the page saves through the viewer; on its own it uses an ordinary download */
-      var host = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
+      /* the Android app asks where to put the file */
+      var host = App.on ? Promise.resolve({ save: function (f) { done = he ? 'הקובץ נשמר.' : 'Файл сохранён.'; return App.save(f.filename, new Blob([f.data], { type: 'application/json' })); } }) :
+        window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
       host.then(function (dl) {
         if (dl) {
           return dl.save({ filename: name, data: data }).then(function () { note.textContent = done; }, function (e) {
@@ -4132,12 +4455,17 @@
           var d = JSON.parse(rd.result);
           if (!d || d.app !== 'tropinka' || !d.players || !Array.isArray(d.players.players)) throw new Error('format');
           pending = d.players;
+          /* loaded on purpose: a child deleted earlier may come back this way */
+          pending.players.forEach(function (q) { if (q) q.at = Date.now(); });
           note.innerHTML = (he ? 'בקובץ שחקנים: ' : 'В файле игроков: ') + d.players.players.length + '. ' +
             (he ? 'הנתונים במכשיר הזה יוחלפו. ' : 'Данные на этом устройстве будут заменены. ') +
             '<button type="button" class="tool" id="btn-import-ok"><span>' + (he ? 'כן, לטעון' : 'Да, загрузить') + '</span></button>';
           $('btn-import-ok').addEventListener('click', function () {
             if (!pending) return;
-            try { ZLS.setItem('zl-players', JSON.stringify(pending)); } catch (e) {}
+            if (!Saves.write(pending)) {
+              note.textContent = he ? 'לא נטען: אין מקום בדפדפן. הנתונים הקודמים נשארו.' : 'Не загрузилось: в браузере нет места. Прежние данные остались.';
+              return;
+            }
             note.textContent = he ? 'נטען. המשחק נפתח מחדש…' : 'Загружено. Игра перезапускается…';
             setTimeout(function () { location.reload(); }, 900);
           });
@@ -4377,9 +4705,12 @@
     var q = kidRec(viewKid), method = '<section class="wide teach"><h3>' + ruHe('Как игра учит', 'איך המשחק מלמד') + '</h3><p>' +
       ruHe('На чём основаны задания, что нужно знать в каждом возрасте и чем заняться дома без экрана.', 'על מה מבוססות המשימות, מה צריך לדעת בכל גיל ומה לעשות בבית בלי מסך.') +
       '</p><p>' + '<button type="button" class="tool" id="btn-method-p"><span>📖 ' + ruHe('Открыть страницу', 'לפתוח את הדף') + '</span></button>' + '</p></section>';
-    var nudge = (parentNow() || {}).email ? '' : '<section class="wide teach"><h3>' + ruHe('Один вход вместо двух', 'כניסה אחת במקום שתיים') + '</h3><p>' +
+    var nudge = (statsAsked() ? '' : '<section class="wide teach" id="stats-ask"><h3>' + ruHe('Можно отправлять статистику?', 'אפשר לשלוח סטטיסטיקה?') + '</h3><p>' +
+      ruHe('Авторам помогает знать, сколько троп, ответов и минут в день проходят дети, на какой ступени и на каком языке. Имён и почты там нет, у ребёнка случайный номер. Без вашего согласия игра ничего не отправляет.', 'ליוצרים עוזר לדעת כמה שבילים, תשובות ודקות ביום עוברים הילדים, באיזה שלב ובאיזו שפה. אין שם שמות או דוא״ל, לילד יש מספר אקראי. בלי הסכמתכם המשחק לא שולח דבר.') +
+      '</p><p class="row"><button type="button" class="tool" data-stats="1"><span>' + ruHe('Разрешить', 'לאשר') + '</span></button><button type="button" class="tool" data-stats="0"><span>' + ruHe('Не отправлять', 'לא לשלוח') + '</span></button></p></section>') +
+      ((parentNow() || {}).email ? '' : '<section class="wide teach"><h3>' + ruHe('Один вход вместо двух', 'כניסה אחת במקום שתיים') + '</h3><p>' +
       ruHe('Вместо кода теперь почта и пароль. С ними можно добавлять игроков и открывать их на другом устройстве.', 'במקום קוד יש עכשיו דוא״ל וסיסמה. איתם אפשר להוסיף שחקנים ולפתוח אותם במכשיר אחר.') +
-      '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Указать почту', 'להזין דוא״ל') + '</span></button></p></section>';
+      '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Указать почту', 'להזין דוא״ל') + '</span></button></p></section>');
     if (!q) return nudge + '<section class="wide"><h3>' + ruHe('Пока нет ни одного игрока', 'עדיין אין שחקנים') + '</h3><p>' +
       ruHe('Вернитесь к игре и введите имя ребёнка. Если дети уже играли на другом устройстве, загрузите их на вкладке «Семья».', 'חזרו למשחק והקלידו את שם הילד. אם הילדים כבר שיחקו במכשיר אחר, טענו אותם בלשונית «משפחה».') +
       '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Открыть «Семья»', 'לפתוח את «משפחה»') + '</span></button></p></section>' + method;
@@ -4501,7 +4832,7 @@
       switchRow('myvoice-on', MyVoice.on(), ruHe('Записанный голос рассказчика', 'קול מוקלט של המספר'), ruHe('Если выключить, задания читает синтезатор.', 'בלעדיו הקול הממוחשב מקריא את המשימות.'), 'voicebox') +
       switchRow('paint-on', Hero.Paint.rigOn, ruHe('Рисованный герой', 'גיבור מצויר'), ruHe('Если планшет тормозит, выключите: герой станет проще.', 'אם הטאבלט איטי, כבו: הגיבור יהיה פשוט יותר.')) +
       switchRow('dodge-on', balloonDodge(), ruHe('Шарики уворачиваются от мышки', 'הבלונים בורחים מהעכבר'), ruHe('Неверные шарики улетают ещё до нажатия. Для компьютера, так сложнее.', 'הבלונים הלא נכונים בורחים עוד לפני הלחיצה. למחשב, קשה יותר.')) +
-      switchRow('stats-on', statsOn(), ruHe('Анонимная статистика для авторов', 'סטטיסטיקה אנונימית ליוצרים'), ruHe('Сколько троп и минут в день, без имён. Помогает делать игру лучше.', 'כמה שבילים ודקות ביום, בלי שמות. עוזר לשפר את המשחק.')) +
+      switchRow('stats-on', statsOn(), ruHe('Статистика для авторов, без имён', 'סטטיסטיקה ליוצרים, בלי שמות'), ruHe('Случайный номер ребёнка, сколько троп, ответов и минут в день, ступень и язык. Помогает делать игру лучше.', 'מספר אקראי של הילד, כמה שבילים, תשובות ודקות ביום, שלב ושפה. עוזר לשפר את המשחק.')) +
       '</div></section>' +
       (kidRec(viewKid) ? '<section>' + fold('reset', ruHe('Сбросить статистику: ', 'איפוס הנתונים של ') + esc(viewName()),
         tr('<p>Сбрасываются ответы, прогресс и трудные задания игрока ') + esc(viewName()) + tr('. Пройденные леса и палочки остаются.</p>') +
@@ -4517,7 +4848,8 @@
       var d = clean(DB.data[q.id]), a = ageOf(q);
       return '<li><button type="button" data-kid="' + esc(q.id) + '"><b>' + esc(q.name) + '</b><span>' + (a ? ageWords(a) + ' · ' : '') + ruHe('уровень ', 'רמה ') + levelOf(q, d) + tr(' · троп ') + d.stars +
         (q.id === DB.current ? tr(' · играет сейчас') : '') + '</span></button></li>';
-    }).join('') + '</ul>' : '<p>' + ruHe('Пока нет ни одного игрока.', 'עדיין אין שחקנים.') + '</p>') + '</section>' +
+    }).join('') + '</ul>' : '<p>' + ruHe('Пока нет ни одного игрока.', 'עדיין אין שחקנים.') + '</p>') + '<p id="kid-msg" role="status">' + esc(kidNote) + '</p>' +
+      (kids.length && parentNow() ? kidByeHtml(kids) : '') + '</section>' +
       cloudHtml() + backupHtml();
   }
 
@@ -4531,8 +4863,11 @@
       '<a class="tool" href="https://t.me/' + CONTACT_TG + '" target="_blank" rel="noopener"><span>Telegram</span></a></p>' +
       '<p class="hint"><span dir="ltr">' + CONTACT_MAIL + ' · @' + CONTACT_TG + '</span></p></form></section>' +
       '<section><h3>' + ruHe('О программе', 'על המשחק') + '</h3><p>' + ruHe('Заколдованная тропинка — версия ', 'השביל המכושף — גרסה ') + GAME_VERSION + '.</p>' +
-      '<p>' + ruHe('Авторы разработки: ', 'יוצרים: ') + '<b dir="ltr">' + AUTHORS.replace(', ', ruHe(' и ', ' · ')) + '</b></p></section>';
+      '<p>' + ruHe('Авторы разработки: ', 'יוצרים: ') + '<b dir="ltr">' + AUTHORS.replace(', ', ruHe(' и ', ' · ')) + '</b></p></section>' +
+      '<section><h3>' + ruHe('Данные и их удаление', 'נתונים ומחיקתם') + '</h3><p>' + ruHe('Что игра хранит, где и зачем. Удалить ребёнка или весь аккаунт можно на вкладке «Семья».', 'מה המשחק שומר, איפה ולמה. ילד או חשבון שלם אפשר למחוק בלשונית «משפחה».') + '</p>' +
+      '<p class="row"><button type="button" class="tool" id="btn-privacy"><span>' + privacyName() + '</span></button></p></section>';
   }
+  function privacyName() { return ruHe('Политика конфиденциальности', 'מדיניות פרטיות'); }
 
   function renderParentsFor(note, kids) {
     var body = { main: mainHtml(), progress: progressHtml(), settings: settingsHtml(note), family: familyHtml(kids), about: aboutHtml() };
@@ -4569,8 +4904,13 @@
     });
     wireTabs();
     ['btn-method-p', 'btn-method-a'].forEach(function (id) { $(id).addEventListener('click', openMethod); });
+    $('btn-privacy').addEventListener('click', openPrivacy);
+    $('btn-bug').hidden = false;
     if ($('myvoice-on')) $('myvoice-on').addEventListener('change', function () { MyVoice.setOn(this.checked); });
-    if ($('stats-on')) $('stats-on').addEventListener('change', function () { try { ZLS.setItem('zl-stats', this.checked ? '1' : '0'); } catch (e) {} });
+    if ($('stats-on')) $('stats-on').addEventListener('change', function () { statsSet(this.checked); if ($('stats-ask')) $('stats-ask').remove(); });
+    Array.prototype.forEach.call($('parents-body').querySelectorAll('[data-stats]'), function (b) {
+      b.addEventListener('click', function () { statsSet(b.getAttribute('data-stats') === '1'); renderParents(); });
+    });
     if ($('dodge-on')) $('dodge-on').addEventListener('change', function () { try { ZLS.setItem('zl-dodge', this.checked ? '1' : '0'); } catch (e) {} });
     if ($('paint-on')) $('paint-on').addEventListener('change', function () { Hero.Paint.setRig(this.checked); if (!this.checked) Hero.Paint.set(false); });
     /* resetting asks for the answer to a three-digit sum, so a child cannot do it by accident */
@@ -4583,6 +4923,7 @@
     if ($('reset-form')) newGate();
     wireBackup();
     wireCloud();
+    wireBye();
     onSend($('contact-form'), function (e) {
       e.preventDefault();
       var body = ($('contact-text').value || '').trim() + '\n\n— ' + (LANG === 'he' ? 'השביל המכושף' : 'Заколдованная тропинка') + ' ' + GAME_VERSION;
@@ -4602,16 +4943,18 @@
     });
   }
   var parents = $('parents'), cameFrom = null;
+  /* the password every time (2.51): what a parent typed before must not open the page for the child who holds the button next */
   function openParents(tab) {
     pTab = tab || 'main'; pOpen = {};
-    if (unlocked && parentNow()) renderParents(); else renderLock();
+    unlocked = false; renderLock();
     cameFrom = document.activeElement;
     parents.hidden = false;
     parents.scrollTop = 0;
     $('btn-parents-close').focus();
   }
   function closeParents() {
-    parents.hidden = true;
+    parents.hidden = true; unlocked = false;
+    $('parents-body').innerHTML = '';
     if (cameFrom && cameFrom.focus) cameFrom.focus();
   }
   /* the parents' page opens only after the button is held for five seconds */
@@ -4633,29 +4976,33 @@
     btn.addEventListener('keyup', stop);
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   })();
-  $('btn-parents-close').addEventListener('click', function () {
+  function leaveParents(note) {
     closeParents();
-    if (!DB.current) { if (DB.parents.length && !parentNow()) renderFamily(); else renderWho(); }
-  });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!method.hidden) closeMethod(); else if (!parents.hidden) closeParents(); });
+    if (!DB.current) { if (DB.parents.length && !parentNow()) renderFamily(); else renderWho(note); }
+  }
+  $('btn-parents-close').addEventListener('click', function () { leaveParents(); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!method.hidden) closeMethod(); else if (!parents.hidden) leaveParents(); });
 
   /* ---------- how the game teaches (2.41): the grounds of the method, opened from the parents' page ---------- */
-  var method = $('method'), methodFrom = null, methodLang = 'ru';
+  /* the same sheet shows the privacy policy (2.49); its text is in src/privacy, shared with the page privacy.html */
+  var method = $('method'), methodFrom = null, methodLang = 'ru', methodDoc = 'method';
   function renderMethod() {
-    var T = Method.TEXT[methodLang];
+    var T = Method.TEXT[methodLang], own = methodDoc === 'privacy';
     method.lang = methodLang; method.dir = methodLang === 'he' ? 'rtl' : 'ltr';
-    $('method-title').textContent = T.title;
+    $('method-title').textContent = own ? (methodLang === 'he' ? 'מדיניות פרטיות' : 'Политика конфиденциальности') : T.title;
     var other = $('btn-method-lang');
     other.firstElementChild.textContent = T.openIn; other.lang = methodLang === 'he' ? 'ru' : 'he';
     $('btn-method-close').firstElementChild.textContent = T.close;
-    $('method-body').innerHTML = Method.html(methodLang, CONTACT_MAIL, CONTACT_TG);
+    $('method-body').innerHTML = own ? $('privacy-' + methodLang).innerHTML : Method.html(methodLang, CONTACT_MAIL, CONTACT_TG);
     method.scrollTop = 0;
   }
-  function openMethod() {
+  function openSheet(doc) {
     Voice.stop();
-    methodLang = LANG; methodFrom = document.activeElement;
+    methodDoc = doc; methodLang = LANG; methodFrom = document.activeElement;
     renderMethod(); method.hidden = false; $('btn-method-close').focus();
   }
+  function openMethod() { openSheet('method'); }
+  function openPrivacy() { openSheet('privacy'); }
   function closeMethod() {
     method.hidden = true;
     if (methodFrom && methodFrom.focus) methodFrom.focus();
@@ -5163,6 +5510,7 @@
   /* the phrase list for tools/voice_lines.js, which writes it into the recorder page */
   window.__tropinkaVoiceLines = voiceLines;
   window.__tropinkaBalloonGame = balloonGame; /* for tests/signs.js */
+  window.__tropinkaFind = function (id) { return readFind({ it: rigLeft().filter(function (o) { return o.id === id || o.slot === id; })[0] }, run); }; /* for tests/find.js */
   MyVoice.ready();
 
   function rightText(t, praise) {
@@ -5244,6 +5592,8 @@
     $('btn-lang').setAttribute('aria-label', he ? 'Переключить на русский язык' : 'לעבור לעברית');
     $('btn-lang').setAttribute('data-short', he ? 'RU' : 'עב');
     $('btn-lang').classList.remove('is-armed');
+    $('btn-bug').querySelector('span').textContent = '🐞 ' + BugReport.title();
+    saveStrip();
     updateSound();
   }
   function setLang(to) {
@@ -5861,7 +6211,7 @@
       var c = pickOf(B_COLORS);
       return { title: (he ? pop + ' אֶת הַבָּלוֹנִים ' + c[2] : pop + ' ' + c[1] + ' шарики') + ' <i class="bl-swatch" style="background:' + c[0] + '"></i>',
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!' : pop + ' все ' + c[1] + ' шарики!',
-        make: function (ok) { return ok ? { color: c[0], say: he ? c[4] : c[3] } : { color: pickOf(B_COLORS.filter(function (x) { return x !== c; }))[0] }; } };
+        make: function (ok) { var x = ok ? c : pickOf(B_COLORS.filter(function (z) { return z !== c; })); return { color: x[0], say: he ? x[4] : x[3] }; } };
     }
     var known = plan(lvl).letters, hard = weighted(known, function (l) { return P.stats[l] ? P.stats[l].w : 0; });
     if (he && ST >= 3) {
@@ -5876,11 +6226,11 @@
         var b = 1 + Math.floor(Math.random() * Math.max(1, Math.min(9, mx - want))); return [want + b, '−', b];
       };
       /* a popped example is read out with its answer: "3 плюс 4 — 7" */
-      var exSay = function (e) { return e[0] + (he ? (e[1] === '+' ? ' וְעוֹד ' : ' פָּחוֹת ') : (e[1] === '+' ? ' плюс ' : ' минус ')) + e[2] + (he ? ' שָׁוֶה ' : ' равно ') + n; };
+      var exSay = function (e) { return e[0] + (he ? (e[1] === '+' ? ' וְעוֹד ' : ' פָּחוֹת ') : (e[1] === '+' ? ' плюс ' : ' минус ')) + e[2] + (he ? ' שָׁוֶה ' : ' равно ') + (e[1] === '+' ? e[0] + e[2] : e[0] - e[2]); };
       var other = function () { var w, k = 0; do { w = Math.random() < 0.6 ? n + pickOf([-2, -1, 1, 2]) : 1 + Math.floor(Math.random() * mx); k++; } while ((w === n || w < 1 || w > mx) && k < 30); return w === n ? n + 1 : w; };
       return { title: he ? pop + ' בָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם <b>' + n + '</b>' : pop + ' шарики, где получается <b>' + n + '</b>',
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים שֶׁהַתּוֹצָאָה שֶׁלָּהֶם ' + n + '!' : pop + ' все шарики, где получается ' + n + '!',
-        make: function (ok) { var e = ex(ok ? n : other()); return ok ? { label: e.join(''), say: exSay(e) } : { label: e.join('') }; } };
+        make: function (ok) { var e = ex(ok ? n : other()); return { label: e.join(''), say: exSay(e) }; } };
     }
     if (ST === 1 || Math.random() < (hard ? 0.2 : ST === 2 ? 0.5 : 0.35)) {
       var digits = ST <= 2 ? '123456789'.slice(0, plan(lvl).max).split('') : '0123456789'.split('');
@@ -5897,11 +6247,12 @@
     return bag.length ? pickOf(bag) : null;
   }
   /* pop one letter or digit: against those the child took for it, then against look-alikes, then against any known one.
-     The narrator names it at the start, on every pop and after a wrong balloon. */
+     The narrator names it at the start and on every pop; a wrong balloon is named by its own sign (2.59). */
   function signGame(ch, known, digit) {
     var he = LANG === 'he', pop = he ? (tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ') : 'Лопни';
     function base(l) { return l.replace(/[\u0591-\u05C7]/g, ''); }
-    var spoken = digit ? ch : he ? heLetterName(ch) : ruLetter(ch);
+    function nameOf(l) { return digit ? l : he ? heLetterName(l) : ruLetter(l); }
+    var spoken = nameOf(ch);
     var mixed = digit ? [] : Object.keys(P.mix[ch] || {}).filter(function (l) { return l !== ch && Logic.ORDER.indexOf(l) >= 0; });
     var others = known.filter(function (l) { return base(l) !== base(ch); });
     var alike = (digit ? B_LOOK.d : B_LOOK[LANG])[base(ch)] || '', look = others.filter(function (l) { return alike.indexOf(base(l)) >= 0; });
@@ -5912,7 +6263,8 @@
       make: function (ok) {
         if (ok) return { label: ch, say: spoken };
         var q = Math.random();
-        return { label: pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others) };
+        var l = pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others);
+        return { label: l, say: nameOf(l) };
       } };
   }
   /* 2.43, Hebrew: one letter with different vowel signs, pop only the asked one; the narrator reads the syllable.
@@ -5934,7 +6286,7 @@
     var rest = NIKUD.filter(function (v) { return v !== q; });
     return { title: pop + ' בָּלוֹנִים עִם <b class="is-nikud">' + u + sign + '</b>',
       say: pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + LogicHe.NAME[l] + ' ' + LogicHe.SIGN_NAME[sign] + '! ' + syl + '!', again: syl,
-      make: function (ok) { return ok ? { label: u + sign, say: syl, big: true } : { label: u + pickOf(pickOf(rest).signs), big: true }; } };
+      make: function (ok) { var v = ok ? q : pickOf(rest); return { label: u + (ok ? sign : pickOf(v.signs)), say: nikudSay(l, v), big: true }; } };
   }
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
   /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
@@ -6030,7 +6382,7 @@
     var heavy = THINGS.filter(function (x) { return x.e !== '🎈' && x.e !== '🌸'; }), th = heavy[Math.floor(Math.random() * heavy.length)]; /* a balloon weighs nothing */
     var q = Scales.make(ST, levelMax(S.level), S.level, Math.random), ask = q.mode === 'things' ? say.things : say.ask;
     setPhase('scales');
-    return Scales.open({ puzzle: q, thing: { pic: WORD_PIC[th.e] || '', emoji: th.e }, chest: Scene.picture('chest'), backdrop: Scene.backdrop, title: ask,
+    return Scales.open({ puzzle: q, thing: { pic: WORD_PIC[th.e] || '', emoji: th.e }, backdrop: Scene.backdrop, title: ask,
       say: { ask: ask, heavy: say.heavy, light: say.light, other: q.mode === 'num' ? say.other : say.heavy, done: say.done },
       count: q.mode === 'things', sign: ST >= 3, totals: ST <= 2, reduce: reduceMotion,
       equation: q.mode === 'things' ? null : scalesSpeech,
@@ -6299,8 +6651,10 @@
   }
   function exitAsk() {
     if (document.querySelector('.exitbox')) return;
+    save();
     var box = document.createElement('div'); box.className = 'exitbox';
-    box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('Выйти из игры?') + '</h2><div class="ebtns">' +
+    box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('Выйти из игры?') + '</h2>' +
+      (Saves.failed ? '<p>' + ruHe('Последние успехи не сохранились. Сначала позови взрослых.', 'הַהַצְלָחוֹת הָאַחֲרוֹנוֹת לֹא נִשְׁמְרוּ. קֹדֶם קִרְאוּ לִמְבֻגָּר.') + '</p>' : '') + '<div class="ebtns">' +
       '<button type="button" class="e-no">' + PLAY + tr('Играть дальше') + '</button>' +
       '<button type="button" class="e-yes">' + DOOR + tr('Выйти') + '</button></div></div>';
     document.body.appendChild(box);
@@ -6310,7 +6664,7 @@
       Full.leave();
       /* a tab the child opened from the file manager cannot be closed by the page itself: then a goodbye screen stays */
       try { window.close(); } catch (e) {}
-      box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('До встречи!') + '</h2><p>' + tr('Всё сохранено. Эту вкладку можно закрыть.') + '</p><div class="ebtns">' +
+      box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + tr('До встречи!') + '</h2><p>' + (Saves.failed ? ruHe('Последние успехи не сохранились. Эту вкладку можно закрыть.', 'הַהַצְלָחוֹת הָאַחֲרוֹנוֹת לֹא נִשְׁמְרוּ. אֶפְשָׁר לִסְגֹּר אֶת הַלַּשׁוֹנִית.') : tr('Всё сохранено. Эту вкладку можно закрыть.')) + '</p><div class="ebtns">' +
         '<button type="button" class="e-home">' + HOME + tr('На главную') + '</button>' +
         '<button type="button" class="e-no">' + PLAY + tr('Играть снова') + '</button></div></div>';
       box.querySelector('.e-no').addEventListener('click', function () { box.remove(); Full.enter(); });
@@ -6318,6 +6672,69 @@
     });
   }
   $('btn-exit').addEventListener('click', exitAsk);
+
+  /* ---------- saving went wrong (2.50, src/js/079_saves.js) ----------
+     While the browser refuses to save, a strip stays over the picture; the child sees whom to call, the grown-up sees why. */
+  function saveStrip() {
+    var b = $('save-warn');
+    b.hidden = !Saves.failed;
+    b.textContent = ruHe('Игра не сохраняется. Позови взрослых', 'הַמִּשְׂחָק לֹא נִשְׁמָר. קִרְאוּ לִמְבֻגָּר');
+  }
+  function saveWindow(title, text, again) {
+    var box = document.createElement('div'); box.className = 'exitbox savebox';
+    box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true"><h2>' + title + '</h2><p>' + text + '</p><p class="s-msg" role="status"></p><div class="ebtns">' +
+      (again ? '<button type="button" class="e-home">' + ruHe('Проверить снова', 'לבדוק שוב') + '</button>' : '') +
+      '<button type="button" class="e-no">' + (again ? ruHe('Закрыть', 'סגירה') : ruHe('Понятно', 'הבנתי')) + '</button></div></div>';
+    document.body.appendChild(box);
+    box.querySelector('.e-no').addEventListener('click', function () { box.remove(); });
+    if (again) box.querySelector('.e-home').addEventListener('click', function () {
+      if (DB.current) DB.data[DB.current] = P;
+      box.querySelector('.s-msg').textContent = store() ? ruHe('Получилось, всё сохранено.', 'הצליח, הכול נשמר.') : ruHe('Пока не сохраняется.', 'עדיין לא נשמר.');
+    });
+  }
+  $('save-warn').addEventListener('click', function () {
+    Voice.stop();
+    saveWindow(ruHe('Прогресс не сохраняется', 'ההתקדמות לא נשמרת'), canStore
+      ? ruHe('В браузере кончилось место для игры. Всё новое может пропасть, когда игра закроется. Сначала сохраните прогресс в файл: «Родителям», вкладка «Семья». Потом освободите место на устройстве, но данные самой игры не удаляйте.',
+        'נגמר בדפדפן המקום למשחק. כל מה שחדש עלול להיעלם כשהמשחק ייסגר. קודם שמרו את ההתקדמות לקובץ: «להורים», הלשונית «משפחה». אחר כך פנו מקום במכשיר, אבל אל תמחקו את נתוני המשחק עצמו.')
+      : tr('Этот браузер не сохраняет данные игры: игроки и прогресс пропадут, когда страница закроется. Откройте игру там же, где играли раньше, или установите её как приложение.'), true);
+  });
+  Saves.onchange(saveStrip);
+  function savedNews() {
+    if (Saves.news === 'spare') saveWindow(ruHe('Игра взяла запасную копию', 'המשחק נפתח מעותק הגיבוי'),
+      ruHe('Последнее сохранение повредилось, поэтому открыта запасная копия. Могли пропасть успехи за последние минуты.', 'השמירה האחרונה נפגמה, ולכן נפתח עותק הגיבוי. ייתכן שההצלחות מהדקות האחרונות אבדו.'));
+    if (Saves.news === 'lost') saveWindow(ruHe('Сохранение повредилось', 'השמירה נפגמה'),
+      ruHe('Прочитать его не вышло, а запасной копии на этом устройстве ещё нет. Если у вас есть аккаунт, войдите: дети вернутся из облака. Если есть файл с прогрессом, загрузите его на странице «Родителям», вкладка «Семья».', 'לא הצלחנו לקרוא אותה, ועותק גיבוי עוד אין במכשיר הזה. אם יש לכם חשבון, היכנסו: הילדים יחזרו מהענן. אם יש קובץ התקדמות, טענו אותו בעמוד «להורים», הלשונית «משפחה».'));
+  }
+
+  /* ---------- "report a mistake" (2.48, src/js/080_bug.js): what the report knows about the moment ---------- */
+  function atTask() { return S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster'; }
+  BugReport.init({
+    cloud: CLOUD, mail: CONTACT_MAIL, id: randomId, lang: function () { return LANG; }, leave: function () { leaveParents(); },
+    secrets: function () {
+      Voice.stop();
+      var words = [];
+      DB.players.forEach(function (q) { words.push(q.name); });
+      DB.parents.forEach(function (f) { words.push(f.name, f.email); });
+      return { words: words, task: atTask() };
+    },
+    meta: function () {
+      var m = { version: GAME_VERSION, lang: LANG, phase: S.phase, stage: ST, level: S.level }, t = S.task;
+      if (atTask() && t) {
+        m.task = [t.kind, t.sub, t.stat, t.key].filter(Boolean).join(' · ').slice(0, 200);
+        m.answer = String(t.answer === undefined ? '' : t.answer).slice(0, 100);
+        m.text = (panel.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+      }
+      m.screen = window.innerWidth + '×' + window.innerHeight + ' @' + (window.devicePixelRatio || 1);
+      /* a file's path can hold the name of the computer's owner */
+      m.from = location.protocol === 'https:' ? location.host : location.protocol.replace(':', '');
+      m.ua = navigator.userAgent.slice(0, 300);
+      m.time = new Date().toISOString();
+      return m;
+    }
+  });
+  /* on the parents' page only: app shops let a children's game send words and pictures only after a grown-up acts */
+  $('btn-bug').addEventListener('click', function () { if (unlocked && parentNow()) BugReport.open(); });
 
   /* ---------- top bar ---------- */
   $('btn-sound').addEventListener('click', function () {
@@ -6361,7 +6778,7 @@
   }, 30000);
   function idleNote() {
     var h = $('idle-note');
-    if (!h) return;
+    if (!h || Saves.failed) return;
     h.hidden = false;
     h.textContent = tr('Пока тебя не было, путник вернулся к началу леса. Всё, что ты уже выучил, сохранилось.');
   }
@@ -6407,7 +6824,9 @@
     });
   }
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  setTimeout(function () { statsSend(true); }, 5000);
+  if (!canStore) store();
+  savedNews();
+  setTimeout(function () { statsForget(); statsSend(true); }, 5000);
   if (cloudSess()) setTimeout(function () {
     cloudPull().then(function (n) { if (n && (S.phase === 'who' || S.phase === 'start' || S.phase === 'rating')) (DB.current ? renderStart : renderWho)(); cloudPush(); }, function () {});
   }, 1500);

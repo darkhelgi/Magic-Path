@@ -58,7 +58,7 @@ const { chromium } = require('playwright');
   await p.click('.kid-tab[data-kid="a"]'); ok(await p.isVisible('[data-fold="life"] .meter'), 'stays open');
   /* settings */
   await p.click('#ptab-settings');
-  for (const [id, key, want] of [['stats-on', 'zl-stats', '0'], ['dodge-on', 'zl-dodge', '1'], ['myvoice-on', 'zl-myvoice', 'off']]) {
+  for (const [id, key, want] of [['stats-on', 'zl-stats', '1'], ['dodge-on', 'zl-dodge', '1'], ['myvoice-on', 'zl-myvoice', 'off']]) {
     await p.click('#' + id);
     ok(await p.evaluate(k => ZLS.getItem(k) || localStorage.getItem(k), key) === want, id);
   }
@@ -95,7 +95,8 @@ const { chromium } = require('playwright');
   ok(await p.isVisible('#reset-msg'), 'reset says so');
   /* closed and opened again: the first tab */
   await p.click('#btn-parents-close'); ok(!await p.isVisible('#parents'), 'closes');
-  await open(); ok(await shown() === 'main', 'again on the first tab');
+  await open(); ok(!await p.$('.ptab'), 'the password every time');
+  await p.fill('#acc-pass', 'secret77'); await p.click('#acc-in'); await p.waitForSelector('.ptab'); ok(await shown() === 'main', 'again on the first tab');
   /* a second parent has no children yet */
   await p.click('#ptab-family'); await p.click('#cloud-out'); ok(!await p.$('.ptab'), 'out');
   if (out) await p.screenshot({ path: out + '-' + lang + '-800-lock.png' });

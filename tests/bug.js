@@ -90,6 +90,8 @@ const KID = LANG === 'he' ? 'נועה' : 'Златослава', MAIL = 'secret.
     ok(r0.has_contact === true && JSON.stringify(got).indexOf('answer@') < 0, 'but not the e-mail for the answer');
     got = look(key); ok(got.new.length === 0 && got.open === 1, 'the second look brings nothing twice');
     ok(/^3 /.test(look('0'.repeat(64)).error), 'a wrong key is refused'); ok(/^3 /.test(look('').error), 'and no key too');
+    got = look('Bearer "' + key.toUpperCase() + '"'); ok(got.open === 1, 'the key is known with Bearer, quotes and capitals around it' + (got.error || ''));
+    got = look(key.slice(0, 40)); ok(/^3 .*not reader: 40 characters came, not like a key; .* made \d{4}-/.test(got.error || ''), 'half a key is refused, with the reason');
     no('set role anon; select public.tropinka_new_reader_key()', 'a stranger cannot make a key'); no('set role anon; select * from public.tropinka_reader', 'nor see its print');
     psql('-c', 'select public.tropinka_new_reader_key()'); ok(/^3 /.test(look(key).error), 'a new key turns the old one off');
     no("set role anon; insert into public.tropinka_bugs (comment) select 'flood' from generate_series(1, 40)", 'a flood is stopped');

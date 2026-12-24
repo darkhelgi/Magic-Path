@@ -590,7 +590,8 @@
     function one(text) {
       if (typeof MyVoice === 'undefined' || !MyVoice.on() || !MyVoice.count(LANG)) return synthOne(text);
       /* coin sums are written "5 + 2 = 7": the recorded voice has the words */
-      if (LANG === 'ru') text = String(text).replace(/[\u2066-\u2069]/g, '').replace(/\s\+\s/g, ' плюс ').replace(/\s=\s/g, ' равно ');
+      var he = LANG === 'he';
+      text = String(text).replace(/[\u2066-\u2069]/g, '').replace(/\s\+\s/g, he ? ' וְעוֹד ' : ' плюс ').replace(/\s=\s/g, he ? ' שָׁוֶה ' : ' равно ');
       var parts = sentences(text), plans = parts.map(function (q) { return MyVoice.plan(LANG, q); }), my = turn, said = false;
       if (!plans.some(Boolean)) return synthOne(text);
       return parts.reduce(function (pr, q, i) {
@@ -3524,18 +3525,19 @@
     return passedAt(level) >= FORESTS && m.known >= m.need;
   }
   /* what is still needed for the next level, said in plain words (2.39; it was "усвоено 12 из 40 (нужно 30)") */
-  function masteryLine(level) {
+  function masteryLine(level, child) {
     var m = mastery(level), n = Math.min(passedAt(level), FORESTS), left = Math.max(0, m.need - m.known), pl = Math.max(0, FORESTS - n), nx = level + 1;
-    if (ST <= 2) return LANG === 'he' ? 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + '% (צָרִיךְ ' + m.need + '%), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.'
+    /* ages 3–4 count in percent (2.40), not in tasks: the parents read the percent, the child hears "a little more" */
+    if (ST <= 2 && !child) return LANG === 'he' ? 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + '% (צָרִיךְ ' + m.need + '%), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.'
       : 'До уровня ' + (level + 1) + ': усвоено ' + m.known + '% (нужно ' + m.need + '%), пройдено троп ' + n + ' из ' + FORESTS + '.';
     if (LANG === 'he') {
-      var hl = left === 1 ? 'עוֹד מְשִׂימָה אַחַת' : 'עוֹד ' + left + ' מְשִׂימוֹת', hp = pl === 1 ? 'עוֹד שְׁבִיל אֶחָד' : 'עוֹד ' + pl + ' שְׁבִילִים';
+      var hl = ST <= 2 ? 'עוֹד קְצָת' : left === 1 ? 'עוֹד מְשִׂימָה אַחַת' : 'עוֹד ' + left + ' מְשִׂימוֹת', hp = pl === 1 ? 'עוֹד שְׁבִיל אֶחָד' : 'עוֹד ' + pl + ' שְׁבִילִים';
       if (!left && !pl) return 'רָמָה ' + nx + ' כִּמְעַט פְּתוּחָה!';
       return 'כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + nx + ', ' + (left ? 'צָרִיךְ לִלְמֹד ' + hl + (pl ? ' וְלַעֲבֹר ' + hp : '') : 'צָרִיךְ לַעֲבֹר ' + hp) + '.';
     }
     if (!left && !pl) return 'Уровень ' + nx + ' вот-вот откроется!';
     var paths = pl + ' ' + ruNoun(pl, ['тропу', 'тропы', 'троп']);
-    return 'Чтобы открыть уровень ' + nx + ', ' + (left ? 'нужно выучить ещё ' + left + ' ' + ruNoun(left, ['задание', 'задания', 'заданий']) +
+    return 'Чтобы открыть уровень ' + nx + ', ' + (left ? 'нужно выучить ещё ' + (ST <= 2 ? 'немного' : left + ' ' + ruNoun(left, ['задание', 'задания', 'заданий'])) +
       (pl ? ' и пройти ещё ' + paths : '') : 'осталось пройти ещё ' + paths) + '.';
   }
   /* how many paths today, for the footprints on the end screen */
@@ -3543,9 +3545,10 @@
     if (LANG === 'he') return n === 1 ? 'זֶה הַשְּׁבִיל הָרִאשׁוֹן הַיּוֹם.' : 'הַיּוֹם עָבַרְנוּ ' + n + ' שְׁבִילִים.';
     return n === 1 ? 'Это первая тропа за сегодня.' : 'Сегодня пройдено ' + n + ' ' + ruNoun(n, ['тропа', 'тропы', 'троп']) + '.';
   }
+  function heRight(r) { return r === 1 ? 'תְּשׁוּבָה נְכוֹנָה אַחַת' : r + ' תְּשׁוּבוֹת נְכוֹנוֹת'; }
   /* right and wrong answers on the green and red cards */
   function scoreLine(r, e) {
-    if (LANG === 'he') return r + ' תְּשׁוּבוֹת נְכוֹנוֹת' + (e ? ', טָעֻיּוֹת: ' + e + '.' : ' וּבְלִי אַף טָעוּת!');
+    if (LANG === 'he') return heRight(r) + (e ? ', טָעֻיּוֹת: ' + e + '.' : ' וּבְלִי אַף טָעוּת!');
     return r + ' ' + ruNoun(r, ['верный ответ', 'верных ответа', 'верных ответов']) + (e ? ' и ' + e + ' ' + ruNoun(e, ['ошибка', 'ошибки', 'ошибок']) + '.' : ' и ни одной ошибки!');
   }
   /* good paths still needed before an animal to ride comes near */
@@ -3598,7 +3601,7 @@
   }
   /* ---------- hearing the word: where a sound is, how many syllables ---------- */
   var POS = { ru: { start: 'в начале', mid: 'в середине', end: 'в конце' }, he: { start: 'בַּהַתְחָלָה', mid: 'בָּאֶמְצַע', end: 'בַּסּוֹף' } };
-  var POS_OF = { ru: { start: 'в начале', mid: 'в середине', end: 'в конце' }, he: { start: 'בִּתְחִלַּת', mid: 'בָּאֶמְצַע', end: 'בַּסּוֹף' } };
+  var POS_OF = { ru: { start: 'в начале', mid: 'в середине', end: 'в конце' }, he: { start: 'בִּתְחִלַּת', mid: 'בְּאֶמְצַע', end: 'בְּסוֹף' } };
   var HE_FINAL = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
   var HE_ALIKE = [['ט', 'ת'], ['כ', 'ח'], ['ק', 'כּ'], ['ס', 'שׂ'], ['ב', 'ו']];
   /* a word as a row of sounds: [key, start index, end index] in the written word */
@@ -4334,7 +4337,7 @@
     else if (won && !S.opened && S.level === topLevel() && S.level < levelCount()) {
       var m = mastery(S.level), pct = Math.min(100, Math.round(100 * m.known / Math.max(1, m.need))), dots = '';
       for (var d = 0; d < FORESTS; d++) dots += '<span class="edot' + (d < n ? ' on' : '') + '"></span>';
-      goal = chip('<span class="ebar"><i style="width:' + Math.max(4, pct) + '%"></i></span>' + dots + ico('lock') + '<b style="font-size:1.4rem">' + (S.level + 1) + '</b>', masteryLine(S.level));
+      goal = chip('<span class="ebar"><i style="width:' + Math.max(4, pct) + '%"></i></span>' + dots + ico('lock') + '<b style="font-size:1.4rem">' + (S.level + 1) + '</b>', masteryLine(S.level, true));
     }
     var easier = !won && S.level > 1 && (P.fails[S.level] || 0) >= 2;
     /* the three ways on: a picture of the place and one sign; the words are for the grown-ups and the voice */
@@ -4401,6 +4404,11 @@
     'Денис', 'Рома', 'Роман', 'Миша', 'Михаил', 'Алёша', 'Паша', 'Слава', 'Вова', 'Федя', 'Гоша', 'Гриша', 'Боря', 'Яша', 'Эли', 'Ноа', 'Ноам', 'Ори',
     'Амит', 'Йонатан', 'Яэль', 'Ноя', 'Шира', 'Тамар', 'Майя', 'Мила', 'Милана', 'Амелия', 'Эмма', 'Злата', 'Арина', 'Ксюша', 'Мама', 'Папа', 'Бабушка',
     'Дедушка', 'Эмили', 'Адам', 'Ариэль', 'Лия', 'Дана', 'Рони', 'Итай', 'Идо', 'Авив', 'Нета', 'Хила', 'Гай', 'Том', 'Бен', 'Лиам', 'Рафаэль', 'Анна', 'Мира'];
+  /* Hebrew names as people type them, without vowel signs; tools/voice_script_he.py knows how to read them */
+  var GREET_NAMES_HE = ['מיה', 'מאיה', 'אולג', 'כפיר', 'נועה', 'נועם', 'אורי', 'איתי', 'עידו', 'יונתן', 'דניאל', 'דוד', 'אריאל', 'לביא',
+    'עומר', 'יוסף', 'משה', 'אברהם', 'יעקב', 'אדם', 'רפאל', 'איתן', 'גיא', 'רוני', 'תמר', 'אביגיל', 'יעל', 'שירה', 'שרה',
+    'רחל', 'אסתר', 'מרים', 'חנה', 'איילה', 'אלה', 'אלמה', 'ליה', 'נויה', 'הילה', 'דנה', 'מיכל', 'מיכאל', 'עדי', 'שחר',
+    'גל', 'טל', 'ליאם', 'ארי', 'אלי', 'נטע', 'אמא', 'אבא', 'סבתא', 'סבא'];
   function greet(name) {
     var full = tr('Привет, ') + name + tr('! Идём в путь.');
     if (MyVoice.on() && MyVoice.count(LANG) && !MyVoice.plan(LANG, tr('Привет, ') + name + '!')) full = LANG === 'he' ? 'שָׁלוֹם! יוֹצְאִים לַדֶּרֶךְ.' : 'Привет! Идём в путь.';
@@ -5316,7 +5324,7 @@
       add(S_TALE, restLine(3)); add(S_TALE, restLine(5).replace(/\d+/, '5'));
       /* 2.39: praise for a run of right answers, things found on the path, a level opened */
       [' Пять верных ответов подряд!', ' Десять подряд, вот это да!', ' Смотри, на тропинке что-то лежит!',
-        ' На тропинке нашлась потеря: ', ' Смотри, находка на тропинке: ', ' Все вещи найдены!', ' Все животные найдены!'
+        ' На тропинке нашлась потеря: ', ' Смотри, находка на тропинке: ', 'Все вещи найдены!', ' Все животные найдены!'
       ].forEach(function (q) { add(S_TALE, tr(q).replace(/^[.\s]+/, '')); });
       if (!he) { add(S_TALE, 'пригодился!'); add(S_TALE, 'Вот находка:'); }
       for (var e = 2; e <= 5; e++) add(S_TALE, easierLine(e));
@@ -5350,7 +5358,7 @@
           var w = writeAsk(m), a = he ? w : w.charAt(0).toLowerCase() + w.slice(1);
           cutInto([w, he ? 'הַמִּפְלֶצֶת רוֹעֶדֶת! עוֹד סִימָן: ' + w : 'Монстр дрожит! Ещё знак: ' + w,
             tr('Ой! На тропинку выскочил монстрик. Чтобы прогнать его, ') + a,
-            he ? 'אוי! בסוף השביל מחכה מפלצת גדולה. כדי לפתוח את הרמה הבאה צריך שלושה סימני קסם. ראשון: ' + w
+            he ? 'אוֹי! בְּסוֹף הַשְּׁבִיל מְחַכָּה מִפְלֶצֶת גְּדוֹלָה. כְּדֵי לִפְתֹּחַ אֶת הָרָמָה הַבָּאָה צָרִיךְ שְׁלוֹשָׁה סִימָנֵי קֶסֶם. רִאשׁוֹן: ' + w
               : 'Ой! В конце тропы ждёт большой монстр. Чтобы открыть новый уровень, нужны три волшебных знака. Первый: ' + a],
           m.digit ? [m.ch] : [he ? heLetterName(m.ch) : ruLetter(m.ch)]);
         });
@@ -5403,8 +5411,14 @@
     else Object.keys(RU_SAY).forEach(function (k) { letters[N(RU_SAY[k])] = RU_SAY[k]; });
     Logic.WORDS.forEach(function (w) { var s = he ? String(w[0]) : String(w[0]).toLowerCase(); words[N(s)] = s; });
     Object.keys(letters).forEach(function (k) { if (vals[k] || !he) add(S_LET, letters[k]); });
+    /* Hebrew: every "letter with a vowel sign" that starts a word of the game, and the signs alone as a spare piece */
+    if (he) {
+      Logic.WORDS.forEach(function (w) { if (w.syl && w.first !== 'ו') vals[N(LogicHe.NAME[w.first] + ' ' + LogicHe.SIGN_NAME[w.syl.sign])] = 1; });
+      Object.keys(LogicHe.SIGN_NAME).forEach(function (k) { add(S_LET, LogicHe.SIGN_NAME[k]); });
+    }
     Object.keys(vals).sort().forEach(function (k) {
       if (/^\d+$/.test(k) || letters[k] || words[k] || seen[k]) return;
+      if (he && (/^\d+ /.test(k) || !/[\u05D0-\u05EA]/.test(k))) return; /* a whole sum: its pieces are in the list */
       if (he && HE_NUM.some(function (x) { return N(x) === k; })) { add(S_NUM, k); return; }
       add(he || k.length > 3 ? S_WORD : S_SYL, k);
     });
@@ -5446,8 +5460,47 @@
       add(S_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
       for (var bl2 = 2; bl2 <= LEVELS; bl2++) add(S_WHOLE, 'Победи его — и откроется уровень ' + bl2 + '.');
       add(S_WHOLE, 'Привет!'); GREET_NAMES.forEach(function (gn) { add(S_WHOLE, 'Привет, ' + gn + '!'); });
-      add(S_WHOLE, 'нужно выучить ещё'); ['задание', 'задания', 'заданий'].forEach(function (z) { add(S_WHOLE, z); });
+      add(S_WHOLE, 'нужно выучить ещё немного'); add(S_WHOLE, 'нужно выучить ещё'); ['задание', 'задания', 'заданий'].forEach(function (z) { add(S_WHOLE, z); });
       for (var pt = 1; pt <= FORESTS; pt++) { var pw = pt + ' ' + ruNoun(pt, ['тропу', 'тропы', 'троп']) + '.'; add(S_WHOLE, 'и пройти ещё ' + pw); add(S_WHOLE, 'осталось пройти ещё ' + pw); }
+    } else {
+      /* Hebrew: a number takes the gender of what is counted, a short form before a noun and a joined preposition,
+         so these are recorded whole; the reading of every line is made by tools/voice_script_he.py */
+      var H_WHOLE = 'מִשְׁפָּטִים שְׁלֵמִים עִם מִסְפָּרִים', hq;
+      bySec[H_WHOLE] = []; secs.splice(secs.indexOf(S_PART) + 1, 0, H_WHOLE);
+      THINGS.forEach(function (th) { for (hq = 1; hq <= 20; hq++) add(H_WHOLE, 'יֵשׁ לְךָ ' + heCount(hq, th.he, true) + '.'); });
+      for (hq = 0; hq <= 20; hq++) add(S_NUM, HE_NUM[hq]);
+      for (hq = 1; hq <= 8; hq++) { add(H_WHOLE, 'כָּאן ' + hq); add(H_WHOLE, 'וְשָׁם ' + hq); }
+      for (hq = 1; hq <= 12; hq++) {
+        var hv0 = clockWords(hq + ':00'), hv5 = clockWords(hq + ':30');
+        ['הַשָּׁעָה ' + hv0 + '!', 'הַשָּׁעָה ' + hv5 + '!', 'אֵיזֶה שָׁעוֹן מַרְאֶה ' + hv0 + '?', 'אֵיזֶה שָׁעוֹן מַרְאֶה ' + hv5 + '?',
+          'הַמָּחוֹג הַקָּצָר עַל ' + hq + ', וְהָאָרֹךְ עַל 12.', 'הַמָּחוֹג הַקָּצָר בֵּין ' + hq + ' לְ־' + hr12(hq + 1) + ', וְהָאָרֹךְ עַל 6.'
+        ].forEach(function (q) { add(H_WHOLE, q); });
+      }
+      for (hq = 0; hq <= levelMax(LEVELS); hq++) { add(H_WHOLE, 'קָטָן מִ־' + hq); add(H_WHOLE, 'גָּדוֹל מִ־' + hq); add(H_WHOLE, 'שָׁוֶה לְ־' + hq); }
+      for (hq = 1; hq <= 5; hq++) { add(H_WHOLE, wandsGot(hq)); add(H_WHOLE, hq === 1 ? 'יֵשׁ הֲבָרָה אַחַת' : 'יֵשׁ ' + hq + ' הֲבָרוֹת'); }
+      for (hq = 1; hq <= 10; hq++) { ['פּוֹצַצְתָּ ', 'פּוֹצַצְתְּ '].forEach(function (q) { add(H_WHOLE, q + (hq === 1 ? 'בָּלוֹן אֶחָד!' : hq + ' בָּלוֹנִים!')); }); }
+      for (hq = 5; hq <= 20; hq++) add(H_WHOLE, sentences(restLine(hq))[0]);
+      add(H_WHOLE, 'שָׁלוֹם!'); GREET_NAMES_HE.forEach(function (gn) { add(H_WHOLE, 'שָׁלוֹם, ' + gn + '!'); });
+      add(H_WHOLE, 'הַנִּקּוּד הַזֶּה');
+      for (hq = 10; hq <= 90; hq += 10) { add(H_WHOLE, 'כְּבָר יָדוּעַ בְּ־' + hq + ' אֲחוּזִים.'); add(H_WHOLE, 'כְּבָר יְדוּעָה בְּ־' + hq + ' אֲחוּזִים.'); }
+      B_COLORS.forEach(function (c) { add(H_WHOLE, 'פּוֹצֵץ אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!'); add(H_WHOLE, 'פּוֹצְצִי אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!'); });
+      for (var hl = 2; hl <= LEVELS; hl++) { add(H_WHOLE, tr('Открыт уровень ') + hl + tr(': примеры до ') + levelMax(hl) + '!'); add(H_WHOLE, tr('Открыт уровень ') + hl + '.'); }
+      add(H_WHOLE, 'כַּמָּה שְׁקָלִים יֵשׁ כָּאן בְּסַךְ הַכֹּל?'); add(H_WHOLE, 'נִסְפֹּר יַחַד:');
+      for (hq = 1; hq <= 40; hq++) add(H_WHOLE, 'בְּסַךְ הַכֹּל ' + (hq === 1 ? 'שֶׁקֶל אֶחָד' : hq + ' שְׁקָלִים') + '.');
+      /* the end of a path: the cards, the footprints, the paw, the lock */
+      for (hq = 0; hq <= CAP; hq++) {
+        add(H_WHOLE, heRight(hq)); add(H_WHOLE, heRight(hq) + ' וּבְלִי אַף טָעוּת!');
+        if (hq) add(H_WHOLE, 'טָעֻיּוֹת: ' + hq + '.');
+      }
+      [1, 2, 4].forEach(function (q) { add(H_WHOLE, pathsLine(q)); });
+      for (hq = 0; hq < CLEAN_FOR_MOUNT; hq++) add(H_WHOLE, cleanLine(hq));
+      add(H_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
+      add(H_WHOLE, tr('Зато в сундуке ') + WANDS_PER_CHEST + ' שַׁרְבִיטֵי קֶסֶם.');
+      for (hl = 2; hl <= LEVELS; hl++) ['כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + hl + ',', 'רָמָה ' + hl + ' כִּמְעַט פְּתוּחָה!', 'נַצְּחוּ אוֹתָהּ — וְתִפָּתַח רָמָה ' + hl + '.'].forEach(function (q) { add(H_WHOLE, q); });
+      add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד קְצָת'); add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד מְשִׂימָה אַחַת'); add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד'); add(H_WHOLE, 'מְשִׂימוֹת');
+      for (hq = 2; hq <= 20; hq++) add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד ' + hq + ' מְשִׂימוֹת');
+      for (hq = 1; hq <= FORESTS; hq++) ['וְלַעֲבֹר עוֹד ', 'צָרִיךְ לַעֲבֹר עוֹד '].forEach(function (q) { add(H_WHOLE, q + (hq === 1 ? 'שְׁבִיל אֶחָד.' : hq + ' שְׁבִילִים.')); });
+      add(H_WHOLE, 'עָזַר לִמְצֹא:'); add(H_WHOLE, 'כַּמָּה הֲבָרוֹת יֵשׁ בַּמִּלָּה?');
     }
     return secs.filter(function (s) { return bySec[s].length; }).map(function (s) { return { sec: s, items: bySec[s] }; });
   }
@@ -5505,10 +5558,11 @@
   function progressNote(t, gained) {
     var pair = isPair(t), full = gained.p >= 100;
     if (LANG === 'he') {
-      var shown = pair ? 'הַנִּקּוּד ' + t.stat : 'הָאוֹת ' + t.answer, heard = pair ? 'הַנִּקּוּד הַזֶּה' : 'הָאוֹת ' + t.say;
+      var shown = pair ? 'הַנִּקּוּד ' + t.stat : 'הָאוֹת ' + t.answer, heard = pair ? 'הַנִּקּוּד הַזֶּה' : 'הָאוֹת ' + t.say,
+        known = pair ? ' כְּבָר יָדוּעַ בְּ־' : ' כְּבָר יְדוּעָה בְּ־'; /* "letter" is feminine, "vowel sign" is masculine */
       return full
-        ? { extra: ' ' + shown + ' — 100%!', spoken: ' את ' + heard + ' כְּבָר יוֹדְעִים מְצֻיָּן!' }
-        : { extra: ' ' + shown + ' — ' + gained.p + '%.', spoken: ' ' + heard + ' כְּבָר יָדוּעַ בְּ־' + gained.p + ' אֲחוּזִים.' };
+        ? { extra: ' ' + shown + ' — 100%!', spoken: ' אֶת ' + heard + ' כְּבָר יוֹדְעִים מְצֻיָּן!' }
+        : { extra: ' ' + shown + ' — ' + gained.p + '%.', spoken: ' ' + heard + known + Math.max(10, Math.min(90, Math.round(gained.p / 10) * 10)) + ' אֲחוּזִים.' };
     }
     var nm = pair ? t.answer.toLowerCase() : t.answer;
     if (full) {
@@ -6276,7 +6330,7 @@
       dodge: !own && balloonDodge(), again: gm.again, againLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', againIcon: ICON_SPEAK, reduce: reduceMotion,
       muted: function () { return muted; }, voice: function (t) { Voice.say(t); }, praise: function () { return pick('right'); },
       doneText: function (n) {
-        return he ? (n ? (g ? 'פּוֹצַצְתְּ ' : 'פּוֹצַצְתָּ ') + n + ' בָּלוֹנִים!' : 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!')
+        return he ? (n ? (g ? 'פּוֹצַצְתְּ ' : 'פּוֹצַצְתָּ ') + (n === 1 ? 'בָּלוֹן אֶחָד!' : n + ' בָּלוֹנִים!') : 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!')
           : (n ? 'Лопнуто шариков: ' + n + '!' : 'Ничего, в другой раз получится!');
       },
       nextLabel: he ? 'הָלְאָה' : 'Дальше', closeLabel: he ? 'סְגִירָה' : 'Закрыть',
@@ -6500,7 +6554,7 @@
     renderWrite();
     var a = writeAsk(S.monster);
     if (LANG === 'ru') a = a.charAt(0).toLowerCase() + a.slice(1);
-    Voice.say(LANG === 'he' ? 'אוי! בסוף השביל מחכה מפלצת גדולה. כדי לפתוח את הרמה הבאה צריך שלושה סימני קסם. ראשון: ' + writeAsk(S.monster)
+    Voice.say(LANG === 'he' ? 'אוֹי! בְּסוֹף הַשְּׁבִיל מְחַכָּה מִפְלֶצֶת גְּדוֹלָה. כְּדֵי לִפְתֹּחַ אֶת הָרָמָה הַבָּאָה צָרִיךְ שְׁלוֹשָׁה סִימָנֵי קֶסֶם. רִאשׁוֹן: ' + writeAsk(S.monster)
       : 'Ой! В конце тропы ждёт большой монстр. Чтобы открыть новый уровень, нужны три волшебных знака. Первый: ' + a);
   }
   function bossDone(ok) {

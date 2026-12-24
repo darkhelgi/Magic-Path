@@ -6,10 +6,13 @@ The game finds the exact voice edges and loudness itself when it decodes a clip.
 import json, os, re, subprocess, sys, tempfile, unicodedata, zipfile
 
 def norm(t):
-    t = unicodedata.normalize('NFC', t).replace('\u0301', '').lower()
-    t = re.sub(r'[\u2066-\u2069\u200e\u200f]', '', t)
-    t = re.sub(r'[^\w\s-]', ' ', t)
-    return ' '.join(t.split())
+    """The key of a phrase, the same as norm() in src/js/077_myvoice.js (vowel signs of Hebrew stay in the key)."""
+    t = unicodedata.normalize('NFC', t)
+    t = re.sub('[\u2066-\u2069\u200e\u200f\u0301]', '', t)
+    t = re.sub('[.,!?:;«»"“”„()…\u05c3<>=]', ' ', t)
+    t = re.sub(r'\s[—–-]\s', ' ', t)
+    t = re.sub('\u05be(?=\\d)', '\u05be ', t)
+    return ' '.join(t.split()).lower()
 
 def measure(path):
     import numpy as np
@@ -65,7 +68,9 @@ def clean(src, a, b, out):
     raw = os.path.join(os.path.dirname(out), 'c.raw'); y[s0:s1].astype(np.float32).tofile(raw)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', raw, '-c:a', 'libopus', '-b:a', os.environ.get('VOICE_KBPS', '64') + 'k', out], check=True)
 
-def slug(t): return re.sub(r'[^\w]+', '_', norm(t))[:40].strip('_')
+def slug(t):
+    t = ''.join(c for c in norm(t) if not unicodedata.combining(c) or c == '\u0306')
+    return re.sub(r'[^\w]+', '_', t)[:40].strip('_')
 
 def main():
     picks = json.load(open(sys.argv[1], encoding='utf-8'))

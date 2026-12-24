@@ -3525,19 +3525,19 @@
     return passedAt(level) >= FORESTS && m.known >= m.need;
   }
   /* what is still needed for the next level, said in plain words (2.39; it was "усвоено 12 из 40 (нужно 30)") */
-  function masteryLine(level) {
+  function masteryLine(level, child) {
     var m = mastery(level), n = Math.min(passedAt(level), FORESTS), left = Math.max(0, m.need - m.known), pl = Math.max(0, FORESTS - n), nx = level + 1;
-    /* ages 3–4 count in percent (2.40), not in tasks */
-    if (ST <= 2) return LANG === 'he' ? 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + '% (צָרִיךְ ' + m.need + '%), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.'
+    /* ages 3–4 count in percent (2.40), not in tasks: the parents read the percent, the child hears "a little more" */
+    if (ST <= 2 && !child) return LANG === 'he' ? 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + '% (צָרִיךְ ' + m.need + '%), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.'
       : 'До уровня ' + (level + 1) + ': усвоено ' + m.known + '% (нужно ' + m.need + '%), пройдено троп ' + n + ' из ' + FORESTS + '.';
     if (LANG === 'he') {
-      var hl = left === 1 ? 'עוֹד מְשִׂימָה אַחַת' : 'עוֹד ' + left + ' מְשִׂימוֹת', hp = pl === 1 ? 'עוֹד שְׁבִיל אֶחָד' : 'עוֹד ' + pl + ' שְׁבִילִים';
+      var hl = ST <= 2 ? 'עוֹד קְצָת' : left === 1 ? 'עוֹד מְשִׂימָה אַחַת' : 'עוֹד ' + left + ' מְשִׂימוֹת', hp = pl === 1 ? 'עוֹד שְׁבִיל אֶחָד' : 'עוֹד ' + pl + ' שְׁבִילִים';
       if (!left && !pl) return 'רָמָה ' + nx + ' כִּמְעַט פְּתוּחָה!';
       return 'כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + nx + ', ' + (left ? 'צָרִיךְ לִלְמֹד ' + hl + (pl ? ' וְלַעֲבֹר ' + hp : '') : 'צָרִיךְ לַעֲבֹר ' + hp) + '.';
     }
     if (!left && !pl) return 'Уровень ' + nx + ' вот-вот откроется!';
     var paths = pl + ' ' + ruNoun(pl, ['тропу', 'тропы', 'троп']);
-    return 'Чтобы открыть уровень ' + nx + ', ' + (left ? 'нужно выучить ещё ' + left + ' ' + ruNoun(left, ['задание', 'задания', 'заданий']) +
+    return 'Чтобы открыть уровень ' + nx + ', ' + (left ? 'нужно выучить ещё ' + (ST <= 2 ? 'немного' : left + ' ' + ruNoun(left, ['задание', 'задания', 'заданий'])) +
       (pl ? ' и пройти ещё ' + paths : '') : 'осталось пройти ещё ' + paths) + '.';
   }
   /* how many paths today, for the footprints on the end screen */
@@ -4337,7 +4337,7 @@
     else if (won && !S.opened && S.level === topLevel() && S.level < levelCount()) {
       var m = mastery(S.level), pct = Math.min(100, Math.round(100 * m.known / Math.max(1, m.need))), dots = '';
       for (var d = 0; d < FORESTS; d++) dots += '<span class="edot' + (d < n ? ' on' : '') + '"></span>';
-      goal = chip('<span class="ebar"><i style="width:' + Math.max(4, pct) + '%"></i></span>' + dots + ico('lock') + '<b style="font-size:1.4rem">' + (S.level + 1) + '</b>', masteryLine(S.level));
+      goal = chip('<span class="ebar"><i style="width:' + Math.max(4, pct) + '%"></i></span>' + dots + ico('lock') + '<b style="font-size:1.4rem">' + (S.level + 1) + '</b>', masteryLine(S.level, true));
     }
     var easier = !won && S.level > 1 && (P.fails[S.level] || 0) >= 2;
     /* the three ways on: a picture of the place and one sign; the words are for the grown-ups and the voice */
@@ -4404,6 +4404,11 @@
     'Денис', 'Рома', 'Роман', 'Миша', 'Михаил', 'Алёша', 'Паша', 'Слава', 'Вова', 'Федя', 'Гоша', 'Гриша', 'Боря', 'Яша', 'Эли', 'Ноа', 'Ноам', 'Ори',
     'Амит', 'Йонатан', 'Яэль', 'Ноя', 'Шира', 'Тамар', 'Майя', 'Мила', 'Милана', 'Амелия', 'Эмма', 'Злата', 'Арина', 'Ксюша', 'Мама', 'Папа', 'Бабушка',
     'Дедушка', 'Эмили', 'Адам', 'Ариэль', 'Лия', 'Дана', 'Рони', 'Итай', 'Идо', 'Авив', 'Нета', 'Хила', 'Гай', 'Том', 'Бен', 'Лиам', 'Рафаэль', 'Анна', 'Мира'];
+  /* Hebrew names as people type them, without vowel signs; tools/voice_script_he.py knows how to read them */
+  var GREET_NAMES_HE = ['מיה', 'מאיה', 'אולג', 'כפיר', 'נועה', 'נועם', 'אורי', 'איתי', 'עידו', 'יונתן', 'דניאל', 'דוד', 'אריאל', 'לביא',
+    'עומר', 'יוסף', 'משה', 'אברהם', 'יעקב', 'אדם', 'רפאל', 'איתן', 'גיא', 'רוני', 'תמר', 'אביגיל', 'יעל', 'שירה', 'שרה',
+    'רחל', 'אסתר', 'מרים', 'חנה', 'איילה', 'אלה', 'אלמה', 'ליה', 'נויה', 'הילה', 'דנה', 'מיכל', 'מיכאל', 'עדי', 'שחר',
+    'גל', 'טל', 'ליאם', 'ארי', 'אלי', 'נטע', 'אמא', 'אבא', 'סבתא', 'סבא'];
   function greet(name) {
     var full = tr('Привет, ') + name + tr('! Идём в путь.');
     if (MyVoice.on() && MyVoice.count(LANG) && !MyVoice.plan(LANG, tr('Привет, ') + name + '!')) full = LANG === 'he' ? 'שָׁלוֹם! יוֹצְאִים לַדֶּרֶךְ.' : 'Привет! Идём в путь.';
@@ -5455,7 +5460,7 @@
       add(S_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
       for (var bl2 = 2; bl2 <= LEVELS; bl2++) add(S_WHOLE, 'Победи его — и откроется уровень ' + bl2 + '.');
       add(S_WHOLE, 'Привет!'); GREET_NAMES.forEach(function (gn) { add(S_WHOLE, 'Привет, ' + gn + '!'); });
-      add(S_WHOLE, 'нужно выучить ещё'); ['задание', 'задания', 'заданий'].forEach(function (z) { add(S_WHOLE, z); });
+      add(S_WHOLE, 'нужно выучить ещё немного'); add(S_WHOLE, 'нужно выучить ещё'); ['задание', 'задания', 'заданий'].forEach(function (z) { add(S_WHOLE, z); });
       for (var pt = 1; pt <= FORESTS; pt++) { var pw = pt + ' ' + ruNoun(pt, ['тропу', 'тропы', 'троп']) + '.'; add(S_WHOLE, 'и пройти ещё ' + pw); add(S_WHOLE, 'осталось пройти ещё ' + pw); }
     } else {
       /* Hebrew: a number takes the gender of what is counted, a short form before a noun and a joined preposition,
@@ -5475,6 +5480,8 @@
       for (hq = 1; hq <= 5; hq++) { add(H_WHOLE, wandsGot(hq)); add(H_WHOLE, hq === 1 ? 'יֵשׁ הֲבָרָה אַחַת' : 'יֵשׁ ' + hq + ' הֲבָרוֹת'); }
       for (hq = 1; hq <= 10; hq++) { ['פּוֹצַצְתָּ ', 'פּוֹצַצְתְּ '].forEach(function (q) { add(H_WHOLE, q + (hq === 1 ? 'בָּלוֹן אֶחָד!' : hq + ' בָּלוֹנִים!')); }); }
       for (hq = 5; hq <= 20; hq++) add(H_WHOLE, sentences(restLine(hq))[0]);
+      add(H_WHOLE, 'שָׁלוֹם!'); GREET_NAMES_HE.forEach(function (gn) { add(H_WHOLE, 'שָׁלוֹם, ' + gn + '!'); });
+      add(H_WHOLE, 'הַנִּקּוּד הַזֶּה');
       for (hq = 10; hq <= 90; hq += 10) { add(H_WHOLE, 'כְּבָר יָדוּעַ בְּ־' + hq + ' אֲחוּזִים.'); add(H_WHOLE, 'כְּבָר יְדוּעָה בְּ־' + hq + ' אֲחוּזִים.'); }
       B_COLORS.forEach(function (c) { add(H_WHOLE, 'פּוֹצֵץ אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!'); add(H_WHOLE, 'פּוֹצְצִי אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!'); });
       for (var hl = 2; hl <= LEVELS; hl++) { add(H_WHOLE, tr('Открыт уровень ') + hl + tr(': примеры до ') + levelMax(hl) + '!'); add(H_WHOLE, tr('Открыт уровень ') + hl + '.'); }
@@ -5490,7 +5497,7 @@
       add(H_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
       add(H_WHOLE, tr('Зато в сундуке ') + WANDS_PER_CHEST + ' שַׁרְבִיטֵי קֶסֶם.');
       for (hl = 2; hl <= LEVELS; hl++) ['כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + hl + ',', 'רָמָה ' + hl + ' כִּמְעַט פְּתוּחָה!', 'נַצְּחוּ אוֹתָהּ — וְתִפָּתַח רָמָה ' + hl + '.'].forEach(function (q) { add(H_WHOLE, q); });
-      add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד מְשִׂימָה אַחַת'); add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד'); add(H_WHOLE, 'מְשִׂימוֹת');
+      add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד קְצָת'); add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד מְשִׂימָה אַחַת'); add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד'); add(H_WHOLE, 'מְשִׂימוֹת');
       for (hq = 2; hq <= 20; hq++) add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד ' + hq + ' מְשִׂימוֹת');
       for (hq = 1; hq <= FORESTS; hq++) ['וְלַעֲבֹר עוֹד ', 'צָרִיךְ לַעֲבֹר עוֹד '].forEach(function (q) { add(H_WHOLE, q + (hq === 1 ? 'שְׁבִיל אֶחָד.' : hq + ' שְׁבִילִים.')); });
       add(H_WHOLE, 'עָזַר לִמְצֹא:'); add(H_WHOLE, 'כַּמָּה הֲבָרוֹת יֵשׁ בַּמִּלָּה?');

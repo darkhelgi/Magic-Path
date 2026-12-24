@@ -309,16 +309,23 @@ begin
   return k;
 end $$;
 
+-- Ключ узнаётся и с лишним вокруг: «Bearer», пробелы, кавычки, заглавные буквы.
 create or replace function public.tropinka_is_reader() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.tropinka_reader r where r.hash =
-    encode(sha256(convert_to(nullif(current_setting('request.headers', true), '')::json ->> 'x-tropinka-reader', 'UTF8')), 'hex'));
+    encode(sha256(convert_to(substring(lower(nullif(current_setting('request.headers', true), '')::json ->> 'x-tropinka-reader') from '[0-9a-f]{64}'), 'UTF8')), 'hex'));
 $$;
 
 create or replace function public.tropinka_bug_feed() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
+declare h text := coalesce(nullif(current_setting('request.headers', true), '')::json ->> 'x-tropinka-reader', '');
 begin
-  if not public.tropinka_is_reader() then raise exception 'not reader' using errcode = '42501'; end if;
+  if not public.tropinka_is_reader() then
+    -- причина отказа без самого ключа: сколько знаков пришло, похоже ли это на ключ, когда ключ в базе создан
+    raise exception 'not reader: % characters came, % a key; the key in the base was made %', length(h),
+      case when lower(h) ~ '[0-9a-f]{64}' then 'like' else 'not like' end,
+      coalesce((select to_char(made_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI "UTC"') from public.tropinka_reader), 'never') using errcode = '42501';
+  end if;
   return (select coalesce(jsonb_agg(to_jsonb(b) order by b.created_at), '[]'::jsonb) from (
     select id, created_at, comment, contact is not null as has_contact, meta, image_path
     from public.tropinka_bugs where status = 'new' order by created_at limit 200) b);

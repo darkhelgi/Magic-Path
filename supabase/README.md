@@ -33,7 +33,7 @@ Supabase может показать предупреждение про `tropin
 1. Войти в аккаунт Google игры, не в личный.
 2. Включить в нём двухэтапную аутентификацию, потом открыть https://myaccount.google.com/apppasswords и создать пароль приложения с названием Supabase. Это 16 букв, они видны один раз.
 3. В Supabase открыть **Authentication → Emails → SMTP Settings**, включить **Enable custom SMTP** и заполнить:
-   - Sender email: `magicpath.game@gmail.com`; Sender name: `Заколдованная тропинка`;
+   - Sender email: `magicpath.game@gmail.com`; Sender name: `Magic Path` (одно имя для писем на обоих языках);
    - Host: `smtp.gmail.com`; Port: `465`;
    - Username: `magicpath.game@gmail.com`; Password: пароль приложения без пробелов.
 4. Там же, на вкладке **Templates**, заменить три письма целиком (тема и текст):
@@ -45,7 +45,12 @@ Supabase может показать предупреждение про `tropin
    | Magic link or OTP | `Код для входа · קוד כניסה` | `letters/magic-link.html` |
 
 5. В **Authentication → Sign In / Providers → Email** включить **Confirm email**. **Email OTP expiration** оставить 3600 секунд. Минимальная длина пароля 6, как в игре. Требования «Secure password change» и «Require current password» не включать: у того, кто забыл пароль, прежнего нет.
-6. Проверить в игре: создать аккаунт на другую свою почту, ввести код, потом «Забыли пароль?».
+6. В **Authentication → URL Configuration** вписать Site URL `https://darkhelgi.github.io/Magic-Path/` вместо `http://localhost:3000`. В письмах игры ссылок нет, это на случай стандартных писем Supabase.
+7. Проверить в игре: создать аккаунт на другую свою почту, ввести код, потом «Забыли пароль?».
+
+Порядок важен: пока три письма не заменены, Supabase шлёт английские письма со ссылкой, без кода, и игра их не поймёт.
+
+Включено на настоящем сервере 25.12.2026.
 
 Пароль приложения вводят только в Supabase. В чат и в репозиторий его не присылать.
 

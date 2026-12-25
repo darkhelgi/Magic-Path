@@ -5446,6 +5446,7 @@
       for (var sn = 1; sn <= 5; sn++) add(S_WHOLE, sn + ' ' + ruNoun(sn, ['слог', 'слога', 'слогов']) + '.');
       for (var pc = 10; pc <= 90; pc += 10) add(S_WHOLE, 'ты знаешь на ' + pc + ' процентов.');
       add(S_WHOLE, 'ты знаешь на отлично!');
+      add(S_WHOLE, 'Слог'); LogicRu.WORDS.forEach(function (w) { if (w[2]) add(S_WHOLE, w[2].toLowerCase()); });
       for (pc = 10; pc <= 90; pc += 10) add(S_WHOLE, 'изучен на ' + pc + ' процентов.');
       B_COLORS.forEach(function (c) { add(S_WHOLE, 'Лопни все ' + c[1] + ' шарики!'); });
       for (var lo = 2; lo <= LITTLE[1].length; lo++) add(S_WHOLE, 'Открыт уровень ' + lo + '!'); /* stages 1–2 */
@@ -5565,16 +5566,17 @@
         known = pair ? ' כְּבָר יָדוּעַ בְּ־' : ' כְּבָר יְדוּעָה בְּ־'; /* "letter" is feminine, "vowel sign" is masculine */
       return full
         ? { extra: ' ' + shown + ' — 100%!', spoken: ' אֶת ' + heard + ' כְּבָר יוֹדְעִים מְצֻיָּן!' }
-        : { extra: ' ' + shown + ' — ' + gained.p + '%.', spoken: ' ' + heard + known + Math.max(10, Math.min(90, Math.round(gained.p / 10) * 10)) + ' אֲחוּזִים.' };
+        : { extra: ' ' + shown + ' — ' + Math.max(10, Math.min(90, Math.round(gained.p / 10) * 10)) + '%.', spoken: ' ' + heard + known + Math.max(10, Math.min(90, Math.round(gained.p / 10) * 10)) + ' אֲחוּזִים.' };
     }
-    var nm = pair ? t.answer.toLowerCase() : t.answer;
+    /* the letter is said by its name ("эс"), as the recorded voice has it; the number on screen is the one that is said */
+    var nm = pair ? t.answer.toLowerCase() : ruLetter(t.answer), pc = Math.max(10, Math.min(90, Math.round(gained.p / 10) * 10));
     if (full) {
       return { extra: ' ' + (pair ? 'Слог' : 'Буква') + ' ' + t.answer + ' изучен' + (pair ? '' : 'а') + ' полностью!',
         spoken: ' ' + (pair ? 'Слог' : 'Букву') + ' ' + nm + ' ты знаешь на отлично!' };
     }
-    return { extra: ' ' + (pair ? 'Слог' : 'Буква') + ' ' + t.answer + ' изучен' + (pair ? '' : 'а') + ' на ' + gained.p + '%.',
+    return { extra: ' ' + (pair ? 'Слог' : 'Буква') + ' ' + t.answer + ' изучен' + (pair ? '' : 'а') + ' на ' + pc + '%.',
       /* said in round tens, so a recorded voice can say it as one whole phrase */
-      spoken: ' ' + (pair ? 'Слог' : 'Букву') + ' ' + nm + (pair ? ' изучен' : ' ты знаешь') + ' на ' + Math.max(10, Math.min(90, Math.round(gained.p / 10) * 10)) + ' процентов.' };
+      spoken: ' ' + (pair ? 'Слог' : 'Букву') + ' ' + nm + (pair ? ' изучен' : ' ты знаешь') + ' на ' + pc + ' процентов.' };
   }
   /* how many things still wait in the chests */
   function things(n) {

@@ -495,7 +495,7 @@
       } catch (e) {}
     }
     return {
-      unlock: function () { ctx(); },
+      unlock: function () { ctx(); }, ctx: ctx,
       good: function () {
         tone(523.25, 0, 0.18, 'triangle', 0.22); tone(659.25, 0.11, 0.18, 'triangle', 0.22); tone(783.99, 0.22, 0.34, 'triangle', 0.22);
       },
@@ -516,6 +516,43 @@
         tone(783.99, 0.48, 0.9, 'sine', 0.12);
       }
     };
+  })();
+
+  /* ---------- a song from the page: starts at any second and tells which second is heard now (the tales go after it) ---------- */
+  var Song = (function () {
+    var ready = null, live = null, turn = 0;
+    function load() {
+      if (ready) return ready;
+      ready = new Promise(function (ok, no) {
+        var a = Sfx.ctx(), el = document.getElementById('song-3'), b = atob(el.textContent.trim()), u = new Uint8Array(b.length), i, p;
+        for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+        p = a.decodeAudioData(u.buffer, ok, no); if (p && p.catch) p.catch(no);
+      }).catch(function () { return null; });
+      return ready;
+    }
+    function stop() {
+      turn++;
+      var l = live; live = null;
+      if (l) try { l.gain.gain.setTargetAtTime(0, l.ac.currentTime, 0.09); l.src.stop(l.ac.currentTime + 0.5); } catch (e) {}
+    }
+    function play(from) {
+      stop();
+      var mine = turn;
+      return load().then(function (buf) {
+        if (mine !== turn) return true;
+        if (!buf) return false;
+        try {
+          var a = Sfx.ctx(), s = a.createBufferSource(), g = a.createGain(), at = a.currentTime + 0.06;
+          s.buffer = buf; s.connect(g); g.connect(a.destination);
+          g.gain.setValueAtTime(from ? 0 : 1, at); g.gain.linearRampToValueAtTime(1, at + 0.04);
+          s.start(at, from); live = { src: s, gain: g, ac: a, at: at, from: from };
+          return true;
+        } catch (e) { return false; }
+      });
+    }
+    /* the song and its clock stand still while the game is not on the screen */
+    document.addEventListener('visibilitychange', function () { if (live) try { if (document.hidden) live.ac.suspend(); else live.ac.resume(); } catch (e) {} });
+    return { load: load, play: play, stop: stop, time: function () { return live ? live.ac.currentTime - live.at + live.from : -1; } };
   })();
 
   /* ---------- narrator: browser voice first, Claude voice as a fallback ---------- */
@@ -6606,7 +6643,7 @@
   function runTale(d) {
     var he = LANG === 'he', back = S.phase;
     setPhase('tale'); Voice.stop();
-    return Tales.open({ digit: d, lang: LANG, hero: window.TROPINKA_TALE_HERO || TALE_HERO, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); },
+    return Tales.open({ digit: d, song: muted ? null : Song, lang: LANG, hero: window.TROPINKA_TALE_HERO || TALE_HERO, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
       sound: function (n) { Sfx[n](); }, title: taleTitle(d), listenIcon: ICON_SPEAK, listenLabel: he ? 'לְהַקְשִׁיב שׁוּב' : 'Послушать ещё раз',
       closeLabel: he ? 'סְגִירָה' : 'Закрыть', nextLabel: he ? 'הָלְאָה' : 'Дальше'
     }).then(function (r) {

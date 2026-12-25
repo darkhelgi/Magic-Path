@@ -1,6 +1,7 @@
 // Tales about living digits (2.70): hears the tale about 3 from the levels screen page by page, brings the mushroom to the last bird,
 // draws the digit; then on a path misses the digit 3 and checks that the tale comes and the same question returns after it.
-// node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height] [hero|moss]
+// WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
+// [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height] [hero|moss]
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 (async () => {
@@ -26,8 +27,20 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(700); await shot('0-levels');
 
-  /* the tale itself */
-  await p.click('[data-tale="3"]');
+  /* the tale itself: in Russian the child first chooses between the song and the reading */
+  const sing = process.env.WAY === 'sing', way = async w => {
+    if (lang !== 'ru') { ok(!await p.$('.tl-pick'), 'a choice without a song'); return; }
+    await p.waitForSelector('.tl-pick'); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => { const f = document.querySelector('.tl-field').getBoundingClientRect(), h = document.querySelector('.tl-hero').getBoundingClientRect();
+      return [...document.querySelectorAll('.tl-pick button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom && r.width > 90 && (r.left >= h.right - h.width * 0.15 || r.top >= h.bottom - h.height * 0.1); }); }), 'the choice does not fit');
+    await shot('pick'); await p.click('[data-way="' + w + '"]');
+  };
+  await p.click('[data-tale="3"]'); await way(sing ? 'sing' : 'read');
+  if (sing) {
+    await p.waitForFunction(() => window.__t('Song.time() > 1'), null, { timeout: 15000 });
+    await T(`(function () { var from = Song.time(), t0 = Date.now(), on = true; Song.stop(); Song.stop = function () { on = false; };
+      Song.play = function (s) { from = s; t0 = Date.now(); on = true; return Promise.resolve(true); }; Song.time = function () { return on ? from + (Date.now() - t0) / 1000 * 3 : -1; }; })()`);
+  }
   const pageIs = n => p.waitForFunction(n => { const w = document.querySelector('.tl-win'); return w && w.getAttribute('data-page') === String(n); }, n, { timeout: 60000 });
   const see = () => p.evaluate(() => ({ birds: document.querySelectorAll('.tl-bird:not(.is-away)').length, wet: document.querySelectorAll('.tl-bird.is-wet').length,
     mush: document.querySelectorAll('.tl-mush:not(.is-away)').length, rain: !!document.querySelector('.is-rain'), sign: !!document.querySelector('.is-sign') }));
@@ -38,17 +51,18 @@ const fs = require('fs'), os = require('os'), path = require('path');
     const ys = new Set(); t.querySelectorAll('span').forEach(s => [...s.getClientRects()].forEach(r => ys.add(Math.round(r.top / 6)))); window.__rows = Math.max(window.__rows, ys.size); }).observe(document.body, { subtree: true, childList: true }); });
   for (let n = 1; n <= 7; n++) {
     await pageIs(n);
-    if (n === 1) { await p.waitForFunction(() => document.querySelector('.is-arcs'), null, { timeout: 9000 }); await p.waitForTimeout(3400); await shot('page1'); }
+    if (n === 1) { await p.waitForFunction(() => document.querySelector('.is-arcs'), null, { timeout: 9000 }); await p.waitForTimeout(sing ? 900 : 3400); await shot('page1'); }
     /* the last phrase of the page is on: everything it tells about is there */
     await p.waitForFunction(() => { const s = document.querySelector('.tl-win').getAttribute('data-step').split('/'); return s[0] === s[1]; }, null, { timeout: 30000 });
     const v = Object.values(await see()); seen[n] = v; ok(JSON.stringify(v) === JSON.stringify(want[n]), 'page ' + n + ': ' + JSON.stringify(v));
     /* three fingers are up while three things are named, and only then */
     ok(await p.evaluate(() => !!document.querySelector('.tl-hero.is-three')) === [2, 6, 7].includes(n), 'fingers on page ' + n);
-    if (n > 1) { await p.waitForTimeout(n === 5 ? 900 : 650); await shot('page' + n); }
+    if (n > 1 && !(sing && n === 4)) { await p.waitForTimeout(n === 5 ? 900 : 650); await shot('page' + n); }
     if (n === 5) {
       const c = s => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.3]; }, s);
       const a = await c('.tl-mush.is-ask'), z = await c('.tl-ghost.is-on');
       await p.waitForTimeout(1500); ok(await p.evaluate(() => document.querySelector('.tl-win').getAttribute('data-page')) === '5', 'did not wait for the child');
+      if (sing) await p.waitForFunction(() => window.__t('Song.time() < 0'), null, { timeout: 9000 }); /* the song waits too */
       await p.mouse.move(a[0], a[1]); await p.mouse.down(); await p.mouse.move((a[0] + z[0]) / 2, (a[1] + z[1]) / 2, { steps: 5 }); await p.mouse.move(z[0], z[1], { steps: 5 }); await p.mouse.up();
     }
   }
@@ -68,9 +82,15 @@ const fs = require('fs'), os = require('os'), path = require('path');
   ok(await T('P.signs["3"].told') === 1, 'not counted as told'); ok(await T('S.phase') === 'start', 'phase ' + await T('S.phase'));
 
   /* any page can be skipped, read again and closed */
-  await p.click('[data-tale="3"]'); for (let i = 0; i < 6; i++) { await p.waitForTimeout(120); await p.click('.tl-next'); }
+  await p.click('[data-tale="3"]'); await way(sing ? 'sing' : 'read'); for (let i = 0; i < 6; i++) { await p.waitForTimeout(120); await p.click('.tl-next'); }
   await p.waitForTimeout(300); ok(await p.evaluate(() => document.querySelector('.tl-win').getAttribute('data-page')) === '7', 'skipping'); await p.click('.tl-listen'); await p.waitForTimeout(300);
   await p.click('.tl-close'); await p.waitForTimeout(300); ok(!await p.$('.tl-box'), 'did not close');
+  if (sing) {
+    ok(await T('Song.time()') < 0, 'the song goes on after closing');
+    /* with the sound off there is nothing to choose */
+    await T('muted = true'); await p.click('[data-tale="3"]'); await p.waitForTimeout(400); ok(!await p.$('.tl-pick'), 'a song with the sound off');
+    console.log(JSON.stringify({ lang, age, way: 'sing', size: [width, height], errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
+  }
 
   /* on the path: signs come first; a miss on 3 brings the tale, then another task, then the same question */
   await T('P.signs = {}'); await p.click('#btn-go'); await p.waitForTimeout(1200);

@@ -1,4 +1,14 @@
 /* 2.70: tales about living digits */
+.tl-pick { position: absolute; left: 34%; right: 5%; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 40px); }
+.tl-pick button { flex: 0 1 270px; min-width: 0; padding: clamp(8px, 2.4vh, 22px) 10px clamp(8px, 2vh, 18px); border: 0; border-radius: 30px; background: #fffbe9; color: #123b33; font: inherit; cursor: pointer;
+  box-shadow: 0 7px 0 #e8b92c, 0 16px 30px rgba(20, 50, 30, .28); display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform .12s; }
+.tl-pick button:active { transform: translateY(5px); }
+.tl-pick button:focus-visible { outline: 5px solid #1e7a5f; outline-offset: 4px; }
+.tl-pick svg { width: min(66%, 24vh); aspect-ratio: 1; }
+.tl-pick b { font-size: clamp(19px, 3.1vh, 30px); font-weight: 700; }
+.is-pick .tl-next { display: none; }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .tl-pick { left: 40%; gap: 14px; } .tl-pick button { flex-basis: 190px; } }
+@media (max-aspect-ratio: 1/1) { .tl-pick { left: 5%; right: 5%; top: auto; bottom: 4%; } }
 .tl-box { position: fixed; inset: 0; z-index: 60; background: rgba(8, 24, 20, .55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; }
 .tl-win { position: relative; width: min(96vw, 1280px); height: min(95vh, 860px); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; color: #123b33;
   background: #fff8e6; box-shadow: 0 18px 60px rgba(0, 0, 0, .45), 0 0 0 6px #ffd34d; user-select: none; -webkit-user-select: none; }

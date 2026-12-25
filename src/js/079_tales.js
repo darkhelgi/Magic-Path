@@ -47,6 +47,12 @@ var Tales = (function () {
         ['cheer', 'call', 'hop 0', 'hop 1', 'hop 2', 'dance', 'fingers', 'sing'],
         ['sun', 'sing', 'sign', 'dance']
       ] },
+      /* the same tale sung: the second at which each phrase of the Russian text begins (null: the song does not have it) and where
+         the page ends; the child's step waits for the child, so the song stops there and goes on from the next page */
+      song: { lang: 'ru', ask: 'Споём или почитаем?', sing: 'Споём!', read: 'Почитаем!', intro: 8.65, said: { 'В тихой роще': 'В тихом лесе' },
+        at: [[8.65, 17.75, 22.95], [27.35, 29.75, 34.25, 37.1, 37.4, 37.65, 38.1], [45.4, 49.82, 54.4, 56.45], [63.02, 67.48, 71.95, 74.05, 78.47, 79.5, 80.05, 80.6],
+          [82.75, 93.4, 95.68], [111.55, 115.98, 117.05, 117.42, 117.65, 118.08, 120.3, null, 124.58], [130.8, 135.72, 144.5, 148.8, 155.42]],
+        end: [27.3, 45.35, 62.98, 82.7, 111.2, 130.75, 165.6] },
       draw: { ru: ['Обведи цифру Три пальчиком.', 'Дужка и ещё дужка.', 'Получилось!', 'Вот она, цифра Три.'],
         he: ['צַיְּרוּ בָּאֶצְבַּע אֶת הַסִּפְרָה שָׁלוֹשׁ.', 'קֶשֶׁת וְעוֹד קֶשֶׁת.', 'הִצְלַחְנוּ!', 'הִנֵּה הִיא, הַסִּפְרָה שָׁלוֹשׁ.'] }
     }
@@ -78,12 +84,17 @@ var Tales = (function () {
     return st;
   }
 
-  /* o: digit, lang, voice(text) → promise of true when it was heard, stop(), sound(name), reduce, listenIcon and the labels.
+  var NOTES = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 88V30l48-12v58" fill="none" stroke="#7a4fd0" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 48l48-12" stroke="#7a4fd0" stroke-width="9"/><ellipse cx="32" cy="90" rx="17" ry="13" transform="rotate(-18 32 90)" fill="#ff8a1f"/><ellipse cx="80" cy="78" rx="17" ry="13" transform="rotate(-18 80 78)" fill="#ff8a1f"/></svg>';
+  var BOOK = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 34C46 22 26 20 10 25v66c16-5 36-3 50 9 14-12 34-14 50-9V25C94 20 74 22 60 34z" fill="#c8452f"/><path d="M60 38C48 28 32 26 18 29v53c14-3 30-1 42 8 12-9 28-11 42-8V29C88 26 72 28 60 38z" fill="#fffaf0"/><path d="M60 38v52" stroke="#d9c9a4" stroke-width="4"/><path d="M27 42c8-1 16 0 23 4M27 55c8-1 16 0 23 4M27 68c8-1 16 0 23 4M93 42c-8-1-16 0-23 4M93 55c-8-1-16 0-23 4M93 68c-8-1-16 0-23 4" fill="none" stroke="#8fa7a0" stroke-width="4" stroke-linecap="round"/></svg>';
+
+  /* o: digit, lang, voice(text) → promise of true when it was heard, stop(), sound(name), reduce, listenIcon and the labels;
+     song: load(), play(second) → promise of true when it sounds, time() of the song in seconds, −1 before it sounds; with it the child chooses
+     between the sung tale and the read one.
      → promise of { done: the tale was heard to the end, drawn: the digit was drawn, helped: the child placed the mushroom } */
   function open(o) {
     return new Promise(function (resolve) {
-      var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], A = art(), H = o.hero && A[o.hero] ? o.hero : 'hero', box = document.createElement('div'), L = null, els = {};
-      var page = 0, turn = 0, gone = false, st = start(), asking = -1, drag = null, res = { done: false, drawn: false, helped: false }, timers = [];
+      var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], G = o.song && T.song && T.song.lang === o.lang ? T.song : null, S = null, when = null, A = art(), H = o.hero && A[o.hero] ? o.hero : 'hero', box = document.createElement('div'), L = null, els = {};
+      var choice = null, begun = false, page = 0, turn = 0, gone = false, st = start(), asking = -1, drag = null, res = { done: false, drawn: false, helped: false }, timers = [];
       box.className = 'tl-box' + (/\n/.test(pages.join()) ? ' is-verse' : '');
       box.innerHTML = '<div class="tl-win' + (o.reduce ? ' is-still' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
         '<div class="tl-field"><img class="tl-back" alt="" draggable="false" src="' + A.bg.src + '"><div class="tl-gloom"></div><div class="tl-stage"></div>' +
@@ -95,7 +106,7 @@ var Tales = (function () {
       var win = box.querySelector('.tl-win'), stage = box.querySelector('.tl-stage'), text = box.querySelector('.tl-text'), next = box.querySelector('.tl-next');
       function later(f, ms) { var id = setTimeout(function () { if (!gone) f(); }, ms); timers.push(id); return id; }
       function wait(ms) { return new Promise(function (r) { later(r, ms); }); }
-      function sound(n) { if (o.sound) o.sound(n); }
+      function sound(n) { if (o.sound && (!S || pad)) o.sound(n); }
 
       /* ---------- the picture ---------- */
       function pic(name, h, cls) {
@@ -191,12 +202,33 @@ var Tales = (function () {
         for (i = 0; i < n; i++) acts[i].forEach(function (w) { change(s, w); });
         return s;
       }
-      function read(n) {
+      /* sung: the picture and the words go after the clock of the song */
+      function follow(n, on) {
+        var my = turn, i = -1;
+        if (!on) S.play(n ? when[n][0] - 0.05 : begun ? G.intro - 0.05 : 0).then(function (heard) {
+          /* no sound came: the same tale is read instead */
+          if (!heard && my === turn && !gone) { S = null; pages = T[o.lang]; acts = T.act[o.lang]; read(n); }
+        });
+        begun = true;
+        (function tick() {
+          if (my !== turn || gone) return;
+          var t = S.time();
+          while (i + 1 < pages[n].length && t >= when[n][i + 1] - 0.05) {
+            i++; words(pages[n], i);
+            if (acts[n][i].indexOf('ask') === 0) ask(+acts[n][i].split(' ')[1]); else act(acts[n][i]);
+          }
+          if (t >= G.end[n]) { if (asking >= 0) o.stop(); else forward(true); return; }
+          later(tick, 40);
+        })();
+      }
+      function read(n, on) {
         var my = ++turn;
-        o.stop(); page = n; asking = -1; drag = null; next.classList.remove('is-wait');
+        if (!on) o.stop();
+        page = n; asking = -1; drag = null; next.classList.remove('is-wait');
         win.classList.remove('is-arcs'); words(pages[n], -1);
         st = before(n); show(n === 0 || !els.ready); els.ready = true;
         win.setAttribute('data-page', n + 1);
+        if (S) { follow(n, on); return; }
         pages[n].reduce(function (pr, q, i) {
           return pr.then(function (go) {
             if (!go) return false;
@@ -207,7 +239,7 @@ var Tales = (function () {
           });
         }, wait(n ? 250 : 700).then(function () { return my === turn; })).then(function (go) { if (go && my === turn && !gone) forward(); });
       }
-      function forward() { if (page < pages.length - 1) read(page + 1); else { res.done = true; draw(); } }
+      function forward(on) { if (page < pages.length - 1) read(page + 1, on); else { res.done = true; draw(); } }
 
       /* ---------- the child's step: any tap or drag of the mushroom brings it to the bird ---------- */
       function ask(i) {
@@ -217,16 +249,16 @@ var Tales = (function () {
         var my = turn;
         later(function () {
           if (my !== turn || asking < 0) return;
-          if (!drag) { move(els.mush[asking], 'hop'); if (n < 3) o.voice(spoken(pages[page][pages[page].length - 1])); }
+          if (!drag) { move(els.mush[asking], 'hop'); if (n < 3 && !S) o.voice(spoken(pages[page][pages[page].length - 1])); }
           nudge(n + 1);
         }, 7000);
       }
       function given() {
         if (asking < 0) return;
         var i = asking; asking = -1; drag = null; res.helped = true;
-        turn++; o.stop(); act('over ' + i);
+        turn++; if (!S) o.stop(); act('over ' + i);
         var my = turn;
-        wait(900).then(function () { if (my === turn && !gone) forward(); });
+        wait(S ? 500 : 900).then(function () { if (my === turn && !gone) forward(); });
       }
       function at(e) { var p = els.svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(els.svg.getScreenCTM().inverse()); }
       stage.addEventListener('pointerdown', function (e) {
@@ -289,6 +321,29 @@ var Tales = (function () {
         pad.width = pad.height = Math.round(w * Math.min(2, window.devicePixelRatio || 1)); paint();
       }
 
+      /* ---------- sung or read: the child taps a picture ---------- */
+      function pick() {
+        var el = document.createElement('div');
+        el.className = 'tl-pick'; win.classList.add('is-pick'); win.setAttribute('data-page', 'pick');
+        el.innerHTML = '<button type="button" data-way="sing">' + NOTES + '<b>' + esc(G.sing) + '</b></button><button type="button" data-way="read">' + BOOK + '<b>' + esc(G.read) + '</b></button>';
+        stage.parentNode.appendChild(el); choice = el;
+        o.song.load(); ways();
+        el.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          turn++; o.stop(); sound('drop');
+          el.parentNode.removeChild(el); choice = null; win.classList.remove('is-pick');
+          if (b.getAttribute('data-way') === 'sing') sung();
+          read(0);
+        });
+      }
+      function ways() { turn++; o.stop(); words([G.ask], 0); move(els.hero, 'sway'); o.voice(spoken(G.ask)); }
+      /* from the tale as it is read to the tale as it is sung */
+      function sung() {
+        function kept(p, n) { return p.filter(function (q, i) { return G.at[n][i] !== null; }); }
+        S = o.song; when = G.at.map(kept); acts = acts.map(kept);
+        pages = pages.map(kept).map(function (p) { return p.map(function (q) { for (var k in G.said) q = q.replace(k, G.said[k]); return q; }); });
+      }
+
       /* ---------- buttons ---------- */
       function resized() { build(); fitPad(); }
       function close() {
@@ -300,6 +355,7 @@ var Tales = (function () {
       }
       next.addEventListener('click', function () { if (pad) close(); else if (asking >= 0) given(); else forward(); });
       box.querySelector('.tl-listen').addEventListener('click', function () {
+        if (choice) { ways(); return; }
         if (!pad) { read(page); return; }
         if (res.drawn) return;
         var D = T.draw[o.lang]; turn++; o.stop(); words(D.slice(0, 2), 0);
@@ -309,14 +365,14 @@ var Tales = (function () {
       window.addEventListener('resize', resized);
       /* the shape of the digit comes with the font; without it the dots would follow another 3 */
       try { document.fonts.load('700 40px Rubik', o.digit).then(function () { Write.forget(); if (!gone) paint(); }, function () {}); } catch (e) {}
-      build(); read(0);
+      build(); if (G) { show(true); pick(); } else read(0);
     });
   }
   /* every phrase of the tales, for the list of recordings */
   function lines(lang) {
     var out = [];
     Object.keys(TEXT).forEach(function (d) {
-      TEXT[d][lang].concat([TEXT[d].draw[lang]]).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
+      TEXT[d][lang].concat([TEXT[d].draw[lang]], TEXT[d].song && TEXT[d].song.lang === lang ? [[TEXT[d].song.ask]] : []).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
     });
     return out;
   }

@@ -14,6 +14,13 @@
 .ppanel { display: grid; gap: 16px; align-items: start; }
 .ppanel[hidden], .kid-tabs[hidden] { display: none; }
 #parents .kid-tabs { margin: 0; }
+.p-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.p-top:not(:has(> :not([hidden]))) { display: none; }
+/* whose letters are shown: the page itself stays in its language (2.69) */
+.p-lang { display: flex; gap: 4px; margin-inline-start: auto; padding: 4px; border-radius: 24px; background: rgba(27, 70, 58, .7); }
+.p-lang[hidden] { display: none; }
+.p-lang button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: transparent; color: var(--mist); font: 500 1rem var(--font-body); cursor: pointer; }
+.p-lang button[aria-pressed="true"] { background: var(--firefly); color: var(--ink); font-weight: 700; }
 #parents .kid-tab { opacity: 1; border-style: solid; color: var(--mist); }
 #parents .kid-tab.is-on { outline: 0; border-color: var(--firefly); color: var(--stone); background: rgba(255, 211, 77, .16); font-weight: 700; }
 #parents .ppanel section { align-content: start; min-width: 0; padding: 18px 20px; border-radius: 18px; background: rgba(27, 70, 58, .5); }

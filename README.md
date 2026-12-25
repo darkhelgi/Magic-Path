@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.67** (красочная заставка на первой странице: дети идут по тропинке к пещере). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.69** (на странице для родителей видны успехи на обоих языках: переключатель «Русский | עברית» рядом с именами детей). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -76,6 +76,7 @@ node tests/geometry.js dist/index.html ru                     # геометри
 node tests/method.js dist/index.html ru                       # страница «Как игра учит» (ru или he)
 node tests/twin.js dist/index.html ru                         # до 6 лет примеры повторены предметами (ru или he)
 node tests/parents.js dist/index.html ru                      # страница «Для родителей»: вкладки, настройки, семья (ru или he)
+node tests/seelang.js dist/index.html ru                      # успехи на другом языке игры на странице для родителей (ru или he)
 node tests/account.js dist/index.html ru                     # аккаунт родителя: вход, регистрация, без интернета, старый код (ru или he)
 node tests/erase.js dist/index.html ru shots/erase             # удаление ребёнка и аккаунта, политика (ru или he)
 node tests/consent.js dist/index.html ru                     # первый экран, согласие на статистику, пароль при каждом входе, имена в рейтинге (ru или he)

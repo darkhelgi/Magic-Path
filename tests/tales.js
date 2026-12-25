@@ -33,11 +33,14 @@ const fs = require('fs'), os = require('os'), path = require('path');
     mush: document.querySelectorAll('.tl-mush:not(.is-away)').length, rain: !!document.querySelector('.is-rain'), sign: !!document.querySelector('.is-sign') }));
   const want = { 1: [0, 0, 0, false, false], 2: [3, 3, 0, true, false], 3: [3, 2, 1, true, false], 4: [3, 1, 2, true, false], 5: [3, 1, 3, true, false], 6: [3, 0, 3, true, false], 7: [3, 0, 3, false, true] };
   const seen = {};
+  /* verse: no line is broken by the edge of the screen, so four lines are the most */
+  await p.evaluate(() => { window.__rows = 0; new MutationObserver(() => { const t = document.querySelector('.tl-box.is-verse .tl-text'); if (!t) return;
+    const ys = new Set(); t.querySelectorAll('span').forEach(s => [...s.getClientRects()].forEach(r => ys.add(Math.round(r.top / 6)))); window.__rows = Math.max(window.__rows, ys.size); }).observe(document.body, { subtree: true, childList: true }); });
   for (let n = 1; n <= 7; n++) {
     await pageIs(n);
     if (n === 1) { await p.waitForFunction(() => document.querySelector('.is-arcs'), null, { timeout: 9000 }); await p.waitForTimeout(3400); await shot('page1'); }
     /* the last phrase of the page is on: everything it tells about is there */
-    await p.waitForFunction(() => { const s = [...document.querySelectorAll('.tl-text span')]; return s.length && s[s.length - 1].classList.contains('is-on'); }, null, { timeout: 30000 });
+    await p.waitForFunction(() => { const s = document.querySelector('.tl-win').getAttribute('data-step').split('/'); return s[0] === s[1]; }, null, { timeout: 30000 });
     const v = Object.values(await see()); seen[n] = v; ok(JSON.stringify(v) === JSON.stringify(want[n]), 'page ' + n + ': ' + JSON.stringify(v));
     /* three fingers are up while three things are named, and only then */
     ok(await p.evaluate(() => !!document.querySelector('.tl-hero.is-three')) === [2, 6, 7].includes(n), 'fingers on page ' + n);
@@ -50,6 +53,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     }
   }
   /* every part fits into the window */
+  ok(await p.evaluate(() => window.__rows) <= 4, 'rows of verse: ' + await p.evaluate(() => window.__rows));
   await pageIs('draw'); await p.waitForTimeout(900); await shot('draw1');
   const fits = await p.evaluate(() => { const f = document.querySelector('.tl-field').getBoundingClientRect(), r = document.querySelector('.tl-pad').getBoundingClientRect(); return r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom; });
   ok(fits, 'the pad is cut off');

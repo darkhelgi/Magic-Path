@@ -3,20 +3,22 @@
    the number is named, then the things are counted one by one, every count seen on the picture at that moment, and the number is
    named again; the hero holds up as many fingers while it is named, and the child is asked to hold them up too.
    One step belongs to the child and cannot go wrong; after the tale the child draws the digit with a finger.
-   A page is a list of steps [what is said, what happens on the picture]. The picture is always the state S0 changed by the
+   A page is a list of phrases, and act tells what happens on the picture at each. In verse \n is a new line on the screen, and
+   a phrase that begins with it opens a new verse: the screen shows one verse at a time. The picture is always the state S0 changed by the
    steps passed so far, so any page can be shown at once, read again or skipped. The painted parts are in art/tales.json. */
 var Tales = (function () {
   /* the things of a tale: birds without shelter get wet, a mushroom goes from the hero's hand to a bird */
   var TEXT = {
     '3': {
+      /* the Russian tale is Oleg's, in verse */
       ru: [
-        ['Жила-была в лесу цифра Три.', 'Кругленькая, весёлая: дуга сверху и дуга снизу!', 'Гуляла она и пела: «Раз, два, три — посмотри! Это я, цифра Три!»'],
-        ['Вдруг — кап! Кап! Кап-кап-кап!', 'Полил дождик, мокрый-премокрый!', 'Летят три птички.', 'Раз!', 'Два!', 'Три!', 'Три птички!', '«Чик-чирик! Чик-чирик! Намокли наши пёрышки!»'],
-        ['Заплакала одна птичка: «Чик-чирик! Где мне спрятаться?»', '«Не плачь, птичка!» — сказала цифра Три.', 'Топ-топ-топ — и принесла гриб!', 'Прыг! И сидит птичка под грибом. Сухо!'],
-        ['Заплакала другая птичка: «Чик-чирик! И мне! И мне!»', '«Не плачь, птичка!» — сказала цифра Три.', 'Топ-топ-топ — и принесла ещё гриб!', 'Прыг! И эта птичка под грибом.', 'Два гриба!', 'Раз!', 'Два!', 'Два гриба — две сухие птички!'],
-        ['Осталась самая маленькая птичка. Дрожит, бедняжка: «Чик-чирик… А мне?»', 'Нужен ещё один гриб.', 'Помоги цифре Три!'],
-        ['Прыг! И маленькая птичка под грибом!', 'Три гриба! Посчитаем вместе!', 'Раз!', 'Два!', 'Три!', 'Три гриба и три птички — никто больше не мокнет!', 'Покажи три пальчика, как цифра Три!', '«Спасибо, спасибо, чик-чирик!»'],
-        ['Дождик — кап… кап… и перестал. Выглянуло солнышко!', 'Запели птички: «Чик-чирик! Чик-чирик! Чик-чирик!»', 'И цифра Три запела с ними: «Раз, два, три — посмотри! Это я, цифра Три!»', 'Вот и сказке конец!']
+        ['В тихой роще, на лужочке,\nГде растут кругом грибочки,\nЦифра Три жила-была,\nКруглобока, весела!', '\nСверху — дужка, снизу — дужка,\nПела песенку подружка:\n', '«Раз, два, три — посмотри!\nЭто я, цифра Три!»'],
+        ['Вдруг — кап! Кап! Кап-кап-кап!\n', 'Дождик хлынул на дорожки,\nМокрый-мокрый, ох и ах!', '\nТри летят по небу крошки —\nПтички:', 'раз,', 'два,', 'три!', 'В слезах:\n«Чик-чирик! Чик-чирик!\nПёрышки намокли вмиг!»'],
+        ['Плачет первая пичужка:\n«Чик-чирик! Где домик мой?»\n', '«Не плачь, птичка-веселушка!» —\nЦифра Три бежит стрелой.', '\nТоп-топ-топ — несёт грибок!\n', 'Прыг! — и птичка в уголок,\nПод грибом сидит она:\nСухо! Тучка не страшна!'],
+        ['Плачет птичка тут другая:\n«Чик-чирик! И мне! И мне!»\n', '«Не плачь, птичка дорогая!» —\nТри нашла грибок в траве.', '\nТоп-топ-топ — несёт она!\n', 'Прыг! — и тучка не страшна!\nПод грибом сидит вторая:\n', 'Два гриба!', 'Раз!', 'Два!', '— считаем!'],
+        ['Вот осталось самой крошке\nМокнуть под дождём одной,\nВся дрожит она немножко:\n«Чик-чирик… А где же мой?»', '\nНужен нам ещё грибок!\n', 'Помоги, мой малышок,\nЦифре Три — не опоздай,\nТретий гриб скорей давай!'],
+        ['Прыг! — и крошка под грибом,\nИ у крошки тёплый дом!\n', 'Три гриба!', 'Раз!', 'Два!', 'Три!\n', 'Все сухие, посмотри!', '\nТри гриба и три пичужки —\nНе промокнут, веселушки!\n', 'Ты на пальчики смотри:\nПокажи нам тоже три!', '\n«Спасибо! Спасибо! Чик-чирик!» —\nРадостный раздался крик!'],
+        ['Дождик — кап… кап… — перестал,\nСолнца лучик заиграл!', '\nВышло солнышко, сияет,\nПтички звонко напевают:\n«Чик-чирик! Чик-чирик!\nЧик-чирик!»', '\nЦифра Три с ними поёт,\nВодит дружный хоровод:\n', '«Раз, два, три — посмотри!\nЭто я, цифра Три!»', '\nВот и сказочке конец!']
       ],
       he: [
         ['הָיֹה הָיְתָה בַּיַּעַר הַסִּפְרָה שָׁלוֹשׁ.', 'עֲגַלְגַּלָּה וַעֲלִיזָה: קֶשֶׁת לְמַעְלָה וְקֶשֶׁת לְמַטָּה!', 'הִיא טִיְּלָה לָהּ וְשָׁרָה: ״אַחַת, שְׁתַּיִם, שָׁלוֹשׁ! אֲנִי שָׁלוֹשׁ מִכַּף רֶגֶל וְעַד רֹאשׁ!״'],
@@ -28,7 +30,15 @@ var Tales = (function () {
         ['הַגֶּשֶׁם — טִיף… טִיף… וְנִגְמַר. יָצְאָה הַשֶּׁמֶשׁ!', 'שָׁרוּ הַצִּפּוֹרִים: ״צִיף־צִיף! צִיף־צִיף! צִיף־צִיף!״', 'וְהַסִּפְרָה שָׁלוֹשׁ שָׁרָה אִתָּן: ״אַחַת, שְׁתַּיִם, שָׁלוֹשׁ! אֲנִי שָׁלוֹשׁ מִכַּף רֶגֶל וְעַד רֹאשׁ!״', 'וְזֶה סוֹף הַסִּפּוּר!']
       ],
       /* what happens at each of the phrases above: "do" words are explained in ACT */
-      act: [
+      act: { ru: [
+        ['hello', 'arcs', 'hello'],
+        ['rain', '', 'call', 'fly 0', 'fly 1', 'fly 2', 'shiver'],
+        ['cold 0', 'help', 'hand 0', 'over 0'],
+        ['cold 1', 'help', 'hand 1', 'over 1', '', 'hop 0', 'hop 1', ''],
+        ['cold 2', 'hand 2', 'ask 2'],
+        ['cheer', 'call', 'hop 0', 'hop 1', 'hop 2', '', 'dance', 'fingers', 'sing'],
+        ['sun', 'sing', '', 'sign', 'dance']
+      ], he: [
         ['hello', 'arcs', 'hello'],
         ['rain', '', 'call', 'fly 0', 'fly 1', 'fly 2', 'call', 'shiver'],
         ['cold 0', 'help', 'hand 0', 'over 0'],
@@ -36,8 +46,8 @@ var Tales = (function () {
         ['cold 2', 'hand 2', 'ask 2'],
         ['cheer', 'call', 'hop 0', 'hop 1', 'hop 2', 'dance', 'fingers', 'sing'],
         ['sun', 'sing', 'sign', 'dance']
-      ],
-      draw: { ru: ['Обведи цифру Три пальчиком.', 'Дуга и ещё дуга.', 'Получилось!', 'Вот она, цифра Три.'],
+      ] },
+      draw: { ru: ['Обведи цифру Три пальчиком.', 'Дужка и ещё дужка.', 'Получилось!', 'Вот она, цифра Три.'],
         he: ['צַיְּרוּ בָּאֶצְבַּע אֶת הַסִּפְרָה שָׁלוֹשׁ.', 'קֶשֶׁת וְעוֹד קֶשֶׁת.', 'הִצְלַחְנוּ!', 'הִנֵּה הִיא, הַסִּפְרָה שָׁלוֹשׁ.'] }
     }
   };
@@ -50,6 +60,8 @@ var Tales = (function () {
     return parts;
   }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  /* what the narrator is given: the phrase without its line breaks and without a dash at the edge */
+  function spoken(q) { return q.replace(/\s*\n\s*/g, ' ').replace(/^\s*—\s*|\s*—\s*$/g, '').trim(); }
   function start() { return { hero: 'hero', rain: false, sun: false, sign: false, birds: ['', '', ''], mush: ['', '', ''] }; }
   /* the lasting part of a step: what stays on the picture after it */
   function change(st, act) {
@@ -70,9 +82,9 @@ var Tales = (function () {
      → promise of { done: the tale was heard to the end, drawn: the digit was drawn, helped: the child placed the mushroom } */
   function open(o) {
     return new Promise(function (resolve) {
-      var T = TEXT[o.digit], pages = T[o.lang], A = art(), H = o.hero && A[o.hero] ? o.hero : 'hero', box = document.createElement('div'), L = null, els = {};
+      var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], A = art(), H = o.hero && A[o.hero] ? o.hero : 'hero', box = document.createElement('div'), L = null, els = {};
       var page = 0, turn = 0, gone = false, st = start(), asking = -1, drag = null, res = { done: false, drawn: false, helped: false }, timers = [];
-      box.className = 'tl-box';
+      box.className = 'tl-box' + (/\n/.test(pages.join()) ? ' is-verse' : '');
       box.innerHTML = '<div class="tl-win' + (o.reduce ? ' is-still' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
         '<div class="tl-field"><img class="tl-back" alt="" draggable="false" src="' + A.bg.src + '"><div class="tl-gloom"></div><div class="tl-stage"></div>' +
         '<button type="button" class="tl-listen" aria-label="' + esc(o.listenLabel) + '">' + o.listenIcon + '</button>' +
@@ -158,12 +170,17 @@ var Tales = (function () {
 
       /* ---------- reading ---------- */
       function words(list, i) {
-        text.innerHTML = list.map(function (q, j) { return '<span' + (j === i ? ' class="is-on"' : '') + '>' + esc(q) + '</span>'; }).join(' ');
+        var from = 0, to = list.length, k;
+        win.setAttribute('data-step', (i + 1) + '/' + list.length);
+        for (k = 1; k < list.length; k++) if (list[k].charAt(0) === '\n') { if (k <= i) from = k; else { to = k; break; } }
+        text.innerHTML = list.slice(from, to).map(function (q, j) {
+          return '<span' + (from + j === i ? ' class="is-on"' : '') + '>' + esc(q.trim()).replace(/\n/g, '<br>') + '</span>' + (/\n$/.test(q) ? '<br>' : '');
+        }).join(' ');
       }
       /* says a phrase; without a voice the words stay on the screen long enough to be read aloud by a grown-up */
       function tell(q, least) {
         var t0 = Date.now(), my = turn;
-        return Promise.resolve(o.voice(q)).then(function (heard) {
+        return Promise.resolve(o.voice(spoken(q))).then(function (heard) {
           if (my !== turn || gone) return false;
           return wait(Math.max(0, Math.max(least || 0, heard ? 700 : 900 + q.length * 62) - (Date.now() - t0))).then(function () { return my === turn; });
         });
@@ -171,7 +188,7 @@ var Tales = (function () {
       /* the state in which page n begins */
       function before(n) {
         var s = start(), i;
-        for (i = 0; i < n; i++) T.act[i].forEach(function (w) { change(s, w); });
+        for (i = 0; i < n; i++) acts[i].forEach(function (w) { change(s, w); });
         return s;
       }
       function read(n) {
@@ -184,9 +201,9 @@ var Tales = (function () {
           return pr.then(function (go) {
             if (!go) return false;
             words(pages[n], i);
-            if (T.act[n][i].indexOf('ask') === 0) { ask(+T.act[n][i].split(' ')[1]); return tell(q).then(function () { return false; }); }
-            act(T.act[n][i]);
-            return tell(q, T.act[n][i] === 'arcs' ? 3700 : T.act[n][i] === 'fingers' ? 5000 : 0).then(function (ok) { return ok && wait(i < pages[n].length - 1 ? 180 : 900).then(function () { return my === turn; }); });
+            if (acts[n][i].indexOf('ask') === 0) { ask(+acts[n][i].split(' ')[1]); return tell(q).then(function () { return false; }); }
+            act(acts[n][i]);
+            return tell(q, acts[n][i] === 'arcs' ? 3700 : acts[n][i] === 'fingers' ? 5000 : 0).then(function (ok) { return ok && wait(i < pages[n].length - 1 ? 180 : 900).then(function () { return my === turn; }); });
           });
         }, wait(n ? 250 : 700).then(function () { return my === turn; })).then(function (go) { if (go && my === turn && !gone) forward(); });
       }
@@ -200,7 +217,7 @@ var Tales = (function () {
         var my = turn;
         later(function () {
           if (my !== turn || asking < 0) return;
-          if (!drag) { move(els.mush[asking], 'hop'); if (n < 3) o.voice(pages[page][pages[page].length - 1]); }
+          if (!drag) { move(els.mush[asking], 'hop'); if (n < 3) o.voice(spoken(pages[page][pages[page].length - 1])); }
           nudge(n + 1);
         }, 7000);
       }
@@ -299,7 +316,7 @@ var Tales = (function () {
   function lines(lang) {
     var out = [];
     Object.keys(TEXT).forEach(function (d) {
-      TEXT[d][lang].concat([TEXT[d].draw[lang]]).forEach(function (p) { p.forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
+      TEXT[d][lang].concat([TEXT[d].draw[lang]]).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
     });
     return out;
   }

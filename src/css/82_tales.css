@@ -56,6 +56,8 @@
 .tl-foot { display: flex; align-items: center; gap: 1em; padding: .55em 1em; min-height: 5.6em; }
 .tl-text { flex: 1; margin: 0; font-size: clamp(1.05rem, 3vh, 1.55rem); line-height: 1.35; text-align: center; text-wrap: balance; }
 [dir="rtl"] .tl-text { line-height: 1.6; }
+/* verse: four short lines, and the picture does not jump when the next verse has fewer */
+.is-verse .tl-text { min-height: 5.4em; display: flow-root; align-content: center; }
 .tl-text span { opacity: .62; }
 .tl-text .is-on { opacity: 1; font-weight: 700; }
 .tl-next { flex: none; width: 64px; height: 64px; border: 0; border-radius: 50%; padding: 0; background: var(--good); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 0 #2f8f58; }

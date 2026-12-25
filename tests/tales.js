@@ -39,6 +39,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
     /* the last phrase of the page is on: everything it tells about is there */
     await p.waitForFunction(() => { const s = [...document.querySelectorAll('.tl-text span')]; return s.length && s[s.length - 1].classList.contains('is-on'); }, null, { timeout: 30000 });
     const v = Object.values(await see()); seen[n] = v; ok(JSON.stringify(v) === JSON.stringify(want[n]), 'page ' + n + ': ' + JSON.stringify(v));
+    /* three fingers are up while three things are named, and only then */
+    ok(await p.evaluate(() => !!document.querySelector('.tl-hero.is-three')) === [2, 6, 7].includes(n), 'fingers on page ' + n);
     if (n > 1) { await p.waitForTimeout(n === 5 ? 900 : 650); await shot('page' + n); }
     if (n === 5) {
       const c = s => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.3]; }, s);

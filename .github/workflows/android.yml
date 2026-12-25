@@ -70,7 +70,8 @@ jobs:
           T="$ANDROID_HOME/cmdline-tools/latest/bin" I="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | "$T/sdkmanager" --install emulator platform-tools "$I" > /dev/null
           echo no | "$T/avdmanager" create avd -n tablet -k "$I" -d pixel_tablet
-          nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > out/emulator.txt 2>&1 &
+          # со старым рисованием swiftshader_indirect эмулятор на API 36 посреди проверки закрывался сам, без ошибки и при свободной памяти
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -memory 4096 > out/emulator.txt 2>&1 &
           sleep 15; tail -15 out/emulator.txt; pgrep -f 'avd tablet' > /dev/null
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 out/emulator.txt; exit 1; }
       - name: Проверить

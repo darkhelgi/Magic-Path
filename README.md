@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.66** (первый экран для родителя короче, язык меняется и рядом с почтой и паролем). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.67** (красочная заставка на первой странице: дети идут по тропинке к пещере). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -39,6 +39,7 @@ src/
   privacy/          политика конфиденциальности на трёх языках: одни и те же файлы идут в игру и на privacy.html
   privacy.html, delete-account.html  страницы для взрослых рядом с игрой
   css/              шрифты, основной стиль, стили возраста, званий и шариков
+  art/splash.webp   заставка первой страницы (метка @@IMAGE путь@@); раскладка в css/95_splash.css
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
@@ -66,6 +67,7 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 Свой Chrome можно указать переменной `CHROME=/путь/к/chrome`.
 
 ```
+node tests/splash.js dist/index.html ru shots/splash          # заставка первой страницы: форма не закрывает детей и пещеру (ru или he)
 node tests/exit.js dist/index.html ru shots/exit              # окно выхода и возврат на заглавный экран
 node tests/tasks.js src/js                                   # генерация заданий, без браузера
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)

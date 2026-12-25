@@ -1,0 +1,51 @@
+/* The opening picture (2.67): a girl and a boy on the path that climbs to the crystal cave. Shown while nobody is
+   playing yet: the parent's sign-in, "who is going", the age. After that the scene is the child's own hero again.
+   Upright: the picture is on top, the form below. Lying: the picture fills the page, the form is a card on the right,
+   in Hebrew too, because the children and the cave are on the left of the picture. */
+.splash { display: none; }
+#app[data-phase="who"] { position: relative; isolation: isolate; }
+#app[data-phase="who"] .splash {
+  display: block; position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; direction: ltr;
+  container-type: size; --sx: .32; --sy: .3;
+}
+/* covers its box like object-fit: cover, but the lights below stay on the lantern and the cave at any size */
+.sp-in {
+  --w: max(100cqw, 177.78cqh); --h: calc(var(--w) * .5625);
+  position: absolute; width: var(--w); height: var(--h);
+  left: calc((100cqw - var(--w)) * var(--sx)); top: calc((100cqh - var(--h)) * var(--sy));
+}
+.sp-in img { display: block; width: 100%; height: 100%; }
+.sp-in i { position: absolute; border-radius: 50%; aspect-ratio: 1; transform: translate(-50%, -50%); mix-blend-mode: screen; animation: sp-glow 5s ease-in-out infinite; }
+.sp-in .sp-cave { left: 34%; top: 13%; width: 15%; background: radial-gradient(closest-side, rgba(150, 120, 255, .75), rgba(90, 200, 255, .25) 55%, transparent); }
+.sp-in .sp-lamp { left: 41.3%; top: 79%; width: 12%; background: radial-gradient(closest-side, rgba(255, 205, 90, .7), rgba(255, 180, 60, .2) 55%, transparent); animation-duration: 3.4s; }
+.sp-in .sp-fly { width: .9%; background: radial-gradient(closest-side, #fffbd6, rgba(255, 224, 110, .8) 45%, transparent); animation: sp-fly 9s ease-in-out infinite; }
+@keyframes sp-glow { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes sp-fly { 0%, 100% { opacity: 0; transform: translate(0, 0); } 25% { opacity: 1; } 50% { opacity: .5; transform: translate(260%, -420%); } 75% { opacity: 1; } 90% { opacity: 0; transform: translate(-120%, -700%); } }
+
+/* the buttons keep to the right in both languages: the cave is on the left */
+#app[data-phase="who"] .bar { background: none; justify-content: right; }
+#app[data-phase="who"] .bar .brand { display: none; }
+#app[data-phase="who"] .bar .tool { background: rgba(14, 42, 36, .82); }
+#app[data-phase="who"] .scene { background: none; pointer-events: none; } /* its row runs under the card and must not take the taps */
+#app[data-phase="who"] .savewarn { pointer-events: auto; }
+#app[data-phase="who"] .scene canvas { visibility: hidden; }
+
+@media (orientation: portrait), (max-width: 699px) {
+  #app[data-phase="who"] .splash { grid-row: 1 / 3; grid-column: 1; }
+  #app[data-phase="who"] .splash::after { content: ''; position: absolute; inset: auto 0 0; height: 14%; background: linear-gradient(transparent, var(--moss)); }
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  #app[data-phase="who"] .splash { --sx: .1; }
+  #app[data-phase="who"] #panel {
+    grid-row: 2 / 4; grid-column: 1; justify-self: right; align-self: center;
+    width: min(46%, 540px); max-height: calc(100% - 16px); margin: 0 16px 16px; padding: 20px 22px;
+    border-radius: 26px; background: rgba(14, 42, 36, .9); box-shadow: 0 12px 34px rgba(8, 24, 20, .5);
+  }
+  #app[data-phase="who"] .scene { grid-row: 2; grid-column: 1; }
+  #app[data-phase="who"] .savewarn { right: calc(min(46%, 540px) + 28px); } /* beside the card, not over it */
+  #app[data-phase="who"] .intro.is-start h1 { font-size: clamp(2.2rem, 4.6vw, 3.8rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-in i { animation: none; opacity: .6; }
+  .sp-in .sp-fly { display: none; }
+}

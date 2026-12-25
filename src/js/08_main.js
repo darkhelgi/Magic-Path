@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.66';
+  var GAME_VERSION = '2.67';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2117,7 +2117,7 @@
       i.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) go(e); });
     });
   }
-  function setPhase(p) { S.phase = p; app.setAttribute('data-phase', p); }
+  function setPhase(p) { S.phase = p; app.setAttribute('data-phase', p); if (p === 'who') panel.scrollTop = 0; }
   function updateBar() {
     $('steps').innerHTML = S.phase === 'won' ? tr('Пройдено!') : S.phase === 'lost' ? tr('Не пройдено')
       : tr('<span><span class="long">Уровень </span><span class="short">Ур. </span>') + S.level + '</span>';

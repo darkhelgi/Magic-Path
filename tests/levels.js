@@ -67,7 +67,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     await T(`(function () { var l = S.level = topLevel(), ks = smallKeys(l), pr = smallProg(l), q = smallRec(); chosenLevel = l; q.passed[l] = ${passed};
       ks.forEach(function (k) { pr[k] = { p: 50 * ${pct} / 100, r: 0, w: 0 }; }); startGame(); S.done = S.total; S.right = S.total; finish(run); })()`);
     await p.waitForFunction(() => document.querySelector('.road'), null, { timeout: 15000 }); await p.waitForTimeout(500);
-    return T('({ top: topLevel(), opened: S.opened, school: P.level, chosen: chosenLevel, goal: (document.querySelector(".ebar") || { parentNode: { getAttribute: function () { return ""; } } }).parentNode.getAttribute("aria-label") })');
+    return T('({ top: topLevel(), opened: S.opened, school: P.level, chosen: chosenLevel, goal: (document.querySelector(".goal") || { getAttribute: function () { return ""; } }).getAttribute("aria-label") })');
   };
   let q = res.at79 = await walk(79.5, 2); ok(q.top === 1 && !q.opened, '79% opened'); await shot('end79');
   q = res.twoPaths = await walk(95, 1); ok(q.top === 1, 'opened after two paths');

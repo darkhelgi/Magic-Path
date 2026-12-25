@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.67';
+  var GAME_VERSION = '2.68';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -3527,21 +3527,22 @@
     var m = mastery(level);
     return passedAt(level) >= FORESTS && m.known >= m.need;
   }
-  /* what is still needed for the next level, said in plain words (2.39; it was "усвоено 12 из 40 (нужно 30)") */
+  /* what is still needed for the next level, said in plain words (2.39; it was "усвоено 12 из 40 (нужно 30)").
+     2.68: "9 tasks" were in fact letters and groups of sums, so they are called that; goalWindow() shows which ones */
   function masteryLine(level, child) {
     var m = mastery(level), n = Math.min(passedAt(level), FORESTS), left = Math.max(0, m.need - m.known), pl = Math.max(0, FORESTS - n), nx = level + 1;
     /* ages 3–4 count in percent (2.40), not in tasks: the parents read the percent, the child hears "a little more" */
     if (ST <= 2 && !child) return LANG === 'he' ? 'עַד רָמָה ' + (level + 1) + ': נִלְמְדוּ ' + m.known + '% (צָרִיךְ ' + m.need + '%), שְׁבִילִים ' + n + ' מִתּוֹךְ ' + FORESTS + '.'
       : 'До уровня ' + (level + 1) + ': усвоено ' + m.known + '% (нужно ' + m.need + '%), пройдено троп ' + n + ' из ' + FORESTS + '.';
     if (LANG === 'he') {
-      var hl = ST <= 2 ? 'עוֹד קְצָת' : left === 1 ? 'עוֹד מְשִׂימָה אַחַת' : 'עוֹד ' + left + ' מְשִׂימוֹת', hp = pl === 1 ? 'עוֹד שְׁבִיל אֶחָד' : 'עוֹד ' + pl + ' שְׁבִילִים';
+      var hl = ST <= 2 ? 'עוֹד קְצָת' : 'אוֹתִיּוֹת וְתַרְגִּילִים', hp = pl === 1 ? 'עוֹד שְׁבִיל אֶחָד' : 'עוֹד ' + pl + ' שְׁבִילִים';
       if (!left && !pl) return 'רָמָה ' + nx + ' כִּמְעַט פְּתוּחָה!';
-      return 'כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + nx + ', ' + (left ? 'צָרִיךְ לִלְמֹד ' + hl + (pl ? ' וְלַעֲבֹר ' + hp : '') : 'צָרִיךְ לַעֲבֹר ' + hp) + '.';
+      return 'כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + nx + ', ' + (left ? 'צָרִיךְ לִלְמֹד ' + hl + (pl ? ' וְלַעֲבֹר ' + hp : '') : 'צָרִיךְ לַעֲבֹר ' + hp) + '.' + (left && ST > 2 ? ' נִשְׁאַר לִלְמֹד ' + left + '.' : '');
     }
     if (!left && !pl) return 'Уровень ' + nx + ' вот-вот откроется!';
     var paths = pl + ' ' + ruNoun(pl, ['тропу', 'тропы', 'троп']);
-    return 'Чтобы открыть уровень ' + nx + ', ' + (left ? 'нужно выучить ещё ' + (ST <= 2 ? 'немного' : left + ' ' + ruNoun(left, ['задание', 'задания', 'заданий'])) +
-      (pl ? ' и пройти ещё ' + paths : '') : 'осталось пройти ещё ' + paths) + '.';
+    return 'Чтобы открыть уровень ' + nx + ', ' + (left ? 'нужно выучить ' + (ST <= 2 ? 'ещё немного' : 'буквы и примеры') +
+      (pl ? ' и пройти ещё ' + paths : '') : 'осталось пройти ещё ' + paths) + '.' + (left && ST > 2 ? ' Осталось выучить ' + left + '.' : '');
   }
   /* how many paths today, for the footprints on the end screen */
   function pathsLine(n) {
@@ -4296,6 +4297,40 @@
   function chip(inner, say, cls) {
     return '<button type="button" class="' + (cls || 'echip') + '" data-say="' + esc(say) + '" aria-label="' + esc(say) + '">' + inner + '</button>';
   }
+  function goalKnown(m) {
+    if (ST <= 2) return ruHe('Выучено', 'נִלְמַד');
+    return ruHe('Выучено ', 'נִלְמְדוּ ') + Math.min(m.known, m.need) + ruHe(' из ', ' מִתּוֹךְ ') + m.need;
+  }
+  function goalPaths(n) { return ruHe('Тропы: ', 'שְׁבִילִים: ') + n + ruHe(' из ', ' מִתּוֹךְ ') + FORESTS; }
+  /* 2.68: which letters and sums the next level waits for; a tile fills up with right answers and is green when learned */
+  function goalWindow(level) {
+    if (document.querySelector('.exitbox')) return;
+    var m = mastery(level), n = Math.min(passedAt(level), FORESTS), sums = /^([+−])(\d+)$/;
+    var keys = levelKeys(level), groups = [
+      [ruHe('Буквы', 'אוֹתִיּוֹת'), keys.filter(function (k) { return !sums.test(k) && !Logic.isSyl(k); })],
+      [ruHe('Слоги', 'נִקּוּד'), keys.filter(function (k) { return !sums.test(k) && Logic.isSyl(k); })],
+      [ruHe('Сложение', 'חִבּוּר'), keys.filter(function (k) { return k.charAt(0) === '+'; })],
+      [ruHe('Вычитание', 'חִסּוּר'), keys.filter(function (k) { return k.charAt(0) === '−'; })]
+    ];
+    function tile(k) {
+      var g = P.prog[k], p = g ? Math.min(100, Math.round(100 * g.p / KNOWN_AT)) : 0, q = sums.exec(k), b = q ? +q[2] : 0;
+      var name = !q ? k : b === 0 ? ruHe('до 5', 'עַד 5') : '<span dir="ltr">' + (b * 5 + 1) + '–' + (b * 5 + 5) + '</span>';
+      return '<li class="gtile' + (q ? ' is-sum' : '') + (p >= 100 ? ' is-known' : '') + '" style="--p:' + p + '%">' + name +
+        (p >= 100 ? '<span class="sr">' + ruHe(', выучено', ', נִלְמַד') + '</span>' : '') + '</li>';
+    }
+    var box = document.createElement('div'); box.className = 'exitbox goalbox';
+    box.innerHTML = '<div class="ecard2" role="dialog" aria-modal="true" aria-label="' + ruHe('До уровня ', 'עַד רָמָה ') + (level + 1) + '"><h2>' +
+      ruHe('До уровня ', 'עַד רָמָה ') + (level + 1) + '</h2>' +
+      '<p>' + ruHe('Нужно выучить любые ', 'צָרִיךְ לִלְמֹד ') + m.need + ruHe('', ' מִתּוֹכָם') + '. ' + ruHe('Уже выучено: ', 'כְּבָר נִלְמְדוּ: ') + m.known + '.</p>' +
+      groups.map(function (g) { return g[1].length ? '<div class="ggroup"><h3>' + g[0] + '</h3><ul>' + g[1].map(tile).join('') + '</ul></div>' : ''; }).join('') +
+      '<p>' + ruHe('Верные ответы красят квадратик в зелёный.', 'תְּשׁוּבוֹת נְכוֹנוֹת צוֹבְעוֹת אֶת הָרִבּוּעַ בְּיָרֹק.') + ' ' + goalPaths(n) + '.</p>' +
+      '<div class="ebtns"><button type="button" class="e-no">' + ruHe('Понятно', 'הֵבַנְתִּי') + '</button></div></div>';
+    document.body.appendChild(box);
+    function close() { Voice.stop(); box.remove(); }
+    box.querySelector('.e-no').addEventListener('click', close);
+    box.addEventListener('click', function (e) { if (e.target === box) close(); });
+    box.querySelector('.e-no').focus({ preventScroll: true });
+  }
   function renderEnd() {
     var won = S.phase === 'won', n = Math.min(passedAt(S.level), FORESTS), he = LANG === 'he';
     var prize = '', signs = '', goal = '', hint = '';
@@ -4339,8 +4374,12 @@
         : 'Большой монстр ушёл, но обещал вернуться. Победи его — и откроется уровень ' + (S.level + 1) + '.');
     else if (won && !S.opened && S.level === topLevel() && S.level < levelCount()) {
       var m = mastery(S.level), pct = Math.min(100, Math.round(100 * m.known / Math.max(1, m.need))), dots = '';
+      var part = function (cap, inner) { return '<span class="gpart"><span class="grow">' + inner + '</span><small>' + cap + '</small></span>'; };
       for (var d = 0; d < FORESTS; d++) dots += '<span class="edot' + (d < n ? ' on' : '') + '"></span>';
-      goal = chip('<span class="ebar"><i style="width:' + Math.max(4, pct) + '%"></i></span>' + dots + ico('lock') + '<b style="font-size:1.4rem">' + (S.level + 1) + '</b>', masteryLine(S.level, true));
+      goal = chip(ico('lock') + '<b style="font-size:1.4rem">' + (S.level + 1) + '</b>' +
+        part(goalKnown(m), (ST <= 2 ? '' : '<span class="gkind">' + (he ? 'א' : 'А') + '</span><span class="gkind" dir="ltr">1+2</span>') +
+          '<span class="ebar"><i style="width:' + Math.max(4, pct) + '%"></i></span>') +
+        part(goalPaths(n), ico('foot') + dots), masteryLine(S.level, true), 'echip goal');
     }
     var easier = !won && S.level > 1 && (P.fails[S.level] || 0) >= 2;
     /* the three ways on: a picture of the place and one sign; the words are for the grown-ups and the voice */
@@ -4369,7 +4408,10 @@
       b.addEventListener('click', function () { startGame(b.getAttribute('data-kind')); });
     });
     Array.prototype.forEach.call(panel.querySelectorAll('[data-say]'), function (b) {
-      b.addEventListener('click', function () { Voice.say([b.getAttribute('data-say')]); });
+      b.addEventListener('click', function () {
+        if (ST > 2 && b.classList.contains('goal')) goalWindow(S.level);
+        Voice.say([b.getAttribute('data-say')]);
+      });
     });
     var pc = $('end-prize');
     if (pc) {
@@ -5464,7 +5506,7 @@
       add(S_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
       for (var bl2 = 2; bl2 <= LEVELS; bl2++) add(S_WHOLE, 'Победи его — и откроется уровень ' + bl2 + '.');
       add(S_WHOLE, 'Привет!'); GREET_NAMES.forEach(function (gn) { add(S_WHOLE, 'Привет, ' + gn + '!'); });
-      add(S_WHOLE, 'нужно выучить ещё немного'); add(S_WHOLE, 'нужно выучить ещё'); ['задание', 'задания', 'заданий'].forEach(function (z) { add(S_WHOLE, z); });
+      add(S_WHOLE, 'нужно выучить ещё немного'); add(S_WHOLE, 'нужно выучить буквы и примеры'); add(S_WHOLE, 'Осталось выучить');
       for (var pt = 1; pt <= FORESTS; pt++) { var pw = pt + ' ' + ruNoun(pt, ['тропу', 'тропы', 'троп']) + '.'; add(S_WHOLE, 'и пройти ещё ' + pw); add(S_WHOLE, 'осталось пройти ещё ' + pw); }
     } else {
       /* Hebrew: a number takes the gender of what is counted, a short form before a noun and a joined preposition,
@@ -5501,8 +5543,7 @@
       add(H_WHOLE, tr('Ездовое животное где-то рядом — может встретиться на любой тропе. ').trim());
       add(H_WHOLE, tr('Зато в сундуке ') + WANDS_PER_CHEST + ' שַׁרְבִיטֵי קֶסֶם.');
       for (hl = 2; hl <= LEVELS; hl++) ['כְּדֵי לִפְתֹּחַ אֶת רָמָה ' + hl + ',', 'רָמָה ' + hl + ' כִּמְעַט פְּתוּחָה!', 'נַצְּחוּ אוֹתָהּ — וְתִפָּתַח רָמָה ' + hl + '.'].forEach(function (q) { add(H_WHOLE, q); });
-      add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד קְצָת'); add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד מְשִׂימָה אַחַת'); add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד'); add(H_WHOLE, 'מְשִׂימוֹת');
-      for (hq = 2; hq <= 20; hq++) add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד ' + hq + ' מְשִׂימוֹת');
+      add(H_WHOLE, 'צָרִיךְ לִלְמֹד עוֹד קְצָת'); add(H_WHOLE, 'צָרִיךְ לִלְמֹד אוֹתִיּוֹת וְתַרְגִּילִים'); add(H_WHOLE, 'נִשְׁאַר לִלְמֹד');
       for (hq = 1; hq <= FORESTS; hq++) ['וְלַעֲבֹר עוֹד ', 'צָרִיךְ לַעֲבֹר עוֹד '].forEach(function (q) { add(H_WHOLE, q + (hq === 1 ? 'שְׁבִיל אֶחָד.' : hq + ' שְׁבִילִים.')); });
       add(H_WHOLE, 'עָזַר לִמְצֹא:'); add(H_WHOLE, 'כַּמָּה הֲבָרוֹת יֵשׁ בַּמִּלָּה?');
     }

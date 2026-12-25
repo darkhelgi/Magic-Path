@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.67** (красочная заставка на первой странице: дети идут по тропинке к пещере). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.68** (наряды названы одеждой; в конце тропы видно, какие буквы и примеры осталось выучить до нового уровня). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

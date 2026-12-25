@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
   await p.click('#btn-go'); await p.waitForTimeout(1500);
   let coins = 0, shots = 0, answered = 0; const bad = [];
   for (let i = 0; i < 300 && answered < 25; i++) {
-    if (await p.$('.bl-close')) { await p.click('.bl-close'); await p.waitForTimeout(500); continue; }
+    if (await p.$('.bl-close, .tl-close')) { await p.click('.bl-close, .tl-close'); await p.waitForTimeout(500); continue; }
     const st = await p.evaluate(() => {
       const a = document.querySelectorAll('.answer:not([disabled])'); if (!a.length) return null;
       const c = [...document.querySelectorAll('.coins .coin')].map(e => +e.dataset.d);

@@ -90,7 +90,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   ok(await T('topLevel() === 1 && P.level === 1') && await p.$$eval('.level', l => l.length) === 5, 'age 5 starts at 1 of 5');
   /* a save from before 2.40: the paths walked and what was learned count for level 1 */
   res.old = await T('(function () { var keep = P, o = JSON.parse(JSON.stringify(blank())); delete o.small; o.passed = { 1: 7 }; o.prog = { "look:color": { p: 100, r: 0, w: 0 } }; ST = 1; P = clean(o); var r = [topLevel(), passedAt(1), smallPct(1)]; P = keep; setStage(); return r; })()');
-  ok(res.old.join() === '1,7,11', 'old save');
+  ok(res.old.join() === '1,7,8', 'old save');
   console.log(JSON.stringify({ errs, bad, res }, null, 1));
   await b.close(); fs.rmSync(dir, { recursive: true });
   if (errs.length || bad.length) process.exit(1);

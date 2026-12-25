@@ -63,7 +63,7 @@ const fs = require('fs');
         const e = set && set.length ? set[0] : document.querySelector('[data-pan="right"] .sc-item:not(.is-lock)');
         if (e) e.classList.add('bot-next');
       }
-      const pri = ['.sc-next', '.bot-next', '.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.answer:not(.is-gone)', '.prize', '#btn-easier', '#btn-bonus', '.road', '.go'];
+      const pri = ['.tl-next', '.sc-next', '.bot-next', '.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.answer:not(.is-gone)', '.prize', '#btn-easier', '#btn-bonus', '.road', '.go'];
       let cands = [];
       for (const sel of pri) { if (sel === '.prize' && Math.random() < 0.75) continue; cands = Array.from(document.querySelectorAll(sel)).filter(vis); if (cands.length) break; }
       let target = null;

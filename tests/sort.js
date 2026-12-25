@@ -17,7 +17,7 @@ const { chromium } = require('playwright'), buildShape = require('./build_shape'
   const center = async el => { const r = await el.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const res = { errs, sorted: 0, question: null, feedback: null, wrongBack: null };
   for (let i = 0; i < 400 && res.sorted < 2; i++) {
-    if (await p.$('.bl-close')) { await p.click('.bl-close'); await p.waitForTimeout(500); continue; }
+    if (await p.$('.bl-close, .tl-close')) { await p.click('.bl-close, .tl-close'); await p.waitForTimeout(500); continue; }
     if (await p.$('#sbox .sitem:not(.is-in)') && await p.evaluate(() => document.querySelector('.answer') && !document.querySelector('.answer').disabled)) {
       res.question = await p.textContent('.question');
       if (!res.sorted) await p.screenshot({ path: out + '-1.png' });

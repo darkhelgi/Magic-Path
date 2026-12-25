@@ -241,5 +241,5 @@ var Write = (function () {
     c.shadowBlur = 0;
   }
   return { score: score, judge: judge, paint: paint, glyph: glyph, N: N, trail: trail, traced: traced,
-    maskOf: function (paintFn) { return blankMask(paintFn); }, forget: function () { cache = {}; } };
+    maskOf: function (paintFn) { return blankMask(paintFn); }, forget: function () { cache = {}; dotCache = {}; } };
 })();

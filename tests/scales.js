@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
   await p.click('#btn-go'); await p.waitForTimeout(1500);
   if (!process.env.WALK) await p.evaluate(() => ZL_scales());
   for (let i = 0; i < 300 && !(await p.$('.sc-field')); i++) {
-    if (await p.$('.bl-close')) { await p.click('.bl-close'); continue; }
+    if (await p.$('.bl-close, .tl-close')) { await p.click('.bl-close, .tl-close'); continue; }
     if (await p.$('#sbox')) { for (let k = 0; k < 40 && await p.$('#sbox .sitem:not(.is-in)'); k++) { await p.click('#sbox .sitem:not(.is-in)'); const bs = await p.$$('.sbin'); await bs[k % bs.length].click(); await p.waitForTimeout(150); } }
     const a = await p.$$('.answer:not([disabled]):not([hidden])');
     if (a.length) await a[0].click().catch(() => {}); else { const r = await p.$('.road'); if (r) await r.click(); }

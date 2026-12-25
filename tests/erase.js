@@ -90,7 +90,7 @@ async function run(part) {
     d = await dump(); ok(!d.users['one@example.com'] && !d.kids.length && !Object.keys(d.saves).length, 'the account is gone from the server');
     ok(await A.isVisible('#acc-new') && await A.textContent('#acc-msg'), 'the first screen says so');
     ok(!/one@example|Carl/.test(await A.evaluate(() => JSON.stringify(localStorage))), 'nothing left on the device');
-    if (lang === 'he') ok(!/[А-Яа-яЁё]/.test(t), 'Russian in the Hebrew window');
+    if (lang === 'he') ok(!/[А-Яа-яЁё]/.test(t.replace('Русский', '')), 'Russian in the Hebrew window');
 
     /* the other device: the cloud does not know the account any more */
     await again(B); await family(B); await bye(B, 'bye', P); ok((await saved(B)).parents.length === 1, 'asked first'); await shot(B, 'here');

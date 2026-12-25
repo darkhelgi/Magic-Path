@@ -32,6 +32,12 @@ async function run(part) {
     if (he) ok(!/[А-Яа-яЁё]/.test((await A.textContent('#parents-body')).replace(/Папа/g, '')), 'Russian in the Hebrew page');
     await A.click('[data-stats="0"]'); ok(await stat(A) === '0' && !await A.$('#stats-ask') && !await A.$('#stats-on:checked') && !A.sent, 'a no');
     await A.click('#ptab-settings'); await A.click('#stats-on'); await A.waitForTimeout(500); ok(await stat(A) === '1' && A.sent === 1, 'a yes in the settings');
+    /* the first screen (2.66): what the account is for stands under the fields, the language is changed beside them and what is typed stays */
+    const F = await dev(), top = (p, q) => p.$eval(q, e => e.getBoundingClientRect().top); ok(await top(F, '#acc-form .hint') > await top(F, '#acc-pass') && await top(F, '#acc-lang') < await top(F, '#acc-mail'), 'the order on the first screen');
+    ok(await F.textContent('#acc-lang') === await F.textContent('#lang-label'), 'the two language buttons differ');
+    await F.fill('#acc-mail', 'typed@example.com'); await F.fill('#acc-pass', P); await F.check('#acc-stats'); await F.click('#acc-lang');
+    ok(await F.evaluate(() => LANG) === (he ? 'ru' : 'he') && await F.inputValue('#acc-mail') === 'typed@example.com' && await F.inputValue('#acc-pass') === P && await F.isChecked('#acc-stats'), 'lost with the language');
+    await F.click('#acc-lang'); ok(await F.evaluate(() => LANG) === lang, 'back to the language'); if (he) ok(!/[А-Яа-яЁё]/.test((await F.textContent('#panel')).replace('Русский', '')), 'Russian on the Hebrew first screen');
     /* the form of a new account: the box is empty, and what it says is kept */
     for (const yes of [false, true]) {
       const B = await dev(); ok(!await B.isChecked('#acc-stats'), 'ticked in advance'); if (yes) { await B.check('#acc-stats'); await shot(B, 'form'); }

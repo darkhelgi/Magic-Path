@@ -108,6 +108,8 @@
 /* the parent's account: the same window on the first screen and on the parents' page */
 .acc { display: grid; gap: 14px; width: 100%; max-width: 440px; }
 .acc:has(.acc-two) { max-width: 640px; }
+/* the heading of the first screen with the language button beside it */
+.acc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; width: 100%; }
 .acc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
 .acc-f { display: grid; gap: 6px; text-align: start; }
 .acc-f label { color: var(--stone); }
@@ -125,6 +127,7 @@
 .tool.is-main { border-color: var(--firefly); background: var(--firefly); color: var(--ink); font-weight: 700; }
 .acc-links .linkish { min-height: 32px; color: var(--firefly); }
 #start-acc, #family-acc { display: grid; gap: 12px; justify-items: center; justify-self: center; width: 100%; max-width: 640px; text-align: center; }
+#start-acc .acc .hint { max-width: none; margin: 0; text-align: start; }
 #start-acc h3, #family-acc h3 { margin: 0; font-size: 1.3rem; }
 #start-acc .row, #family-acc .row { justify-content: center; }
 .fam-mail { overflow-wrap: anywhere; }

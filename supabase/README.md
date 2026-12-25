@@ -33,7 +33,7 @@ Supabase может показать предупреждение про `tropin
 1. Войти в аккаунт Google игры, не в личный.
 2. Включить в нём двухэтапную аутентификацию, потом открыть https://myaccount.google.com/apppasswords и создать пароль приложения с названием Supabase. Это 16 букв, они видны один раз.
 3. В Supabase открыть **Authentication → Emails → SMTP Settings**, включить **Enable custom SMTP** и заполнить:
-   - Sender email: `magicpath.game@gmail.com`; Sender name: `Заколдованная тропинка`;
+   - Sender email: `magicpath.game@gmail.com`; Sender name: `Magic Path` (одно имя для писем на обоих языках);
    - Host: `smtp.gmail.com`; Port: `465`;
    - Username: `magicpath.game@gmail.com`; Password: пароль приложения без пробелов.
 4. Там же, на вкладке **Templates**, заменить три письма целиком (тема и текст):

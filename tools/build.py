@@ -7,7 +7,8 @@
                                         + dist/zakoldovannaya-tropinka-<версия>-windows.zip
 
 Игра по-прежнему один файл: src/index.html — каркас страницы, а метки @@INLINE путь@@
-заменяются содержимым файлов из src/ (код, стили, картинки-JSON) байт в байт.
+заменяются содержимым файлов из src/ (код, стили, картинки-JSON) байт в байт,
+а метки @@IMAGE путь.webp@@ — самой картинкой в base64.
 Голос рассказчика (2.39): если есть src/voice/voice.zip (его сохраняет recorder.html), он встраивается
 в игру base64 на место метки @@VOICEPACK@@. Список фраз для recorder.html — src/voice/lines.json,
 его обновляет node tools/voice_lines.js после изменений в том, что говорит рассказчик.
@@ -25,6 +26,11 @@ def read(path):
         return f.read()
 
 
+def image(m):
+    with open(os.path.join(SRC, m.group(1)), 'rb') as f:
+        return 'data:image/webp;base64,' + base64.b64encode(f.read()).decode('ascii')
+
+
 def inline_page(name):
     page = read(os.path.join(SRC, name))
 
@@ -32,8 +38,9 @@ def inline_page(name):
         return read(os.path.join(SRC, m.group(1)))
 
     html, n = re.subn(r'@@INLINE ([^@]+)@@', inline, page)
-    if '@@INLINE' in html:
-        sys.exit('в src/%s осталась незаменённая метка @@INLINE' % name)
+    html = re.sub(r'@@IMAGE ([^@]+\.webp)@@', image, html)
+    if '@@INLINE' in html or '@@IMAGE' in html:
+        sys.exit('в src/%s осталась незаменённая метка @@INLINE или @@IMAGE' % name)
     for mark, value in site_marks().items():
         html = html.replace(mark, value)
     return html, n

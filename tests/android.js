@@ -34,14 +34,14 @@ async function page() {
   const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r, no) => { ws.onopen = r; ws.onerror = no; });
   let n = 0; const asked = {}, errs = [];
   ws.onmessage = e => { const m = JSON.parse(e.data); if (asked[m.id]) asked[m.id](m); if (m.method === 'Runtime.exceptionThrown') errs.push(m.params.exceptionDetails.exception ? m.params.exceptionDetails.exception.description : m.params.exceptionDetails.text); };
-  const cmd = (method, params) => new Promise((r, no) => { const id = ++n; const t = setTimeout(() => no(new Error(method + ': no answer')), 30000); asked[id] = m => { clearTimeout(t); delete asked[id]; r(m.result || {}); }; ws.send(JSON.stringify({ id, method, params })); });
+  const cmd = (method, params) => new Promise((r, no) => { const id = ++n; const t = setTimeout(() => no(new Error(method + ': no answer')), 90000); asked[id] = m => { clearTimeout(t); delete asked[id]; r(m.result || {}); }; ws.send(JSON.stringify({ id, method, params })); });
   await cmd('Runtime.enable');
   const run = async (f, ...a) => {
     const r = await cmd('Runtime.evaluate', { expression: '(' + f + ')(' + a.map(x => JSON.stringify(x)).join(',') + ')', awaitPromise: true, returnByValue: true, userGesture: true });
     if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text); return r.result && r.result.value;
   };
   const see = sel => run(s => { const e = document.querySelector(s); return !!(e && e.getClientRects().length); }, sel);
-  const seen = sel => until(() => see(sel), sel);
+  const seen = (sel, ms) => until(() => see(sel), sel, ms);
   const click = async sel => { await seen(sel); await run(s => document.querySelector(s).click(), sel); await wait(400); };
   const fill = (sel, v) => run((s, x) => { document.querySelector(s).value = x; }, sel, v);
   return { run, see, seen, click, fill, errs, close: () => ws.close() };
@@ -56,7 +56,7 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   sh('pm uninstall ' + APP); sh('rm -f /sdcard/Download/tropinka-*');
   console.log(adb('install', '-r', APK)); const t0 = Date.now(); console.log(start()); await wait(700); shot('0-loading');
   let p = await page();
-  await p.seen('#acc-new'); console.log('  the first screen after', Date.now() - t0, 'ms');
+  await p.seen('#acc-new', 120000); /* the page is one file of more than 60 MB, a slow virtual device needs over half a minute for it */ console.log('  the first screen after', Date.now() - t0, 'ms');
   console.log(' ', await p.run(() => navigator.userAgent), await p.run(() => innerWidth + 'x' + innerHeight + ' of ' + screen.width + 'x' + screen.height + ', x' + devicePixelRatio));
   ok(await p.run(() => location.href) === 'https://appassets.androidplatform.net/index.html' && await p.run(() => isSecureContext), 'the page has its own secure address');
   ok(!/pixel|sdk_|Build\//i.test(await p.run(() => navigator.userAgent)), 'the page does not tell the model of the device');
@@ -68,6 +68,7 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   const h = await p.run(() => innerHeight);
   const at = await p.run(() => { const q = document.querySelector('#acc-mail').getBoundingClientRect(); return [(q.x + q.width / 2) * devicePixelRatio, (q.y + q.height / 2) * devicePixelRatio]; });
   sh('input tap ' + at.map(Math.round).join(' ')); await wait(3000);
+  await until(() => p.run(x => innerHeight < x, h), 'the page to give room to the keyboard', 20000); await wait(500);
   const kb = /mInputShown=true/.test(sh('dumpsys input_method | grep mInputShown')), room = await p.run(() => { const q = document.activeElement.getBoundingClientRect(); return [innerHeight, Math.round(q.bottom), document.activeElement.id]; });
   shot('2-keyboard'); console.log('  keyboard:', kb, 'page height', h, '→', room.join(' '));
   if (kb) { ok(room[2] === 'acc-mail' && room[0] < h && room[1] <= room[0], 'the keyboard does not cover the field'); await back(); ok(inFront() && !await p.see('.exitbox'), 'back only hides the keyboard'); }

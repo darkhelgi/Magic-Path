@@ -97,7 +97,7 @@
 
   /* Kept on this device between games: trouble statistics, magic wands, stars. */
   function blank() {
-    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, prog: {}, small: {}, signs: {}, wands: 0, stars: 0, level: 1, passed: {},
+    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, prog: {}, small: {}, signs: {}, tales: {}, wands: 0, stars: 0, level: 1, passed: {},
       hero: Hero.fresh('girl'), items: [], lost: [], mounts: [], rig: null, wrongs: 0, clean: 0, perfect: 0, sinceMount: 99, rankSeen: 1 };
   }
   /* The hero, the things and the animals are shared; levels and statistics are kept per language.
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -2315,7 +2315,7 @@
       '<p class="copy" dir="ltr">© ' + AUTHORS + ' · ' + GAME_VERSION + '</p>' +
       tr('<div class="levels" role="group" aria-label="Уровень">') + tiles + '</div>' +
       tr('<button type="button" class="go" id="btn-go">В путь!</button>') +
-      (ST <= 2 ? '<div class="row">' + Tales.list(LANG).map(function (d) { return '<button type="button" class="tool is-tale" data-tale="' + d + '"><span>' + taleTitle(d) + '</span></button>'; }).join('') + '</div>' : '') +
+      (talesOpen() ? '<div class="row"><button type="button" class="tool is-tale" id="btn-tales">' + Tales.BOOK + '<span>' + (LANG === 'he' ? 'הַסִּפּוּרִים שֶׁלִּי' : 'Мои сказки') + '</span></button></div>' : '') +
       tr('<div class="row"><button type="button" class="tool" id="btn-hero"><span>Мой герой</span></button>') +
       tr('<button type="button" class="tool" id="btn-rating"><span>Доска героев</span></button>') +
       '<button type="button" class="tool" id="btn-map"><span>' + (LANG === 'he' ? 'מַפָּה' : 'Карта') + '</span></button>' +
@@ -2324,7 +2324,7 @@
       '<p class="hint" id="idle-note" hidden></p>' +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
       '</section>';
-    Array.prototype.forEach.call(panel.querySelectorAll('[data-tale]'), function (b) { b.addEventListener('click', function () { Sfx.unlock(); runTale(b.getAttribute('data-tale')); }); });
+    if ($('btn-tales')) $('btn-tales').addEventListener('click', function () { Voice.stop(); renderTales(); });
     $('btn-hero').addEventListener('click', function () { Voice.stop(); renderHero(); });
     $('btn-rating').addEventListener('click', function () { Voice.stop(); renderRating(); });
     $('btn-album').addEventListener('click', function () { Voice.stop(); renderAlbum(); });
@@ -2794,6 +2794,36 @@
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
     drawMap(cv);
     $('btn-back').addEventListener('click', function () { renderStart(); });
+    updateBar(); updateSound();
+  }
+  /* the album of tales (2.70): a tale heard to the end can be heard again, the others wait on the path; the lullaby is open from the start */
+  function talesOpen() { return ST <= 2 || Tales.list(LANG).some(taleHeard); }
+  function renderTales() {
+    setPhase('rating');
+    var he = LANG === 'he', all = Tales.list(LANG), told = all.filter(taleHeard);
+    function card(id, title, pic, open) {
+      var in_ = '<span class="tcover">' + pic + '</span><b>' + (open ? title : '?') + '</b>';
+      return open ? '<button type="button" class="tcard" data-tale="' + id + '">' + in_ + '</button>'
+        : '<div class="tcard is-dark" role="img" aria-label="' + (he ? 'סִפּוּר שֶׁעוֹד לֹא נִשְׁמַע' : 'Сказка, которую ещё не слушали') + '">' + in_ + '</div>';
+    }
+    panel.innerHTML = '<section class="intro is-start album">' +
+      '<h1>' + (he ? 'הַסִּפּוּרִים <span>שֶׁלִּי</span>' : 'Мои <span>сказки</span>') + '</h1>' +
+      '<p>' + (he ? 'נִשְׁמְעוּ: ' + told.length + ' מִתּוֹךְ ' + all.length + '. ' : 'Прослушано: ' + told.length + ' из ' + all.length + '. ') +
+        (told.length < all.length ? (he ? 'סִפּוּר חָדָשׁ מְחַכֶּה עַל הַשְּׁבִיל.' : 'Новая сказка ждёт на тропинке.') : '') + '</p>' +
+      '<div class="tgrid">' + (Lullaby.has(LANG) ? card('sleep', Lullaby.title, '<img class="is-lull" alt="" draggable="false" src="' + Lullaby.cover() + '">', true) : '') +
+      all.map(function (d) {
+        var c = Tales.cover(d, window.TROPINKA_TALE_HERO || TALE_HERO);
+        return card(d, taleTitle(d), '<img alt="" draggable="false" src="' + c.bg + '"><img class="is-hero" alt="" draggable="false" src="' + c.hero + '">', taleHeard(d));
+      }).join('') + '</div>' +
+      tr('<button type="button" class="go" id="btn-back">Назад</button>') + '</section>';
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-tale]'), function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-tale');
+        Sfx.unlock(); (id === 'sleep' ? runLullaby() : runTale(id)).then(function () { if (S.phase === 'rating') renderTales(); });
+      });
+    });
+    $('btn-back').addEventListener('click', function () { renderStart(); });
+    panel.scrollTop = 0;
     updateBar(); updateSound();
   }
   function renderAlbum() {
@@ -5796,6 +5826,11 @@
     var sp = typeof window.TROPINKA_SCALES_P === 'number' ? window.TROPINKA_SCALES_P : PATH_SCALES;
     S.flags.sAt = -1;
     if (S.flags.bAt < 0 && Math.random() < sp) { do { S.flags.sAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.sAt === S.flags.mAt); }
+    /* 2.70: a tale not heard yet comes by itself once in two or three paths, in the middle, and there are no other games on that path */
+    S.flags.tAt = -1;
+    if (nextTale() && (P.tales.wait == null ? TALE_FIRST : P.tales.wait) <= 0) {
+      S.flags.tAt = 2 + Math.floor(Math.random() * (S.total - 3)); S.flags.bAt = S.flags.sAt = -1;
+    }
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
     if (!Full.noted()) { newTask(); return; }
@@ -6356,8 +6391,7 @@
   }
   function nextStep(mine) {
     if (S.done >= S.total) return finish(mine);
-    var tale = ST <= 2 && !S.flags.tale && Tales.list(LANG).filter(function (d) { return P.signs[d] && P.signs[d].due && signSet(true).indexOf(d) >= 0; })[0];
-    if (tale) return meetTale(mine, tale);
+    if (S.flags.tAt === S.done && !S.flags.tale && nextTale()) return meetTale(mine, nextTale());
     if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine);
     var owed = drillDue();
     if (owed) return meetDrill(mine, owed);
@@ -6642,7 +6676,17 @@
     runScales().then(function () { if (mine === run) newTask(); });
   }
   try { window.ZL_scales = function () { meetScales(run); }; } catch (e) {}   /* for the automatic checks */
-  /* ---------- a tale about a digit (2.70): comes after a mistake on this digit, once a path; also from the levels screen ---------- */
+  /* ---------- a tale about a digit (2.70): a new one meets the child under five once in two or three paths, one a path;
+     heard to the end, it goes into the album. P.tales.wait: how many paths are still to be finished before the next one ---------- */
+  var TALE_FIRST = 1;
+  function taleHeard(d) { return !!P.signs[d] && P.signs[d].told > 0; }
+  /* the first in order of those not heard yet, but a digit just missed goes before the others; only digits of the child's level */
+  function nextTale() {
+    if (ST > 2) return null;
+    var known = signSet(true), left = Tales.list(LANG).filter(function (d) { return !taleHeard(d) && known.indexOf(d) >= 0; });
+    return left.filter(function (d) { return P.signs[d] && P.signs[d].due; })[0] || left[0] || null;
+  }
+  function taleWait() { P.tales.wait = typeof window.TROPINKA_TALE_EVERY === 'number' ? window.TROPINKA_TALE_EVERY : 2 + Math.floor(Math.random() * 2); }
   function runTale(d) {
     var he = LANG === 'he', back = S.phase;
     setPhase('tale'); Voice.stop();
@@ -6657,11 +6701,17 @@
       return r;
     });
   }
+  function runLullaby() {
+    var back = S.phase;
+    setPhase('tale'); Voice.stop();
+    return Lullaby.open({ song: muted ? null : Song.of('sleep'), reduce: reduceMotion, stop: function () { Song.stop(); }, listenIcon: ICON_SPEAK,
+      listenLabel: 'Послушать ещё раз', closeLabel: 'Закрыть', nextLabel: 'Дальше' }).then(function (r) { if (S.phase === 'tale') setPhase(back); return r; });
+  }
   var TALE_HERO = 'hero';
   function taleTitle(d) { return LANG === 'he' ? 'סִפּוּר עַל הַסִּפְרָה ' + d : 'Сказка про цифру ' + d; }
   function meetTale(mine, d) {
     if (mine !== run) return;
-    S.flags.tale = 1;
+    S.flags.tale = 1; taleWait();
     /* the question that was missed waits until one other task has passed */
     if (S.signBack && S.signBack.ch === d) S.signBack.at = S.done + 1;
     runTale(d).then(function () { if (mine === run) newTask(); });
@@ -6831,6 +6881,7 @@
       var won = ST <= 2 || S.errors <= S.right; /* the youngest cannot lose a path */
       if (won) {
         P.stars++;
+        if (ST <= 2) P.tales.wait = Math.max(0, (P.tales.wait == null ? TALE_FIRST : P.tales.wait) - 1);
         P.sinceMount++;
         P.clean = S.errors <= CLEAN_SLIPS ? P.clean + 1 : 0;
         P.perfect = S.errors === 0 ? P.perfect + 1 : 0;

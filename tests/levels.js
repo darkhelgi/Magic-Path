@@ -77,7 +77,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await T('S.task = lookTask("sort"); showTask()'); await p.waitForTimeout(400); await shot('sort2');
   q = res.last = await walk(100, 5); ok(q.top === 3, 'level 3'); q = await walk(100, 5); ok(q.top === 3 && !q.opened, 'beyond the last level');
   /* kept over a reload; another age has its own levels; the older ones are not touched */
-  await p.reload(); await p.waitForTimeout(2500);
+  await p.reload(); await p.waitForFunction(() => window.__t && window.__t('typeof DB === "object" && !!kidRec(DB.current)'), null, { timeout: 30000 }); await p.waitForTimeout(1500);
   ok(await T('topLevel()') === 3, 'kept after reload');
   await T('renderMap()'); await p.waitForTimeout(900); await shot('map');
   await T('unlocked = true, renderParents(), 0').catch(e => bad.push('parents ' + String(e).slice(0, 200)));

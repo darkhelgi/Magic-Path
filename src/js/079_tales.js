@@ -580,6 +580,11 @@ var Tales = (function () {
     });
   }
   function list(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }); }
+  /* the cover for the album: the place of the tale and its hero */
+  function cover(d, hero) {
+    var A = art(), W = WORLD[d];
+    return { bg: A[W.bg].src, hero: A[W.heroes.indexOf(hero) >= 0 ? hero : W.heroes[0]].src };
+  }
   /* every phrase of the tales, for the list of recordings */
   function lines(lang) {
     var out = [];
@@ -588,6 +593,6 @@ var Tales = (function () {
     });
     return out;
   }
-  return { open: open, lines: lines, has: function (d, lang) { return !!TEXT[d] && !!TEXT[d][lang]; }, list: list };
+  return { open: open, lines: lines, has: function (d, lang) { return !!TEXT[d] && !!TEXT[d][lang]; }, list: list, cover: cover, BOOK: BOOK };
 })();
 if (typeof module !== 'undefined') module.exports = Tales;

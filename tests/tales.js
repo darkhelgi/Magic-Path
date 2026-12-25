@@ -1,5 +1,6 @@
-// Tales about living digits (2.70): hears the tale about 3 from the levels screen page by page, brings the mushroom to the last bird,
-// draws the digit; then on a path misses the digit 3 and checks that the tale comes and the same question returns after it.
+// Tales about living digits (2.70): hears the tale about 3 page by page, brings the mushroom to the last bird, draws the digit;
+// then opens the album of tales, where only this one (and the lullaby in Russian) is open; then on the path: a missed digit returns
+// without a tale, a new tale comes by itself on its path, the next one waits two or three paths, and none comes from five years on.
 // DIGIT=1 or 2: another tale (they are only in Russian).
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
 // [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height] [hero|moss]
@@ -36,7 +37,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
       return [...document.querySelectorAll('.tl-pick button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom && r.width > 90 && (r.left >= h.right - h.width * 0.15 || r.top >= h.bottom - h.height * 0.1); }); }), 'the choice does not fit');
     await shot('pick'); await p.click('[data-way="' + w + '"]');
   };
-  await p.click('[data-tale="' + digit + '"]'); await way(sing ? 'sing' : 'read');
+  ok(!await p.$('[data-tale]') && await p.$('#btn-tales'), 'the levels screen should have one button of tales');
+  await T('void ZL_tale("' + digit + '")'); await way(sing ? 'sing' : 'read');
   if (sing) {
     await p.waitForFunction(() => window.__t('Song.time() > 1'), null, { timeout: 15000 });
     await T(`(function () { var from = Song.time(), t0 = Date.now(), on = true; Song.stop(); Song.stop = function () { on = false; };
@@ -89,10 +91,16 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 15000 });
   ok(await T('P.signs["' + digit + '"].told') === 1, 'not counted as told'); ok(await T('S.phase') === 'start', 'phase ' + await T('S.phase'));
 
+  /* the album: what was heard is open, the rest is dark */
+  await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album');
+  const cards = await p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard').length]);
+  ok(cards[0] === (lang === 'ru' ? 'sleep,' : '') + digit && cards[1] === (lang === 'ru' ? 4 : 1), 'album ' + JSON.stringify(cards));
+  ok(await p.evaluate(() => { const g = document.querySelector('.tgrid'); return document.documentElement.scrollWidth <= innerWidth && g.scrollWidth <= g.clientWidth + 1; }), 'the album is wider than the screen');
+
   /* any page can be skipped, read again and closed */
   await p.click('[data-tale="' + digit + '"]'); await way(sing ? 'sing' : 'read'); for (let i = 0; i < 6; i++) { await p.waitForTimeout(120); await p.click('.tl-next'); }
   await p.waitForTimeout(300); ok(await p.evaluate(() => document.querySelector('.tl-win').getAttribute('data-page')) === '7', 'skipping'); await p.click('.tl-listen'); await p.waitForTimeout(300);
-  await p.click('.tl-close'); await p.waitForTimeout(300); ok(!await p.$('.tl-box'), 'did not close');
+  await p.click('.tl-close'); await p.waitForTimeout(300); ok(!await p.$('.tl-box') && await p.$('.tgrid'), 'did not close into the album');
   if (sing) {
     ok(await T('Song.time()') < 0, 'the song goes on after closing');
     /* with the sound off there is nothing to choose */
@@ -100,16 +108,30 @@ const fs = require('fs'), os = require('os'), path = require('path');
     console.log(JSON.stringify({ lang, age, digit, way: 'sing', size: [width, height], errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
   }
 
-  /* on the path: signs come first; a miss on 3 brings the tale, then another task, then the same question */
-  await T('P.signs = {}'); await p.click('#btn-go'); await p.waitForTimeout(1200);
+  /* on the path: signs come first; a missed digit returns after another task, and the first path has no tale */
+  await p.click('#btn-back'); await p.waitForTimeout(300);
+  await T('P.signs = {}; P.tales = {}'); await p.click('#btn-go'); await p.waitForTimeout(1200);
+  ok(await T('S.flags.tAt') === -1, 'a tale on the very first path');
   const first = await T('S.task.sub'); ok(/^d/.test(first), 'first task ' + first); await shot('task-first');
   await T('S.task = signTask("dname", "' + digit + '"); showTask()'); await p.waitForTimeout(400); await shot('task-name');
   const q = await p.textContent('.question');
-  await p.click('.answer:not([data-v="' + digit + '"])');
-  await p.waitForSelector('.tl-box', { timeout: 20000 }); await p.waitForTimeout(500); await p.click('.tl-close'); await p.waitForTimeout(800);
-  const mid = await T('S.task.key'); ok(mid !== 'dname:' + digit, 'the question came back at once');
-  await T('(function () { var b = [].filter.call(document.querySelectorAll(".answer"), function (x) { return x.getAttribute("data-v") === S.task.answer; })[0]; answer(b); })()');
+  const right = () => T('(function () { var b = [].filter.call(document.querySelectorAll(".answer"), function (x) { return x.getAttribute("data-v") === S.task.answer; })[0]; answer(b); })()');
+  const next = async n => p.waitForFunction(n => window.__t('S.phase === "play" && S.done === ' + n + ' || S.phase === "tale" || S.phase === "won"'), n, { timeout: 30000 });
+  await p.click('.answer:not([data-v="' + digit + '"])'); await next(1);
+  ok(await T('S.task.key') !== 'dname:' + digit, 'the question came back at once');
+  await T('S.task = signTask("lsame"); showTask()'); await p.waitForTimeout(300); await right();
   await p.waitForFunction(d => window.__t('S.phase === "play" && S.task.key === "dname:' + d + '"'), digit, { timeout: 20000 });
+  /* a finished path brings the next tale one path nearer */
+  await T('S.done = S.total; nextStep(run)'); await next(-1); ok(await T('P.tales.wait') === 0, 'wait after a path ' + await T('P.tales.wait'));
+  /* the path of the tale: the digit that was missed goes first; closed early, it is not in the album and comes again later */
+  const plan = await T('(function () { var a = []; for (var i = 0; i < 60; i++) { startGame(); a.push([S.flags.tAt, S.flags.bAt, S.flags.sAt]); } return [a, S.total]; })()');
+  ok(plan[0].every(x => x[0] >= 2 && x[0] <= plan[1] - 2 && x[1] < 0 && x[2] < 0), 'places of the tale ' + JSON.stringify(plan));
+  await T('S.done = S.flags.tAt; nextStep(run)'); await p.waitForSelector('.tl-box'); await p.waitForTimeout(400);
+  ok(await p.$('.tl-win.is-d' + digit), 'not the tale about the missed digit'); await p.click('.tl-close'); await p.waitForTimeout(600);
+  ok(await T('S.phase') === 'play' && !await T('taleHeard("' + digit + '")'), 'closed early'); ok([2, 3].includes(await T('P.tales.wait')), 'the next one in ' + await T('P.tales.wait'));
+  ok(await T('(function () { startGame(); return S.flags.tAt; })()') === -1, 'two tales on neighbouring paths');
+  ok(await T('(function () { var k = ST, w = P.tales.wait; ST = 3; P.tales.wait = 0; startGame(); var t = S.flags.tAt; ST = k; Tales.list(LANG).forEach(function (d) { signRec(d).told = 1; }); startGame(); var u = S.flags.tAt; P.tales.wait = w; return t === -1 && u === -1; })()'), 'a tale at five, or one already heard');
+  await p.waitForTimeout(500);
   await T('S.task = signTask("lsame"); showTask()'); await p.waitForTimeout(400); await shot('task-letter');
   /* look-alike signs do not meet while they are new; every question has its answer once */
   const wrong = await T(`(function () { var out = [], keep = [ST, S.level, P.signs]; P.signs = {}; [1, 2].forEach(function (a) { ST = a; [1, 2, 3].forEach(function (l) { S.level = l; SIGN_SUBS.forEach(function (s) {

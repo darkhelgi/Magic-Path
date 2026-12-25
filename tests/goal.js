@@ -15,7 +15,6 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const ok = (c, m) => { if (!c) bad.push(m); };
   await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {} }, lang);
   await p.goto('file://' + tmp); await p.waitForTimeout(2000);
-  const tr1 = n => 'В сундуке нашлась новая вещь: ' + n + '!';
   const T = c => p.evaluate(c => window.__t(c), c);
   if (lang === 'he' && await T("LANG !== 'he'")) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
   await require('./parent')(p);
@@ -45,10 +44,10 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const sizes = { tablet: [1280, 800], small: [1024, 600], upright: [800, 1280], phone: [390, 780], lying: [780, 390] };
   for (const n in sizes) {
     await p.setViewportSize({ width: sizes[n][0], height: sizes[n][1] });
-    for (const [girl, list] of [[true, ['o13', 'o14', 'o15', 'o16', 'o21', 'o22', 'o24']], [false, ['o01', 'o02', 'o03', 'o04', 'o08', 'o09', 'o10']]])
+    for (const [girl, list] of [[true, await T("r2Outfits('girl').map(function (o) { return o.id; })")], [false, await T("r2Outfits('boy').map(function (o) { return o.id; })")]])
       for (const o of list) {
         const name = await end(girl, o, 1, 2, 3, 1); await p.waitForTimeout(60);
-        if (lang === 'ru') ok(/^(Костюм|Платье) /.test(name), 'name ' + name);
+        if (lang === 'ru') ok(/костюм|^(Костюм|Платье) |^Пижама$/.test(name), 'name ' + name);
         (await inside()).forEach(x => bad.push(n + ' ' + o + ' ' + x));
       }
     await end(true, 'o13', 1, 2, 3, 1); await p.waitForTimeout(1200);
@@ -71,9 +70,9 @@ const fs = require('fs'), os = require('os'), path = require('path');
     ok(!/задани|מְשִׂימ/.test(t), 'still tasks: ' + t);
   }
   /* the recorded voice has every piece of it, and the names of the outfits */
-  const say = res.said.concat(lang === 'ru' ? ['o13', 'o14', 'o15', 'o16', 'o21', 'o22', 'o24'] : []);
-  for (const t of say) { const line = /^o\d/.test(t) ? tr1(await T(`rigName('${t}')`)) : t;
-    for (const q of line.replace(/([.!?])\s+/g, '$1\n').split('\n')) ok(await T(`!!MyVoice.plan(LANG, ${JSON.stringify(q)})`), 'not recorded: ' + q); }
+  const names = await T("r2Outfits('girl').concat(r2Outfits('boy')).map(function (o) { return tr(o.name); })");
+  const say = res.said.concat(names.map(n => (lang === 'ru' ? 'В сундуке нашлась новая вещь: ' : 'בַּתֵּבָה חִכָּה דָּבָר חָדָשׁ: ') + n + '!'));
+  for (const t of say) for (const q of t.replace(/([.!?])\s+/g, '$1\n').split('\n')) ok(await T(`!!MyVoice.plan(LANG, ${JSON.stringify(q)})`), 'not recorded: ' + q);
   /* age 4: no window, the same picture */
   await T("kidRec(DB.current).stage = 2, setStage(), 0"); await T(`(function () { startGame(); run++; S.level = 1; S.right = 8; S.dayPaths = 1; S.opened = 0; S.mount = S.found = null; setPhase('won'); renderEnd(); })()`);
   await p.waitForTimeout(400); if (out) await p.screenshot({ path: out + '-' + lang + '-age4.png' });

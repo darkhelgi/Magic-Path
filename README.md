@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.69** (на странице для родителей видны успехи на обоих языках: переключатель «Русский | עברית» рядом с именами детей). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.71** (сезонные наряды тоже названы одеждой: «Зимний костюм», «Костюм для дождя»). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

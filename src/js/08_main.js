@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.66';
+  var GAME_VERSION = '2.67';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2361,12 +2361,14 @@
         '<input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">' +
         '<button type="submit" class="tool"><span>' + tr('Войти') + '</span></button></form>';
     } else if (kind === 'new') {
-      h += '<p>' + (f && f.email ? ruHe('Введите правильный адрес и пароль, мы пришлём новый код. Дети и их прогресс останутся.', 'הזינו את הכתובת הנכונה וסיסמה, ונשלח קוד חדש. הילדים וההתקדמות נשארים.')
-        : f ? ruHe('Теперь вместо кода одна почта и один пароль: для этой страницы, для новых игроков и для облака. Дети и их прогресс останутся.', 'במקום הקוד יש עכשיו דוא״ל וסיסמה אחת: לדף הזה, לשחקנים חדשים ולענן. הילדים וההתקדמות נשארים.')
-        : ruHe('Почту и пароль вводит родитель. К этому аккаунту привязаны дети, их прогресс и страница для родителей.', 'את הדוא״ל והסיסמה מזין ההורה. לחשבון הזה קשורים הילדים, ההתקדמות שלהם והדף להורים.')) + '</p>' +
+      /* on the first screen the language is changed right by the fields too, not only in the bar (2.66) */
+      if (o.mail) h = '<div class="acc-head">' + h + '<button type="button" class="tool" id="acc-lang" lang="' + (LANG === 'he' ? 'ru' : 'he') + '" aria-label="' + esc($('btn-lang').getAttribute('aria-label')) + '"><span>' + esc(otherLang()) + '</span></button></div>';
+      h += (!f ? '' : '<p>' + (f.email ? ruHe('Введите правильный адрес и пароль, мы пришлём новый код. Дети и их прогресс останутся.', 'הזינו את הכתובת הנכונה וסיסמה, ונשלח קוד חדש. הילדים וההתקדמות נשארים.')
+        : ruHe('Теперь вместо кода одна почта и один пароль: для этой страницы, для новых игроков и для облака. Дети и их прогресс останутся.', 'במקום הקוד יש עכשיו דוא״ל וסיסמה אחת: לדף הזה, לשחקנים חדשים ולענן. הילדים וההתקדמות נשארים.')) + '</p>') +
         '<form class="acc" id="acc-form" autocomplete="on">' +
         '<div class="acc-two">' + field('acc-mail', tr('Почта родителя:'), 'type="email" autocomplete="username" maxlength="120" dir="ltr" value="' + esc((sess && sess.email) || (f && f.email) || '') + '"') +
         passField('acc-pass', tr('Пароль (не короче 6 знаков):')) + '</div>' +
+        (f ? '' : '<p class="hint">' + ruHe('Почту и пароль вводит родитель. К этому аккаунту привязаны дети, их прогресс и страница для родителей.', 'את הדוא״ל והסיסמה מזין ההורה. לחשבון הזה קשורים הילדים, ההתקדמות שלהם והדף להורים.') + '</p>') +
         (statsAsked() ? '' : '<label class="acc-ok"><input type="checkbox" id="acc-stats"><span>' + statsAsk() + '</span></label>') +
         '<p class="row">' + enter + (sess ? '' : '<button type="button" class="tool" id="acc-new"><span>' + tr('Создать аккаунт') + '</span></button>') + '</p></form>' +
         '<p class="row acc-links">' + forgot + '</p>' +
@@ -2471,6 +2473,7 @@
       o.done(o.other || o.quiet ? '' : ruHe('Почта ещё не подтверждена, поэтому прогресс хранится только на этом устройстве.', 'הדוא״ל עדיין לא אושר, ולכן ההתקדמות נשמרת רק במכשיר הזה.'));
     });
     if (el('acc-fix')) el('acc-fix').addEventListener('click', function () { accView(box, o, '', 'new'); });
+    if (el('acc-lang')) el('acc-lang').addEventListener('click', function () { if (!cloudBusy) setLang(LANG === 'he' ? 'ru' : 'he'); });
     if (el('acc-privacy')) el('acc-privacy').addEventListener('click', openPrivacy);
     if (el('acc-new')) el('acc-new').addEventListener('click', function () { go(true); });
     if (el('acc-forgot')) el('acc-forgot').addEventListener('click', function () { accView(box, Object.assign({}, o, { to: el('acc-mail').value.trim() }), '', 'forgot'); });
@@ -2973,9 +2976,9 @@
   function statsOn() { try { return ZLS.getItem('zl-stats') === '1'; } catch (e) { return false; } }
   function statsAsked() { try { return ZLS.getItem('zl-stats') !== null; } catch (e) { return true; } }
   function statsSet(on) { try { ZLS.setItem('zl-stats', on ? '1' : '0'); } catch (e) {} if (on) statsSend(true); }
+  /* short on purpose: what exactly is sent and that it is optional is told in the policy, src/privacy (2.66) */
   function statsAsk() {
-    return ruHe('Разрешаю отправлять авторам игры статистику без имён: сколько троп, ответов и минут в день, ступень и язык. Это необязательно, решение можно изменить в настройках.',
-      'לאפשר שליחת סטטיסטיקה בלי שמות ליוצרי המשחק: כמה שבילים, תשובות ודקות ביום, שלב ושפה. זו לא חובה, ואפשר לשנות את ההחלטה בהגדרות.');
+    return ruHe('Разрешаю отправлять авторам игры статистику без имён', 'לאפשר שליחת סטטיסטיקה בלי שמות ליוצרי המשחק');
   }
   function randomId() {
     var b = new Uint8Array(16), i;
@@ -5595,7 +5598,7 @@
     $('parents-title').textContent = tr('Для родителей');
     $('btn-parents-close').querySelector('span').textContent = tr('Вернуться к игре');
     /* the button names the language it switches to, in that language */
-    $('lang-label').textContent = he ? 'Русский' : 'עברית';
+    $('lang-label').textContent = otherLang();
     $('btn-lang').setAttribute('aria-label', he ? 'Переключить на русский язык' : 'לעבור לעברית');
     $('btn-lang').setAttribute('data-short', he ? 'RU' : 'עב');
     $('btn-lang').classList.remove('is-armed');
@@ -5603,6 +5606,7 @@
     saveStrip();
     updateSound();
   }
+  function otherLang() { return LANG === 'he' ? 'Русский' : 'עברית'; }
   function setLang(to) {
     if (to === LANG) return;
     run++; Voice.stop();
@@ -5613,11 +5617,14 @@
     chosenLevel = topLevel(); lastPick = {}; sinceReport = 10;
     Voice.rescan(); applyLang();
     var choosing = S.phase === 'who';
+    /* the account form stays open in the other language, with what is already typed */
+    var typed = choosing && $('start-acc') && $('acc-lang') ? Array.prototype.slice.call($('start-acc').querySelectorAll('input')) : null;
     S = fresh(); Scene.monster(-1);
     woods = newWoods(); woodsUsed = false; Scene.grow(woods.seed, woods.horizon, woods.kind);
     Scene.snap();
     if (!parents.hidden) closeParents();
-    if (DB.current && !choosing) renderStart(); else renderWho();
+    if (DB.current && !choosing) renderStart(); else if (typed) renderAccount(); else renderWho();
+    if (typed) typed.forEach(function (x) { var e = $(x.id); if (e) { e.value = x.value; e.checked = x.checked; } });
   }
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {

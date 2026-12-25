@@ -51,10 +51,10 @@ const fs = require('fs');
         let x;
         while ((x = walker.nextNode())) {
           const el = x.parentElement;
-          if (el && el.offsetParent && /[А-Яа-яЁё]/.test(x.textContent) && !el.closest('#btn-lang') && !el.closest('script')) texts.push('TEXT:' + x.textContent.trim().slice(0, 90));
+          if (el && el.offsetParent && /[А-Яа-яЁё]/.test(x.textContent) && !el.closest('#btn-lang, #acc-lang') && !el.closest('script')) texts.push('TEXT:' + x.textContent.trim().slice(0, 90));
         }
         document.querySelectorAll('[aria-label],[data-say],[title],[placeholder]').forEach(e => {
-          if (!e.offsetParent || e.closest('#btn-lang')) return;
+          if (!e.offsetParent || e.closest('#btn-lang, #acc-lang')) return;
           ['aria-label', 'data-say', 'title', 'placeholder'].forEach(a => { const v = e.getAttribute(a); if (v && /[А-Яа-яЁё]/.test(v)) texts.push(a + ':' + v.slice(0, 90)); });
         });
       }

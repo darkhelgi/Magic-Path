@@ -23,7 +23,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   const menu = async p => { if (!await p.isVisible('#btn-parents')) { await p.click('.player'); await p.waitForSelector('#btn-go'); } await p.hover('#btn-parents'); await p.mouse.down(); await p.waitForSelector('#parents', { state: 'visible' }); await p.mouse.up(); };
   const kid = async (p, n) => { await p.fill('#new-name', n); await p.click('#new-player .go'); await p.click('[data-age="6"]'); await p.waitForSelector('#btn-go'); };
   const look = async (p, n) => {
-    if (lang === 'he') ok(!/[А-Яа-яЁё]/.test(await p.evaluate(() => (document.querySelector('#parents:not([hidden]) #parents-body') || document.querySelector('#panel')).innerText)), 'Russian in the Hebrew window: ' + n);
+    if (lang === 'he') ok(!/[А-Яа-яЁё]/.test(await p.evaluate(() => (document.querySelector('#parents:not([hidden]) #parents-body') || document.querySelector('#panel')).innerText.replace('Русский', ''))), 'Russian in the Hebrew window: ' + n);
     if (out) await p.screenshot({ path: out + '-' + lang + '-' + n + '.png' });
   };
   try {

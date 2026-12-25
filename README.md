@@ -7,7 +7,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.66** (красочная заставка на первой странице: дети идут по тропинке к пещере). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.67** (красочная заставка на первой странице: дети идут по тропинке к пещере). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -78,7 +78,7 @@ node tests/twin.js dist/index.html ru                         # до 6 лет п
 node tests/parents.js dist/index.html ru                      # страница «Для родителей»: вкладки, настройки, семья (ru или he)
 node tests/account.js dist/index.html ru                     # аккаунт родителя: вход, регистрация, без интернета, старый код (ru или he)
 node tests/erase.js dist/index.html ru shots/erase             # удаление ребёнка и аккаунта, политика (ru или he)
-node tests/consent.js dist/index.html ru                     # согласие на статистику, пароль при каждом входе, имена в рейтинге (ru или he)
+node tests/consent.js dist/index.html ru                     # первый экран, согласие на статистику, пароль при каждом входе, имена в рейтинге (ru или he)
 node tests/saves.js dist/index.html ru                       # сохранения: нет места, повреждённая запись, запасная копия (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)

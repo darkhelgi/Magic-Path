@@ -26,7 +26,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     /* a clean device: no player without a parent's e-mail */
     const A = await dev();
     ok(!await A.$('#new-name'), 'a player without an account');
-    if (lang === 'he') ok(!/[А-Яа-яЁё]/.test(await A.textContent('#panel')), 'Russian in the Hebrew window');
+    if (lang === 'he') ok(!/[А-Яа-яЁё]/.test((await A.textContent('#panel')).replace('Русский', '')), 'Russian in the Hebrew window');
     await enter(A, 'nothing', 'secret77'); ok(await msg(A) && await A.isVisible('#acc-new'), 'a wrong address');
     await enter(A, 'one@example.com', '123'); ok(await msg(A), 'a short password');
     await enter(A, 'one@example.com', 'secret77'); ok(await msg(A) && !await A.$('#new-name'), 'signing in to an account that is not there');

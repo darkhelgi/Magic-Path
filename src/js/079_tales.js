@@ -5,10 +5,62 @@
    One step belongs to the child and cannot go wrong; after the tale the child draws the digit with a finger.
    A page is a list of phrases, and act tells what happens on the picture at each. In verse \n is a new line on the screen, and
    a phrase that begins with it opens a new verse: the screen shows one verse at a time. The picture is always the state S0 changed by the
-   steps passed so far, so any page can be shown at once, read again or skipped. The painted parts are in art/tales.json. */
+   steps passed so far, so any page can be shown at once, read again or skipped. The painted parts are in art/tales.json.
+   TEXT holds the words and what happens at each phrase, WORLD the picture of each tale and what its words of action do.
+   The verses about 1 and 2 are only in Russian so far; a tale without a text in the language of the game is not offered. */
 var Tales = (function () {
-  /* the things of a tale: birds without shelter get wet, a mushroom goes from the hero's hand to a bird */
+  var SING = { ru: { ask: 'Споём или почитаем?', sing: 'Споём!', read: 'Почитаем!' } };
   var TEXT = {
+    '1': {
+      ru: [
+        ['В тихой роще, на опушке,\nГде «ку-ку» поют кукушки,\nПроживала меж осин\nЦифра с именем Один.', '\nНосик вниз, спина пряма,\nПесню пела всем сама:\n', '«Раз! Динь-дин! Раз! Динь-дин!\nЭто я, цифра Один!»'],
+        ['Вдруг — темно! Темным-темно!\nСолнце спать ушло давно.\nНи тропинки, ни дорожки,\n', 'Только топ-топ — чьи-то ножки.', '\n«Ой-ой-ой! Ой-ой-ой!\nКак же мы пойдём домой?»'],
+        ['Плачет зайка у куста:\n«Ой, какая темнота!»\n', '«Не дрожи, иди за мной!» —\nМашет зайчику рукой.', '\nТоп-топ-топ — идут вперёд.\n', 'Шур-шур-шур… А кто идёт?'],
+        ['Это ёжик, весь в слезах:\n«Ничего не видно! Ах!»\n', '«Не дрожи, иди за мной!» —\nМашет ёжику рукой.', '\nТоп-топ-топ,', 'и — бум! — пенёк!\n', 'Нужен, нужен огонёк!'],
+        ['Вот фонарь. Всего один!\nОн не светит: динь-динь-дин!', '\nПомоги, мой малышок,\nЗасвети нам огонёк!\nРаз нажми — и посмотри,\nКак он светит изнутри!'],
+        ['Вспых! — и стало всё светло!\nИ не страшно, и тепло!\n', 'Вон дорожка, вон мосток,\n', 'Вон и зайкин теремок!', '\nСколько фонарей?', 'Один!\n', 'А светло среди осин!\n', 'Пальчик вверх, один, скорей:\nВот он, всех других видней!', '\n«Вот спасибо! Вот так свет!»\n«Динь-динь-динь!» — звенит в ответ.'],
+        ['Зайка дома, ёжик спит,\nА фонарик всё горит.\n', 'В небе — глянь! — одна луна,\nВсем-всем-всем она видна!', '\nИ поют среди осин\nВместе с цифрою Один:\n', '«Раз! Динь-дин! Раз! Динь-дин!\nЭто я, цифра Один!»', '\nВот и сказочке конец!']
+      ],
+      act: { ru: [
+        ['hello', 'arcs', 'hello'],
+        ['night', 'eyes 0', 'fear'],
+        ['come 0', 'help', 'walk', 'eyes 1'],
+        ['come 1', 'help', 'walk', 'bump', 'fear'],
+        ['lamp', 'ask 0'],
+        ['cheer', 'path', 'house', '', 'ring', '', 'fingers', 'sing'],
+        ['sleep', 'moon', 'hello', 'sign', 'ring']
+      ] },
+      song: { lang: 'ru', intro: 8.45,
+        at: [[8.45, 18.54, 23.77], [28.52, 35.69, 38.05], [44.92, 49.56, 54.34, 56.45], [58.71, 63.43, 68.15, 69.05, 70.37], [72.69, 77.26],
+          [94.9, 104.41, 108.92, 112.7, 114.39, 115.19, 117.4, 121.85], [126.81, 131.36, 135.7, 140.17, 153.72]],
+        end: [28.45, 44.85, 58.65, 72.6, 94.6, 126.7, 156.4] },
+      draw: { ru: ['Обведи цифру Один пальчиком.', 'Сначала носик, потом прямая спинка.', 'Получилось!', 'Вот она, цифра Один.'] }
+    },
+    '2': {
+      ru: [
+        ['В тихой роще, у пруда,\nГде прозрачная вода,\nЦифра Два жила-была,\nПо утрам венки плела.', '\nСверху — шейка, снизу — хвостик,\nС песней звать любила в гости:\n', '«Раз и два! Ква-ква-ква!\nЭто я, цифра Два!»'],
+        ['На пруду скрипят качели.\n', 'Скрип-скрип-скрип! А кто сидит?\nТам лягушка еле-еле\nЛапкой по доске стучит:', '\n«Ква-ква-ква! Одна беда:\nНе взлететь мне никуда!»'],
+        ['Вот подпрыгнула — скок-скок!\nА доска — на тот же бок.\n', '«Не грусти! Сейчас! Постой!» —\nЦифра Два бежит стрелой.', '\nТоп-топ-топ — несёт цветок.\n', 'Лёгкий! Всё на тот же бок!'],
+        ['И опять лягушка хнычет:\n«Ква-ква-ква! А где друзья?»\n', 'Цифра Два подружку кличет:\n«В одиночку здесь нельзя!»', '\nШлёп-шлёп-шлёп — из-под листа\nЧьи-то глазки у моста!'],
+        ['Вот подружка. Ква! Она\nТоже целый день одна.', '\nПомоги, мой малышок:\nГде пустой качелей бок?\nЦифре Два — не опоздай, —\nНа доску её сажай!'],
+        ['Прыг! — одна взлетит легко,\nПрыг! — другая высоко!\n', 'Две лягушки!', 'Раз!', 'И два!\n', 'Вверх и вниз — ква-ква! Ква-ква!', '\nДве подружки на доске —\nСкрип да скрип на ветерке!\n', 'Ты на пальчики взгляни:\nДва таких же подними!', '\n«Вот спасибо! Ква-ква-ква!»\nРада, рада цифра Два!'],
+        ['Солнце село за кусты,\nСпят кувшинки, спят цветы,\nА лягушки на пруду\nВсё качаются в ладу', '\nИ поют едва-едва,\nВместе с ними — цифра Два:\n', '«Раз и два! Ква-ква-ква!\nЭто я, цифра Два!»', '\nВот и сказочке конец!']
+      ],
+      act: { ru: [
+        ['hello', 'arcs', 'hello'],
+        ['swing', 'frog', 'sad'],
+        ['jump', 'help', 'flower', 'weigh'],
+        ['sad', 'help', 'peek'],
+        ['friend', 'ask 0'],
+        ['cheer', 'call', 'hop 0', 'hop 1', '', '', 'fingers', 'sing'],
+        ['dusk', 'sing', 'sign', 'sing']
+      ] },
+      song: { lang: 'ru', intro: 4.17,
+        at: [[4.17, 13.66, 19.11], [23.91, 26.14, 33.3], [38.18, 42.9, 47.63, 49.94], [52.41, 56.86, 61.64], [66.4, 71.16],
+          [89.62, 94.25, 95.36, 95.77, 96.33, 98.82, 103.5, 108.08], [114.23, 123.53, 130.07, 136.49]],
+        end: [23.85, 38.1, 52.3, 66.3, 89.3, 114.1, 143.2] },
+      draw: { ru: ['Обведи цифру Два пальчиком.', 'Сначала шейка, потом хвостик.', 'Получилось!', 'Вот она, цифра Два.'] }
+    },
     '3': {
       /* the Russian tale is Oleg's, in verse */
       ru: [
@@ -49,7 +101,7 @@ var Tales = (function () {
       ] },
       /* the same tale sung: the second at which each phrase of the Russian text begins (null: the song does not have it) and where
          the page ends; the child's step waits for the child, so the song stops there and goes on from the next page */
-      song: { lang: 'ru', ask: 'Споём или почитаем?', sing: 'Споём!', read: 'Почитаем!', intro: 8.65, said: { 'В тихой роще': 'В тихом лесе' },
+      song: { lang: 'ru', intro: 8.65, said: { 'В тихой роще': 'В тихом лесе' },
         at: [[8.65, 17.75, 22.95], [27.35, 29.75, 34.25, 37.1, 37.4, 37.65, 38.1], [45.4, 49.82, 54.4, 56.45], [63.02, 67.48, 71.95, 74.05, 78.47, 79.5, 80.05, 80.6],
           [82.75, 93.4, 95.68], [111.55, 115.98, 117.05, 117.42, 117.65, 118.08, 120.3, null, 124.58], [130.8, 135.72, 144.5, 148.8, 155.42]],
         end: [27.3, 45.35, 62.98, 82.7, 111.2, 130.75, 165.6] },
@@ -57,9 +109,192 @@ var Tales = (function () {
         he: ['צַיְּרוּ בָּאֶצְבַּע אֶת הַסִּפְרָה שָׁלוֹשׁ.', 'קֶשֶׁת וְעוֹד קֶשֶׁת.', 'הִצְלַחְנוּ!', 'הִנֵּה הִיא, הַסִּפְרָה שָׁלוֹשׁ.'] }
     }
   };
-  /* where things stand: a lying screen and a standing one; hero, birds and mushrooms by the point they stand on */
-  var WIDE = { w: 1600, h: 900, hero: [250, 868, 640], birds: [[735, 850], [1065, 850], [1395, 850]], bird: 178, mush: 372, hand: [500, 884, 0.62], sign: [1065, 330], sun: [1330, 150] };
-  var TALL = { w: 900, h: 1300, hero: [410, 800, 620], birds: [[155, 1220], [450, 1220], [745, 1220]], bird: 158, mush: 326, hand: [735, 800, 0.72], sign: [745, 420], sun: [745, 130] };
+  /* ---------- the pictures. Every tale has: wide and tall — where things stand on a lying and a standing screen (x, y of the point a thing
+     stands on, then its height); heroes — names of its hero in the art; arcs — strokes along the digit in a frame of 387 × 595 laid over it;
+     start and change — the state and what each word of action leaves in it; behind and front — the painted things; show puts them where the
+     state says; react — short movements; from — where the thing that the child moves waits, done — the word for the child's step.
+     Things have the class tl-thing; the one for the child has data-i of its step, and tl-drag if it can be carried.
+     k: L, win, svg, one(selector), all(selector), pic, place, move, each, later, sound. ---------- */
+  var WORLD = {
+    /* birds without shelter get wet, a mushroom goes from the hero's hand to a bird */
+    '3': {
+      wide: { w: 1600, h: 900, hero: [250, 868, 640], birds: [[735, 850], [1065, 850], [1395, 850]], bird: 178, mush: 372, hand: [500, 884, 0.62], sign: [1065, 330], sun: [1330, 150] },
+      tall: { w: 900, h: 1300, hero: [410, 800, 620], birds: [[155, 1220], [450, 1220], [745, 1220]], bird: 158, mush: 326, hand: [735, 800, 0.72], sign: [745, 420], sun: [745, 130] },
+      bg: 'bg', heroes: ['hero', 'moss'], done: 'over', arcs: ['M92 14C232-48 412-14 416 120C418 200 392 246 336 280', 'M336 292C452 330 442 520 352 590C262 654 112 648 32 590'],
+      start: function () { return { rain: false, sun: false, birds: ['', '', ''], mush: ['', '', ''] }; },
+      change: function (st, a, i) {
+        var j;
+        if (a === 'rain') { st.rain = true; st.hero = 'hero'; }
+        else if (a === 'fly') st.birds[i] = 'wet';
+        else if (a === 'hand') st.mush[i] = 'hand';
+        else if (a === 'over') { st.mush[i] = 'over'; st.birds[i] = 'dry'; }
+        else if (a === 'cold') st.hero = 'hero';
+        else if (a === 'cheer') { st.hero = 'hero3'; for (j = 0; j < 3; j++) { st.birds[j] = 'dry'; st.mush[j] = 'over'; } }
+        else if (a === 'sun') { st.rain = false; st.sun = true; st.hero = 'hero3'; }
+      },
+      behind: function (L) {
+        var i, s = '';
+        for (i = 0; i < 70; i++) {
+          var x = (i * 379) % L.w, y = (i * 613) % L.h, n = 26 + i % 4 * 9;
+          s += '<path d="M' + x + ' ' + y + 'l-' + (n / 5).toFixed(1) + ' ' + n + '"/>';
+        }
+        return '<defs><radialGradient id="tl-sun"><stop offset="0" stop-color="#fff7c2"/><stop offset=".34" stop-color="#ffe46b"/><stop offset=".37" stop-color="#ffe680" stop-opacity=".55"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></radialGradient></defs>' +
+          '<circle class="tl-sun" cx="' + L.sun[0] + '" cy="' + L.sun[1] + '" r="190" fill="url(#tl-sun)"/>' +
+          '<g class="tl-rain"><g><g>' + s + '</g><g transform="translate(0 ' + -L.h + ')">' + s + '</g></g></g>';
+      },
+      front: function (L, pic) {
+        return [0, 1, 2].map(function (j) { return '<g class="tl-ghost" data-i="' + j + '" transform="translate(' + L.birds[j].join(' ') + ')">' + pic('mush', L.mush) + '</g>'; }).join('') +
+          [0, 1, 2].map(function (j) { return '<g class="tl-thing tl-drag tl-mush" data-i="' + j + '"><g class="tl-in">' + pic('mush', L.mush) + '</g></g>'; }).join('') +
+          [0, 1, 2].map(function (j) { return '<g class="tl-thing tl-party tl-bird" data-i="' + j + '"><g class="tl-in">' + pic('wet', L.bird, 'is-wet') + pic('bird', L.bird, 'is-dry') + '</g></g>'; }).join('');
+      },
+      from: function (L) { return L.hand; },
+      show: function (k, st, asking, at) {
+        var i, q, L = k.L, birds = k.all('.tl-bird'), mush = k.all('.tl-mush');
+        k.win.classList.toggle('is-rain', st.rain); k.win.classList.toggle('is-sun', st.sun);
+        for (i = 0; i < 3; i++) {
+          q = L.birds[i];
+          birds[i].setAttribute('class', 'tl-thing tl-party tl-bird ' + (st.birds[i] ? 'is-' + st.birds[i] : 'is-away'));
+          if (st.birds[i]) k.place(birds[i], q[0] - 8, q[1] + 8, i === 2 ? 0.8 : 1, at); else k.place(birds[i], q[0] + 420, -260, 1, true);
+          mush[i].setAttribute('class', 'tl-thing tl-drag tl-mush' + (st.mush[i] ? '' : ' is-away') + (asking === i ? ' is-ask' : ''));
+          if (st.mush[i] === 'over') k.place(mush[i], q[0], q[1], 1, at);
+          else k.place(mush[i], L.hand[0], L.hand[1], st.mush[i] ? L.hand[2] : 0.05, at || !st.mush[i]);
+        }
+      },
+      react: function (k, a, i) {
+        var birds = k.all('.tl-bird'), mush = k.all('.tl-mush');
+        if (a === 'fly' || a === 'over') k.sound('drop');
+        else if (a === 'shiver') k.each(birds, 'shake', 90);
+        else if (a === 'cold') k.move(birds[i], 'shake');
+        else if (a === 'hand') { k.sound('drop'); k.move(k.hero, 'hop'); }
+        else if (a === 'hop') { k.sound('drop'); k.move(mush[i], 'hop'); k.move(birds[i], 'hop'); }
+        else if (a === 'dance') k.each(birds, 'hop', 160);
+      }
+    },
+    /* night comes down on the clearing; a hare and a hedgehog cannot find the way until the child lights the only lantern */
+    '1': {
+      wide: { w: 1600, h: 900, hero: [215, 868, 640], beast: [[600, 868, 300], [860, 868, 285]], stump: [1010, 884, 150], lamp: [1150, 868, 610], house: [1405, 800, 370], home: [1300, 842, 215], sleep: [735, 872, 205], sign: [625, 250], moon: [850, 150], bridge: [725, 552, 118], way: 'M848 547C960 550 985 640 1030 730C1075 830 1200 885 1290 850C1340 830 1362 815 1362 794' },
+      tall: { w: 900, h: 1300, hero: [265, 800, 620], beast: [[150, 1240, 270], [375, 1250, 255]], stump: [520, 1262, 130], lamp: [640, 1250, 620], house: [700, 560, 300], home: [600, 600, 170], sleep: [270, 1250, 205], sign: [470, 200], moon: [745, 130], bridge: [240, 950, 112], way: 'M362 945C470 945 520 1000 575 1010C640 1020 640 900 590 820C545 740 640 660 665 556' },
+      bg: 'bg', heroes: ['one'], done: 'light', arcs: ['M262 40C196 92 118 126 26 152', 'M262 40L262 572'],
+      start: function () { return { night: false, beast: ['', ''], stump: false, lamp: '', path: false, house: false, moon: false }; },
+      change: function (st, a, i) {
+        if (a === 'night') { st.night = true; st.hero = 'hero'; }
+        else if (a === 'eyes') st.beast[i] = 'eyes';
+        else if (a === 'come') { st.beast[i] = 'sad'; st.hero = 'hero'; }
+        else if (a === 'bump') st.stump = true;
+        else if (a === 'lamp') { st.lamp = 'off'; st.hero = 'hero3'; }
+        else if (a === 'light' || a === 'cheer') { st.lamp = 'on'; st.beast = ['glad', 'glad']; st.hero = 'hero3'; }
+        else if (a === 'path') st.path = true;
+        else if (a === 'house') st.house = true;
+        else if (a === 'sleep') { st.beast = ['home', 'sleep']; st.hero = 'hero'; }
+        else if (a === 'moon') { st.moon = true; st.hero = 'hero3'; }
+      },
+      behind: function (L, pic) {
+        var i, s = '';
+        for (i = 0; i < 34; i++) s += '<circle cx="' + (i * 347 + 60) % L.w + '" cy="' + ((i * 191) % Math.round(L.h * 0.36) + 14) + '" r="' + (2.2 + i % 3 * 1.3) + '"' + (i % 4 ? '' : ' class="tl-wink"') + '/>';
+        var h = L.house, m = L.lamp, c = L.bridge, A = art().lamp, lx = m[0] + (0.776 - 0.5) * A.w * m[2] / A.h, ly = m[1] - m[2] * (1 - 0.396);
+        return '<defs><radialGradient id="tl-moon"><stop offset="0" stop-color="#fffdf0"/><stop offset=".36" stop-color="#fff3c4"/><stop offset=".39" stop-color="#fff3c4" stop-opacity=".4"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>' +
+          '<radialGradient id="tl-glow"><stop offset="0" stop-color="#fff2b0" stop-opacity=".95"/><stop offset=".12" stop-color="#ffdf80" stop-opacity=".62"/><stop offset=".5" stop-color="#ffc24d" stop-opacity=".2"/><stop offset="1" stop-color="#ffb52e" stop-opacity="0"/></radialGradient></defs>' +
+          '<g class="tl-stars" fill="#fff8dc">' + s + '</g><circle class="tl-moon" cx="' + L.moon[0] + '" cy="' + L.moon[1] + '" r="185" fill="url(#tl-moon)"/>' +
+          '<circle class="tl-glow" cx="' + lx + '" cy="' + ly + '" r="' + Math.round(L.w * 0.6) + '" fill="url(#tl-glow)"/>' +
+          '<g class="tl-path"><path d="' + L.way + '" fill="none" stroke="#c79f5e" stroke-width="54" stroke-linecap="round"/><path d="' + L.way + '" fill="none" stroke="#ecd09a" stroke-width="42" stroke-linecap="round"/><g transform="translate(' + c[0] + ' ' + c[1] + ')">' + pic('bridge', c[2]) + '</g></g>' +
+          '<g class="tl-house" transform="translate(' + h[0] + ' ' + h[1] + ')">' + pic('house', h[2]) + '</g>';
+      },
+      front: function (L, pic) {
+        var m = L.lamp, A = art().lamp, lx = (0.776 - 0.5) * A.w * m[2] / A.h, ly = -m[2] * (1 - 0.396), p = 'translate(' + m[0] + ' ' + m[1] + ')';
+        function beast(i, sad, glad) {
+          var q = L.beast[i], e = q[2];
+          return '<g class="tl-thing tl-party tl-beast"><g class="tl-in">' + pic(sad, e, 'is-sad') + pic(glad, e, 'is-glad') + '</g></g>' +
+            '<g class="tl-eyes" transform="translate(' + q[0] + ' ' + (q[1] - e * 0.55) + ')"><g><circle cx="-26" r="17"/><circle cx="26" r="17"/><circle class="is-dot" cx="-30" cy="2" r="9"/><circle class="is-dot" cx="22" cy="2" r="9"/></g></g>';
+        }
+        return '<g class="tl-thing tl-stump" transform="translate(' + L.stump[0] + ' ' + L.stump[1] + ')"><g class="tl-in">' + pic('stump', L.stump[2]) + '</g></g>' +
+          '<g class="tl-thing tl-lamp" data-i="0" transform="' + p + '"><rect x="' + (lx - 130) + '" y="' + (ly - 150) + '" width="260" height="300" fill="transparent"/><g class="tl-in">' + pic('lamp', m[2]) +
+          '<path class="tl-flame" d="M' + lx + ' ' + (ly - 26) + 'c17 24 19 38 0 46c-19-8-17-22 0-46z" fill="#fff6c4" stroke="#ffb52e" stroke-width="5"/></g><circle class="tl-hint" cx="' + lx + '" cy="' + ly + '" r="112"/></g>' +
+          beast(0, 'hareS', 'hare') + beast(1, 'hogS', 'hog') +
+          '<g class="tl-thing tl-hareZ" transform="translate(' + L.home[0] + ' ' + L.home[1] + ')"><g class="tl-in">' + pic('hareZ', L.home[2]) + '</g></g>' +
+          '<g class="tl-thing tl-hogZ" transform="translate(' + L.sleep[0] + ' ' + L.sleep[1] + ')"><g class="tl-in">' + pic('hogZ', L.sleep[2]) + '</g></g>' +
+          '<circle class="tl-glow is-near" cx="' + (m[0] + lx) + '" cy="' + (m[1] + ly) + '" r="150" fill="url(#tl-glow)"/>';
+      },
+      show: function (k, st, asking, at) {
+        var L = k.L, b = k.all('.tl-beast'), e = k.all('.tl-eyes'), c = k.win.classList;
+        c.toggle('is-night', st.night); c.toggle('is-lit', st.lamp === 'on'); c.toggle('is-moon', st.moon); c.toggle('is-path', st.path); c.toggle('is-house', st.house);
+        c.toggle('is-sleep', st.beast[1] === 'sleep'); c.toggle('is-stump', st.stump && !st.lamp); c.toggle('is-lamp', !!st.lamp); c.toggle('is-asked', asking >= 0);
+        [0, 1].forEach(function (i) {
+          var s = st.beast[i], q = L.beast[i];
+          b[i].setAttribute('class', 'tl-thing tl-party tl-beast ' + (s === 'sad' || s === 'glad' ? 'is-' + s : 'is-away'));
+          k.place(b[i], q[0], q[1], 1, true); e[i].classList.toggle('is-on', s === 'eyes');
+        });
+      },
+      react: function (k, a, i) {
+        var b = k.all('.tl-beast');
+        if (a === 'come') { k.sound('drop'); k.move(b[i], 'shake'); }
+        else if (a === 'fear') { k.move(k.hero, 'shake'); k.each(b, 'shake', 90); }
+        else if (a === 'walk') [0, 580, 1160].forEach(function (t) { k.later(function () { k.move(k.hero, 'hop'); k.each(b, 'hop', 90); }, t); });
+        else if (a === 'bump') { k.sound('nope'); k.move(k.one('.tl-stump'), 'shake'); k.move(k.hero, 'shake'); }
+        else if (a === 'lamp') { k.sound('drop'); k.move(k.one('.tl-lamp'), 'sway'); }
+        else if (a === 'light') { k.sound('magic'); k.each(b, 'hop', 160); }
+        else if (a === 'ring') { k.sound('drop'); k.move(k.one('.tl-lamp'), 'sway'); }
+      }
+    },
+    /* a seesaw by the pond does not work for one frog; the flower is too light, so the child seats the second frog on the empty side */
+    '2': {
+      wide: { w: 1600, h: 900, hero: [255, 868, 640], see: [1125, 850, 165, 380], frog: 215, loose: [650, 880], flower: [520, 800, 150], ground: [905, 884, 110], peek: [1330, 535, 190], sign: [1125, 230], sun: [1330, 150] },
+      tall: { w: 900, h: 1300, hero: [330, 780, 600], see: [450, 1235, 150, 340], frog: 195, loose: [705, 772], flower: [640, 760, 140], ground: [640, 1262, 100], peek: [735, 560, 165], sign: [725, 330], sun: [745, 130] },
+      bg: 'pond', heroes: ['two'], done: 'seat', tilt: 13, arcs: ['M20 178C28 40 118-6 214 6C330 22 372 118 330 226C280 340 130 440 40 560', 'M30 582L376 582'],
+      start: function () { return { see: false, a: '', b: '', flower: '', rock: false, dusk: false }; },
+      change: function (st, a) {
+        if (a === 'swing') { st.see = true; st.hero = 'hero'; }
+        else if (a === 'frog' || a === 'sad') { st.a = 'sad'; if (st.flower) st.flower = 'ground'; st.hero = 'hero'; }
+        else if (a === 'flower') st.flower = 'hand';
+        else if (a === 'weigh') st.flower = 'seat';
+        else if (a === 'peek') st.b = 'peek';
+        else if (a === 'friend') { st.b = 'loose'; st.hero = 'hero'; }
+        else if (a === 'seat' || a === 'cheer') { st.b = 'seat'; st.a = 'glad'; st.rock = true; st.hero = 'hero3'; }
+        else if (a === 'dusk') { st.dusk = true; st.hero = 'hero3'; }
+      },
+      /* where the seat on the right is while the left side is down */
+      seat: function (L) {
+        var t = this.tilt * Math.PI / 180, x = L.see[3] * 0.79, y = -L.see[3] * 0.045;
+        return [L.see[0] + x * Math.cos(t) + y * Math.sin(t), L.see[1] - L.see[2] * 0.86 - x * Math.sin(t) + y * Math.cos(t)];
+      },
+      behind: function (L, pic) {
+        var q = L.peek, w = q[2];
+        return '<defs><clipPath id="tl-dive"><rect x="-200" y="-400" width="400" height="' + (400 - w * 0.42) + '"/></clipPath></defs>' +
+          '<g class="tl-peek" transform="translate(' + q[0] + ' ' + q[1] + ')"><g clip-path="url(#tl-dive)"><g class="tl-up">' + pic('frogS', w) + '</g></g>' +
+          '<ellipse cx="0" cy="' + -w * 0.38 + '" rx="' + w * 0.72 + '" ry="' + w * 0.17 + '" fill="#6fae4a" stroke="#4b7d33" stroke-width="4"/><path d="M0 ' + -w * 0.38 + 'L' + w * 0.5 + ' ' + -w * 0.3 + 'M0 ' + -w * 0.38 + 'L' + -w * 0.52 + ' ' + -w * 0.32 + 'M0 ' + -w * 0.38 + 'L' + w * 0.1 + ' ' + -w * 0.52 + '" stroke="#8cc763" stroke-width="4" stroke-linecap="round"/></g>';
+      },
+      front: function (L, pic) {
+        var c = L.see, arm = c[3], A = art().plank, w = arm * 2, h = A.h * w / A.w, x = arm * 0.79, y = -arm * 0.045, f = L.frog;
+        function at(x, body, cls, flip) { return '<g class="' + cls + '"' + (cls.indexOf('ghost') > 0 ? ' data-i="0"' : '') + ' transform="translate(' + x + ' ' + y + ')' + (flip ? ' scale(-1 1)' : '') + '">' + body + '</g>'; }
+        return '<g class="tl-swing"><g transform="translate(' + c[0] + ' ' + c[1] + ')">' + pic('trestle', c[2]) + '</g><g transform="translate(' + c[0] + ' ' + (c[1] - c[2] * 0.86) + ')"><g class="tl-see">' +
+          at(x, pic('frog', f), 'tl-ghost') + at(x, '<g class="tl-in">' + pic('lily', L.flower[2]) + '</g>', 'tl-seated tl-lily') +
+          at(-x, '<g class="tl-in">' + pic('frogS', f, 'is-sad') + pic('frog', f, 'is-glad') + '</g>', 'tl-thing tl-party tl-frog', true) + at(x, '<g class="tl-in">' + pic('frog', f) + '</g>', 'tl-thing tl-party tl-frogB') +
+          '<image href="' + A.src + '" x="' + -arm + '" y="' + (-h * 0.62).toFixed(1) + '" width="' + w + '" height="' + h.toFixed(1) + '"/></g></g></g>' +
+          '<g class="tl-carry"><g class="tl-in">' + pic('lily', L.flower[2]) + '</g></g>' +
+          '<g class="tl-thing tl-drag tl-loose" data-i="0"><g class="tl-in">' + pic('frogS', f) + '</g></g>';
+      },
+      from: function (L) { return [L.loose[0], L.loose[1], 1]; },
+      show: function (k, st, asking, at) {
+        var L = k.L, c = k.win.classList, f = k.one('.tl-carry'), b = k.one('.tl-loose'), s = this.seat(L), g = L.ground, h = L.flower, p = L.peek;
+        c.toggle('is-swing', st.see); c.toggle('is-rock', st.rock); c.toggle('is-dusk', st.dusk); c.toggle('is-lily', st.flower === 'seat'); c.toggle('is-peek', st.b === 'peek'); c.toggle('is-pair', st.b === 'seat');
+        k.one('.tl-frog').setAttribute('class', 'tl-thing tl-party tl-frog ' + (st.a ? 'is-' + st.a : 'is-away'));
+        f.setAttribute('class', 'tl-carry' + (st.flower === 'hand' || st.flower === 'ground' ? '' : ' is-away'));
+        if (st.flower === 'ground') k.place(f, g[0], g[1], g[2] / h[2], at); else if (st.flower === 'seat') k.place(f, s[0], s[1], 1, at); else k.place(f, h[0], h[1], 1, at || !st.flower);
+        b.setAttribute('class', 'tl-thing tl-drag tl-loose' + (st.b === 'loose' ? '' : ' is-away') + (asking >= 0 ? ' is-ask' : ''));
+        if (st.b === 'seat') k.place(b, s[0], s[1], 1, at); else if (st.b === 'loose') k.place(b, L.loose[0], L.loose[1], 1, at); else k.place(b, p[0], p[1], 0.6, true);
+      },
+      react: function (k, a, i) {
+        var A = k.one('.tl-frog'), B = k.one('.tl-frogB');
+        if (a === 'swing' || a === 'frog') { k.sound('drop'); if (a === 'frog') k.move(A, 'hop'); }
+        else if (a === 'sad') k.move(A, 'shake');
+        else if (a === 'jump') { k.sound('drop'); k.move(A, 'hop'); k.later(function () { k.sound('drop'); k.move(A, 'hop'); }, 900); }
+        else if (a === 'flower') { k.sound('drop'); k.move(k.hero, 'hop'); }
+        else if (a === 'weigh') { k.sound('nope'); k.later(function () { k.move(k.one('.tl-lily'), 'sway'); }, 700); }
+        else if (a === 'peek' || a === 'friend') k.sound('drop');
+        else if (a === 'seat') k.sound('magic');
+        else if (a === 'hop') { k.sound('drop'); k.move(i ? B : A, 'hop'); }
+      }
+    }
+  };
   var NS = 'http://www.w3.org/2000/svg', parts = null;
   function art() {
     if (!parts) { var el = document.getElementById('art-tales'); parts = JSON.parse(el.textContent); el.parentNode.removeChild(el); }
@@ -68,19 +303,14 @@ var Tales = (function () {
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   /* what the narrator is given: the phrase without its line breaks and without a dash at the edge */
   function spoken(q) { return q.replace(/\s*\n\s*/g, ' ').replace(/^\s*—\s*|\s*—\s*$/g, '').trim(); }
-  function start() { return { hero: 'hero', rain: false, sun: false, sign: false, birds: ['', '', ''], mush: ['', '', ''] }; }
+  function start(W) { var s = W.start(); s.hero = 'hero'; s.sign = false; return s; }
   /* the lasting part of a step: what stays on the picture after it */
-  function change(st, act) {
-    var a = act.split(' '), i = +a[1], k;
-    if (a[0] === 'rain') { st.rain = true; st.hero = 'hero'; }
-    else if (a[0] === 'fly') st.birds[i] = 'wet';
-    else if (a[0] === 'hand') st.mush[i] = 'hand';
-    else if (a[0] === 'over') { st.mush[i] = 'over'; st.birds[i] = 'dry'; }
-    else if (a[0] === 'hello' || a[0] === 'help' || a[0] === 'cold') st.hero = 'hero';
+  function change(W, st, act) {
+    var a = act.split(' ');
+    if (a[0] === 'hello' || a[0] === 'help') st.hero = 'hero';
     else if (a[0] === 'call' || a[0] === 'fingers') st.hero = 'hero3';
-    else if (a[0] === 'cheer') { st.hero = 'hero3'; for (k = 0; k < 3; k++) { st.birds[k] = 'dry'; st.mush[k] = 'over'; } }
-    else if (a[0] === 'sun') { st.rain = false; st.sun = true; st.hero = 'hero3'; }
-    else if (a[0] === 'sign') st.sign = true;
+    else if (a[0] === 'sign') { st.sign = true; st.hero = 'hero3'; }
+    else W.change(st, a[0], +a[1]);
     return st;
   }
 
@@ -93,17 +323,18 @@ var Tales = (function () {
      → promise of { done: the tale was heard to the end, drawn: the digit was drawn, helped: the child placed the mushroom } */
   function open(o) {
     return new Promise(function (resolve) {
-      var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], G = o.song && T.song && T.song.lang === o.lang ? T.song : null, S = null, when = null, A = art(), H = o.hero && A[o.hero] ? o.hero : 'hero', box = document.createElement('div'), L = null, els = {};
-      var choice = null, begun = false, page = 0, turn = 0, gone = false, st = start(), asking = -1, drag = null, res = { done: false, drawn: false, helped: false }, timers = [];
+      var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], W = WORLD[o.digit], G = o.song && T.song && T.song.lang === o.lang ? T.song : null, Q = SING[o.lang], S = null, when = null, A = art(), H = W.heroes.indexOf(o.hero) >= 0 ? o.hero : W.heroes[0], box = document.createElement('div'), L = null, k = { hero: null, one: function (q) { return stage.querySelector(q); }, all: function (q) { return stage.querySelectorAll(q); }, pic: pic, place: place, move: move, each: each, later: later, sound: sound };
+      var choice = null, begun = false, page = 0, turn = 0, gone = false, st = start(W), asking = -1, drag = null, res = { done: false, drawn: false, helped: false }, timers = [];
       box.className = 'tl-box' + (/\n/.test(pages.join()) ? ' is-verse' : '');
-      box.innerHTML = '<div class="tl-win' + (o.reduce ? ' is-still' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
-        '<div class="tl-field"><img class="tl-back" alt="" draggable="false" src="' + A.bg.src + '"><div class="tl-gloom"></div><div class="tl-stage"></div>' +
+      box.innerHTML = '<div class="tl-win is-d' + o.digit + (o.reduce ? ' is-still' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
+        '<div class="tl-field"><img class="tl-back" alt="" draggable="false" src="' + A[W.bg].src + '"><div class="tl-gloom"></div><div class="tl-stage"></div>' +
         '<button type="button" class="tl-listen" aria-label="' + esc(o.listenLabel) + '">' + o.listenIcon + '</button>' +
         '<button type="button" class="tl-close" aria-label="' + esc(o.closeLabel) + '">×</button></div>' +
         '<div class="tl-foot"><p class="tl-text" aria-live="polite"></p>' +
         '<button type="button" class="tl-next" aria-label="' + esc(o.nextLabel) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5v15l12-7.5z" fill="currentColor"/></svg></button></div></div>';
       document.body.appendChild(box);
-      var win = box.querySelector('.tl-win'), stage = box.querySelector('.tl-stage'), text = box.querySelector('.tl-text'), next = box.querySelector('.tl-next');
+      var win = box.querySelector('.tl-win'), stage = box.querySelector('.tl-stage'), text = box.querySelector('.tl-text'), next = box.querySelector('.tl-next'), ready = false;
+      k.win = win;
       function later(f, ms) { var id = setTimeout(function () { if (!gone) f(); }, ms); timers.push(id); return id; }
       function wait(ms) { return new Promise(function (r) { later(r, ms); }); }
       function sound(n) { if (o.sound && (!S || pad)) o.sound(n); }
@@ -114,26 +345,17 @@ var Tales = (function () {
         return '<image class="' + (cls || '') + '" href="' + a.src + '" x="' + (-w / 2).toFixed(1) + '" y="' + -h + '" width="' + w.toFixed(1) + '" height="' + h + '"/>';
       }
       function build() {
-        var r = stage.getBoundingClientRect(), i, s = '', want = r.width < r.height ? TALL : WIDE;
+        var r = stage.getBoundingClientRect(), want = r.width < r.height ? W.tall : W.wide;
         if (want === L) return;
-        L = want;
-        for (i = 0; i < 70; i++) {
-          var x = (i * 379) % L.w, y = (i * 613) % L.h, n = 26 + i % 4 * 9;
-          s += '<path d="M' + x + ' ' + y + 'l-' + (n / 5).toFixed(1) + ' ' + n + '"/>';
-        }
+        k.L = L = want;
         var hh = L.hero[2], hw = A[H].w * hh / A[H].h, d = A[H].digit;
-        stage.innerHTML = '<svg viewBox="0 0 ' + L.w + ' ' + L.h + '" preserveAspectRatio="xMidYMax meet">' +
-          '<defs><radialGradient id="tl-sun"><stop offset="0" stop-color="#fff7c2"/><stop offset=".34" stop-color="#ffe46b"/><stop offset=".37" stop-color="#ffe680" stop-opacity=".55"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></radialGradient></defs>' +
-          '<circle class="tl-sun" cx="' + L.sun[0] + '" cy="' + L.sun[1] + '" r="190" fill="url(#tl-sun)"/>' +
-          '<g class="tl-rain"><g><g>' + s + '</g><g transform="translate(0 ' + -L.h + ')">' + s + '</g></g></g>' +
+        stage.innerHTML = '<svg viewBox="0 0 ' + L.w + ' ' + L.h + '" preserveAspectRatio="xMidYMax meet"><g class="tl-behind">' + W.behind(L, pic) + '</g>' +
           '<g class="tl-sign" transform="translate(' + L.sign[0] + ' ' + L.sign[1] + ')"><g><rect x="-120" y="-150" width="240" height="280" rx="46"/><text y="88" text-anchor="middle">' + o.digit + '</text></g></g>' +
           '<g class="tl-hero" transform="translate(' + L.hero[0] + ' ' + L.hero[1] + ')"><g class="tl-in">' + pic(H, hh, 'is-hero') + pic(H + '3', hh, 'is-hero3') +
-          /* two arcs along the outer side of the digit, drawn in a frame of 387 × 595 laid over the digit itself */
-          '<g class="tl-arcs" transform="translate(' + (hw * (d[0] - 0.5)).toFixed(1) + ' ' + (hh * (d[1] - 1)).toFixed(1) + ') scale(' + (hw * (d[2] - d[0]) / 387).toFixed(4) + ' ' + (hh * (d[3] - d[1]) / 595).toFixed(4) + ')"><path pathLength="1" d="M92 14C232-48 412-14 416 120C418 200 392 246 336 280"/><path pathLength="1" d="M336 292C452 330 442 520 352 590C262 654 112 648 32 590"/></g></g></g>' +
-          [0, 1, 2].map(function (j) { return '<g class="tl-ghost" data-i="' + j + '" transform="translate(' + L.birds[j].join(' ') + ')">' + pic('mush', L.mush) + '</g>'; }).join('') +
-          [0, 1, 2].map(function (j) { return '<g class="tl-mush" data-i="' + j + '"><g class="tl-in">' + pic('mush', L.mush) + '</g></g>'; }).join('') +
-          [0, 1, 2].map(function (j) { return '<g class="tl-bird" data-i="' + j + '"><g class="tl-in">' + pic('wet', L.bird, 'is-wet') + pic('bird', L.bird, 'is-dry') + '</g></g>'; }).join('') + '</svg>';
-        els = { svg: stage.firstChild, hero: stage.querySelector('.tl-hero'), birds: stage.querySelectorAll('.tl-bird'), mush: stage.querySelectorAll('.tl-mush'), ghosts: stage.querySelectorAll('.tl-ghost') };
+          /* two strokes along the digit, drawn in a frame of 387 × 595 laid over the digit itself */
+          '<g class="tl-arcs" transform="translate(' + (hw * (d[0] - 0.5)).toFixed(1) + ' ' + (hh * (d[1] - 1)).toFixed(1) + ') scale(' + (hw * (d[2] - d[0]) / 387).toFixed(4) + ' ' + (hh * (d[3] - d[1]) / 595).toFixed(4) + ')">' + W.arcs.map(function (p) { return '<path pathLength="1" d="' + p + '"/>'; }).join('') + '</g></g></g>' +
+          '<g class="tl-front">' + W.front(L, pic) + '</g></svg>';
+        k.svg = stage.firstChild; k.hero = k.one('.tl-hero');
         show(true);
       }
       function place(el, x, y, k, at) {
@@ -142,18 +364,10 @@ var Tales = (function () {
       }
       /* put everything where the state says; at — without the way there */
       function show(at) {
-        var i, q;
-        win.classList.toggle('is-rain', st.rain); win.classList.toggle('is-sun', st.sun); win.classList.toggle('is-sign', st.sign);
-        els.hero.classList.toggle('is-three', st.hero === 'hero3');
-        for (i = 0; i < 3; i++) {
-          q = L.birds[i];
-          els.birds[i].setAttribute('class', 'tl-bird ' + (st.birds[i] ? 'is-' + st.birds[i] : 'is-away'));
-          if (st.birds[i]) place(els.birds[i], q[0] - 8, q[1] + 8, i === 2 ? 0.8 : 1, at); else place(els.birds[i], q[0] + 420, -260, 1, true);
-          els.mush[i].setAttribute('class', 'tl-mush' + (st.mush[i] ? '' : ' is-away') + (asking === i ? ' is-ask' : ''));
-          if (st.mush[i] === 'over') place(els.mush[i], q[0], q[1], 1, at);
-          else place(els.mush[i], L.hand[0], L.hand[1], st.mush[i] ? L.hand[2] : 0.05, at || !st.mush[i]);
-          els.ghosts[i].classList.toggle('is-on', asking === i);
-        }
+        win.classList.toggle('is-sign', st.sign); k.hero.classList.toggle('is-three', st.hero === 'hero3');
+        W.show(k, st, asking, at);
+        Array.prototype.forEach.call(k.all('.tl-ghost'), function (g) { g.classList.toggle('is-on', asking === +g.getAttribute('data-i')); });
+        win.setAttribute('data-state', JSON.stringify(st));
       }
       /* a short movement on top of where a thing stands */
       function move(el, name) {
@@ -164,20 +378,17 @@ var Tales = (function () {
       function act(word) {
         if (!word) return;
         var a = word.split(' '), i = +a[1];
-        change(st, word); show(false);
+        change(W, st, word); show(false);
         if (a[0] === 'arcs') { win.classList.remove('is-arcs'); void win.offsetWidth; win.classList.add('is-arcs'); }
-        else if (a[0] === 'hello' || a[0] === 'help' || a[0] === 'call' || a[0] === 'fingers') move(els.hero, a[0] === 'help' ? 'hop' : 'sway');
-        else if (a[0] === 'fly') { sound('drop'); }
-        else if (a[0] === 'shiver') each(els.birds, 'shake', 90);
-        else if (a[0] === 'cold') move(els.birds[i], 'shake');
-        else if (a[0] === 'hand') { sound('drop'); move(els.hero, 'hop'); }
-        else if (a[0] === 'over') sound('drop');
-        else if (a[0] === 'hop') { sound('drop'); move(els.mush[i], 'hop'); move(els.birds[i], 'hop'); }
-        else if (a[0] === 'cheer') { move(els.hero, 'hop'); sound('good'); }
-        else if (a[0] === 'dance') { each(els.birds, 'hop', 160); }
-        else if (a[0] === 'sing') { each(els.birds, 'hop', 220); later(function () { each(els.birds, 'hop', 220); }, 1100); }
-        else if (a[0] === 'sign') { move(els.hero, 'hop'); sound('magic'); }
+        else if (a[0] === 'hello' || a[0] === 'help' || a[0] === 'call' || a[0] === 'fingers') move(k.hero, a[0] === 'help' ? 'hop' : 'sway');
+        else if (a[0] === 'cheer') { move(k.hero, 'hop'); sound('good'); }
+        else if (a[0] === 'sing') { party(220); later(function () { party(220); }, 1100); }
+        else if (a[0] === 'sign') { move(k.hero, 'hop'); sound('magic'); }
+        else W.react(k, a[0], i);
       }
+      function party(gap) { each(k.all('.tl-party'), 'hop', gap); }
+      /* the thing that waits for the child */
+      function mine() { return k.one('.tl-thing[data-i="' + asking + '"]'); }
 
       /* ---------- reading ---------- */
       function words(list, i) {
@@ -198,8 +409,8 @@ var Tales = (function () {
       }
       /* the state in which page n begins */
       function before(n) {
-        var s = start(), i;
-        for (i = 0; i < n; i++) acts[i].forEach(function (w) { change(s, w); });
+        var s = start(W), i;
+        for (i = 0; i < n; i++) acts[i].forEach(function (w) { change(W, s, w); });
         return s;
       }
       /* sung: the picture and the words go after the clock of the song */
@@ -226,7 +437,7 @@ var Tales = (function () {
         if (!on) o.stop();
         page = n; asking = -1; drag = null; next.classList.remove('is-wait');
         win.classList.remove('is-arcs'); words(pages[n], -1);
-        st = before(n); show(n === 0 || !els.ready); els.ready = true;
+        st = before(n); show(n === 0 || !ready); ready = true;
         win.setAttribute('data-page', n + 1);
         if (S) { follow(n, on); return; }
         pages[n].reduce(function (pr, q, i) {
@@ -249,31 +460,31 @@ var Tales = (function () {
         var my = turn;
         later(function () {
           if (my !== turn || asking < 0) return;
-          if (!drag) { move(els.mush[asking], 'hop'); if (n < 3 && !S) o.voice(spoken(pages[page][pages[page].length - 1])); }
+          if (!drag) { move(mine(), 'hop'); if (n < 3 && !S) o.voice(spoken(pages[page][pages[page].length - 1])); }
           nudge(n + 1);
         }, 7000);
       }
       function given() {
         if (asking < 0) return;
         var i = asking; asking = -1; drag = null; res.helped = true;
-        turn++; if (!S) o.stop(); act('over ' + i);
+        turn++; if (!S) o.stop(); act(W.done + ' ' + i);
         var my = turn;
         wait(S ? 500 : 900).then(function () { if (my === turn && !gone) forward(); });
       }
-      function at(e) { var p = els.svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(els.svg.getScreenCTM().inverse()); }
+      function at(e) { var p = k.svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(k.svg.getScreenCTM().inverse()); }
       stage.addEventListener('pointerdown', function (e) {
-        var g = e.target.closest('.tl-mush, .tl-ghost, .tl-bird, .tl-hero'); if (!g) return;
+        var g = e.target.closest('.tl-thing, .tl-ghost, .tl-hero'); if (!g) return;
         e.preventDefault();
-        var mine = asking >= 0 && +g.getAttribute('data-i') === asking && !g.classList.contains('tl-hero');
-        if (!mine) { move(g, 'hop'); return; }
-        if (!g.classList.contains('tl-mush')) { given(); return; }
+        var step = asking >= 0 && g.getAttribute('data-i') === String(asking);
+        if (!step) { move(g, 'hop'); return; }
+        if (!g.classList.contains('tl-drag')) { given(); return; }
         drag = { id: e.pointerId, p: at(e) };
         try { stage.setPointerCapture(e.pointerId); } catch (x) {}
       });
       stage.addEventListener('pointermove', function (e) {
         if (!drag || e.pointerId !== drag.id || asking < 0) return;
-        var p = at(e);
-        place(els.mush[asking], L.hand[0] + p.x - drag.p.x, L.hand[1] + p.y - drag.p.y, 0.85, true);
+        var p = at(e), f = W.from(L);
+        place(k.one('.tl-drag[data-i="' + asking + '"]'), f[0] + p.x - drag.p.x, f[1] + p.y - drag.p.y, Math.max(0.85, f[2]), true);
       });
       function drop(e) { if (drag && e.pointerId === drag.id) given(); }
       stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
@@ -310,7 +521,7 @@ var Tales = (function () {
         }
         pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
         function drawn() {
-          res.drawn = true; cur = null; turn++; o.stop(); sound('good'); move(els.hero, 'hop'); each(els.birds, 'hop', 160);
+          res.drawn = true; cur = null; turn++; o.stop(); sound('good'); move(k.hero, 'hop');
           pad.classList.add('is-done'); words(D.slice(2), 0);
           tell(D[2]).then(function (go) { if (go) { words(D.slice(2), 1); return tell(D[3]); } }).then(function (go) { if (go) return wait(700).then(close); });
         }
@@ -325,7 +536,7 @@ var Tales = (function () {
       function pick() {
         var el = document.createElement('div');
         el.className = 'tl-pick'; win.classList.add('is-pick'); win.setAttribute('data-page', 'pick');
-        el.innerHTML = '<button type="button" data-way="sing">' + NOTES + '<b>' + esc(G.sing) + '</b></button><button type="button" data-way="read">' + BOOK + '<b>' + esc(G.read) + '</b></button>';
+        el.innerHTML = '<button type="button" data-way="sing">' + NOTES + '<b>' + esc(Q.sing) + '</b></button><button type="button" data-way="read">' + BOOK + '<b>' + esc(Q.read) + '</b></button>';
         stage.parentNode.appendChild(el); choice = el;
         o.song.load(); ways();
         el.addEventListener('click', function (e) {
@@ -336,7 +547,7 @@ var Tales = (function () {
           read(0);
         });
       }
-      function ways() { turn++; o.stop(); words([G.ask], 0); move(els.hero, 'sway'); o.voice(spoken(G.ask)); }
+      function ways() { turn++; o.stop(); words([Q.ask], 0); move(k.hero, 'sway'); o.voice(spoken(Q.ask)); }
       /* from the tale as it is read to the tale as it is sung */
       function sung() {
         function kept(p, n) { return p.filter(function (q, i) { return G.at[n][i] !== null; }); }
@@ -368,14 +579,15 @@ var Tales = (function () {
       build(); if (G) { show(true); pick(); } else read(0);
     });
   }
+  function list(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }); }
   /* every phrase of the tales, for the list of recordings */
   function lines(lang) {
     var out = [];
-    Object.keys(TEXT).forEach(function (d) {
-      TEXT[d][lang].concat([TEXT[d].draw[lang]], TEXT[d].song && TEXT[d].song.lang === lang ? [[TEXT[d].song.ask]] : []).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
+    list(lang).forEach(function (d) {
+      TEXT[d][lang].concat([TEXT[d].draw[lang]], TEXT[d].song && TEXT[d].song.lang === lang ? [[SING[lang].ask]] : []).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
     });
     return out;
   }
-  return { open: open, lines: lines, has: function (d) { return !!TEXT[d]; }, list: function () { return Object.keys(TEXT); } };
+  return { open: open, lines: lines, has: function (d, lang) { return !!TEXT[d] && !!TEXT[d][lang]; }, list: list };
 })();
 if (typeof module !== 'undefined') module.exports = Tales;

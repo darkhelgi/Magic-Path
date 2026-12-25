@@ -520,11 +520,13 @@
 
   /* ---------- a song from the page: starts at any second and tells which second is heard now (the tales go after it) ---------- */
   var Song = (function () {
-    var ready = null, live = null, turn = 0;
-    function load() {
-      if (ready) return ready;
+    var ready = null, of = '', live = null, turn = 0;
+    /* the songs lie packed in the page; unpacked, only the last one is kept */
+    function load(d) {
+      if (ready && of === d) return ready;
+      of = d;
       ready = new Promise(function (ok, no) {
-        var a = Sfx.ctx(), el = document.getElementById('song-3'), b = atob(el.textContent.trim()), u = new Uint8Array(b.length), i, p;
+        var a = Sfx.ctx(), el = document.getElementById('song-' + d), b = atob(el.textContent.trim()), u = new Uint8Array(b.length), i, p;
         for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
         p = a.decodeAudioData(u.buffer, ok, no); if (p && p.catch) p.catch(no);
       }).catch(function () { return null; });
@@ -535,10 +537,10 @@
       var l = live; live = null;
       if (l) try { l.gain.gain.setTargetAtTime(0, l.ac.currentTime, 0.09); l.src.stop(l.ac.currentTime + 0.5); } catch (e) {}
     }
-    function play(from) {
+    function play(d, from) {
       stop();
       var mine = turn;
-      return load().then(function (buf) {
+      return load(d).then(function (buf) {
         if (mine !== turn) return true;
         if (!buf) return false;
         try {
@@ -552,7 +554,8 @@
     }
     /* the song and its clock stand still while the game is not on the screen */
     document.addEventListener('visibilitychange', function () { if (live) try { if (document.hidden) live.ac.suspend(); else live.ac.resume(); } catch (e) {} });
-    return { load: load, play: play, stop: stop, time: function () { return live ? live.ac.currentTime - live.at + live.from : -1; } };
+    function time() { return live ? live.ac.currentTime - live.at + live.from : -1; }
+    return { stop: stop, time: time, of: function (d) { return { load: function () { return load(d); }, play: function (s) { return Song.play(d, s); }, time: function () { return Song.time(); } }; }, play: play };
   })();
 
   /* ---------- narrator: browser voice first, Claude voice as a fallback ---------- */
@@ -2312,7 +2315,7 @@
       '<p class="copy" dir="ltr">© ' + AUTHORS + ' · ' + GAME_VERSION + '</p>' +
       tr('<div class="levels" role="group" aria-label="Уровень">') + tiles + '</div>' +
       tr('<button type="button" class="go" id="btn-go">В путь!</button>') +
-      (ST <= 2 ? '<div class="row">' + Tales.list().map(function (d) { return '<button type="button" class="tool is-tale" data-tale="' + d + '"><span>' + taleTitle(d) + '</span></button>'; }).join('') + '</div>' : '') +
+      (ST <= 2 ? '<div class="row">' + Tales.list(LANG).map(function (d) { return '<button type="button" class="tool is-tale" data-tale="' + d + '"><span>' + taleTitle(d) + '</span></button>'; }).join('') + '</div>' : '') +
       tr('<div class="row"><button type="button" class="tool" id="btn-hero"><span>Мой герой</span></button>') +
       tr('<button type="button" class="tool" id="btn-rating"><span>Доска героев</span></button>') +
       '<button type="button" class="tool" id="btn-map"><span>' + (LANG === 'he' ? 'מַפָּה' : 'Карта') + '</span></button>' +
@@ -5915,7 +5918,7 @@
       if (t.sub.slice(1) === 'name' && g.at !== path) { g.k = Math.min(9, (g.k | 0) + 1); g.at = path; }
     } else {
       g.w = (g.w | 0) + 1; g.k = Math.max(0, (g.k | 0) - 1);
-      if (t.digit && Tales.has(t.sign)) g.due = 1;
+      if (t.digit && Tales.has(t.sign, LANG)) g.due = 1;
       S.signBack = { sub: t.sub, ch: t.sign, at: S.done + 1 };
     }
   }
@@ -6353,7 +6356,7 @@
   }
   function nextStep(mine) {
     if (S.done >= S.total) return finish(mine);
-    var tale = ST <= 2 && !S.flags.tale && Tales.list().filter(function (d) { return P.signs[d] && P.signs[d].due && signSet(true).indexOf(d) >= 0; })[0];
+    var tale = ST <= 2 && !S.flags.tale && Tales.list(LANG).filter(function (d) { return P.signs[d] && P.signs[d].due && signSet(true).indexOf(d) >= 0; })[0];
     if (tale) return meetTale(mine, tale);
     if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine);
     var owed = drillDue();
@@ -6643,7 +6646,7 @@
   function runTale(d) {
     var he = LANG === 'he', back = S.phase;
     setPhase('tale'); Voice.stop();
-    return Tales.open({ digit: d, song: muted ? null : Song, lang: LANG, hero: window.TROPINKA_TALE_HERO || TALE_HERO, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
+    return Tales.open({ digit: d, song: muted ? null : Song.of(d), lang: LANG, hero: window.TROPINKA_TALE_HERO || TALE_HERO, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
       sound: function (n) { Sfx[n](); }, title: taleTitle(d), listenIcon: ICON_SPEAK, listenLabel: he ? 'לְהַקְשִׁיב שׁוּב' : 'Послушать ещё раз',
       closeLabel: he ? 'סְגִירָה' : 'Закрыть', nextLabel: he ? 'הָלְאָה' : 'Дальше'
     }).then(function (r) {

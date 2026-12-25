@@ -26,7 +26,7 @@
 .is-rain .tl-rain { opacity: .75; }
 .is-rain .tl-rain > g { animation: tl-rain 1.15s linear infinite; }
 @keyframes tl-rain { to { transform: translateY(var(--tl-h, 900px)); } }
-.tl-hero, .tl-bird, .tl-mush, .tl-ghost { cursor: pointer; }
+.tl-hero, .tl-thing, .tl-ghost { cursor: pointer; }
 .tl-in { transform-box: fill-box; transform-origin: 50% 100%; }
 .tl-hero .is-hero3 { visibility: hidden; }
 .tl-hero.is-three .is-hero3 { visibility: visible; }
@@ -37,13 +37,13 @@
 .is-arcs .tl-arcs path { animation: tl-arc 1s ease-in-out .9s forwards; }
 .is-arcs .tl-arcs path + path { animation-delay: 2.3s; }
 @keyframes tl-arc { to { stroke-dashoffset: 0; } }
-.tl-bird, .tl-mush { transition: transform .85s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
+.tl-bird, .tl-mush, .tl-loose, .tl-carry { transition: transform .85s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
 .tl-mush { transition-duration: .7s; }
-.tl-bird.is-away, .tl-mush.is-away { opacity: 0; pointer-events: none; }
+.tl-thing.is-away, .tl-carry.is-away { opacity: 0; pointer-events: none; }
 .tl-bird .is-dry, .tl-bird .is-wet { transition: opacity .4s; }
 .tl-bird.is-wet .is-dry, .tl-bird.is-dry .is-wet { opacity: 0; }
-.tl-mush.is-ask .tl-in { animation: tl-ask 1.1s ease-in-out infinite; }
-.tl-mush.is-ask { filter: drop-shadow(0 0 16px #ffe46b); cursor: grab; }
+.tl-thing.is-ask .tl-in { animation: tl-ask 1.1s ease-in-out infinite; }
+.tl-thing.is-ask { filter: drop-shadow(0 0 16px #ffe46b); cursor: grab; }
 @keyframes tl-ask { 50% { transform: scale(1.09); } }
 .tl-ghost { opacity: 0; pointer-events: none; transition: opacity .4s; filter: brightness(0) invert(1); }
 .tl-ghost.is-on { opacity: .42; pointer-events: auto; }
@@ -78,13 +78,68 @@
   background: radial-gradient(circle at 50% 40%, #1d4a3f, #0f2c25 72%); box-shadow: inset 0 0 0 4px rgba(255, 211, 77, .6), 0 10px 30px rgba(0, 0, 0, .35); animation: tl-in .4s ease-out; }
 .tl-pad.is-done { box-shadow: inset 0 0 0 6px var(--good), 0 10px 30px rgba(0, 0, 0, .35); }
 @keyframes tl-in { from { opacity: 0; } }
-.is-draw .tl-sign, .is-draw .tl-bird, .is-draw .tl-mush { opacity: 0; pointer-events: none; }
+.tl-front, .tl-house, .tl-path, .tl-peek { transition: opacity .4s; }
+.is-draw .tl-sign, .is-draw .tl-front, .is-draw .tl-front *, .is-draw .tl-house, .is-draw .tl-path { opacity: 0; pointer-events: none; }
 @media (orientation: portrait) { .tl-win { height: min(94vh, 1240px); } .tl-pad { left: 50%; right: auto; top: auto; bottom: 3%; transform: translateX(-50%); width: min(74%, 38vh); } .tl-foot { min-height: 7em; } }
 @media (max-width: 560px), (max-height: 520px) { .tl-listen, .tl-close { width: 46px; height: 46px; top: 10px; } .tl-next { width: 52px; height: 52px; } .tl-foot { padding: .35em .7em; gap: .6em; } .tl-text { font-size: 1rem; } }
 @media (max-height: 520px) { .tl-win { height: 98vh; } .tl-foot { min-height: 3.8em; } }
 .is-still .tl-in, .is-still .tl-rain > g, .is-still .tl-arcs path { animation: none !important; }
 .is-still .tl-arcs path { stroke-dashoffset: 0; }
-.is-still .tl-bird, .is-still .tl-mush { transition: none; }
+.is-still .tl-bird, .is-still .tl-mush, .is-still .tl-loose, .is-still .tl-carry, .is-still .tl-see { transition: none; }
+/* the tale about 1: the night, the only lantern and its light */
+.is-d1 .tl-back { transition: filter 1.8s; }
+.is-d1 .tl-gloom { background: linear-gradient(rgba(12, 22, 66, .86), rgba(20, 34, 84, .5) 75%); }
+.is-night .tl-gloom { opacity: 1; }
+.is-night .tl-back { filter: brightness(.5) saturate(.55); }
+.is-night.is-lit .tl-gloom { opacity: .56; }
+.is-night.is-lit .tl-back { filter: brightness(.8) saturate(.9); }
+.is-d1 .tl-hero, .is-d1 .tl-front .tl-in, .is-d1 .tl-house image { transition: filter 1.2s; }
+.is-night .tl-hero, .is-night .tl-front .tl-in { filter: brightness(.72) saturate(.8); }
+.is-night.is-lit .tl-hero, .is-night.is-lit .tl-front .tl-in { filter: none; }
+.is-night.is-lit .tl-house image { filter: brightness(.9); }
+.tl-stars, .tl-moon, .tl-path, .tl-house, .tl-stump, .tl-lamp, .tl-flame, .tl-glow, .tl-hint, .tl-eyes, .tl-hareZ, .tl-hogZ { opacity: 0; pointer-events: none; transition: opacity .9s; }
+.is-night .tl-stars, .is-moon .tl-moon, .is-path .tl-path, .is-house .tl-house, .is-stump .tl-stump, .is-lamp .tl-lamp, .is-lit .tl-flame, .is-lit .tl-glow, .tl-eyes.is-on, .is-sleep .tl-hareZ, .is-sleep .tl-hogZ { opacity: 1; }
+.is-stump .tl-stump, .is-lamp .tl-lamp, .is-sleep .tl-hareZ, .is-sleep .tl-hogZ { pointer-events: auto; }
+.tl-glow { mix-blend-mode: screen; }
+.is-lit .tl-glow { animation: tl-lamp 2.6s ease-in-out infinite; }
+@keyframes tl-lamp { 50% { opacity: .86; } }
+.tl-wink { animation: tl-lamp 2.2s ease-in-out infinite; }
+.tl-hint { fill: rgba(255, 228, 107, .16); stroke: #ffe46b; stroke-width: 9; transform-box: fill-box; transform-origin: 50% 50%; }
+.is-asked .tl-hint { opacity: 1; animation: tl-ask 1.1s ease-in-out infinite; }
+.is-asked .tl-lamp .tl-in { filter: none; }
+.tl-eyes { fill: #fffbe0; }
+.tl-eyes .is-dot { fill: #1b2440; }
+.tl-eyes > g { transform-box: fill-box; transform-origin: 50% 50%; animation: tl-blink 2.4s linear infinite; }
+@keyframes tl-blink { 0%, 44%, 52%, 100% { transform: none; } 48% { transform: scaleY(.08); } }
+.tl-beast { transition: opacity .5s; }
+.tl-beast image, .tl-frog image { transition: opacity .4s; }
+.tl-beast.is-sad .is-glad, .tl-beast.is-glad .is-sad, .tl-frog.is-sad .is-glad, .tl-frog.is-glad .is-sad { opacity: 0; }
+.tl-glow.is-near { opacity: 0; }
+.is-lit .tl-glow.is-near { opacity: .8; animation: none; }
+.is-d1.is-draw .tl-glow { opacity: 0; animation: none; }
+/* the tale about 2: the seesaw. Its left side is down until the second frog sits on the right one; then it rocks, one bar of the song up, one down */
+.tl-swing, .tl-peek, .tl-frogB, .tl-lily { opacity: 0; pointer-events: none; transition: opacity .5s; }
+.is-swing .tl-swing { opacity: 1; pointer-events: auto; }
+.tl-see { transform-origin: 0 0; transform: rotate(-13deg); transition: transform .9s; }
+.is-swing.is-lily:not(.is-rock) .tl-see { animation: tl-dip 1.5s ease-out .5s; }
+.is-rock .tl-see { animation: tl-rock 4.64s ease-in-out infinite; }
+@keyframes tl-rock { 0%, 100% { transform: rotate(-11deg); } 50% { transform: rotate(11deg); } }
+@keyframes tl-dip { 25% { transform: rotate(-9.5deg); } 50% { transform: rotate(-13.5deg); } 70% { transform: rotate(-12deg); } }
+.is-lily .tl-lily { opacity: 1; transition-delay: .6s; }
+.is-lily .tl-carry { opacity: 0; transition: transform .7s cubic-bezier(.3, .7, .3, 1), opacity .2s .6s; }
+.is-pair .tl-frogB { opacity: 1; pointer-events: auto; transition: opacity .15s .55s; }
+.is-pair .tl-loose { opacity: 0; transition: transform .6s cubic-bezier(.3, .7, .3, 1), opacity .15s .6s; }
+.is-peek .tl-peek { opacity: 1; }
+.is-peek .tl-up { animation: tl-peek 1.6s ease-out; }
+@keyframes tl-peek { 0%, 30% { transform: translateY(70px); } 60% { transform: translateY(-14px); } }
+.is-d2 .tl-back { transition: filter 2.5s; }
+.is-d2 .tl-gloom { background: linear-gradient(rgba(255, 128, 84, .5), rgba(255, 196, 120, .24) 48%, rgba(120, 84, 150, .16)); transition: opacity 2.5s; }
+.is-dusk .tl-gloom { opacity: 1; }
+.is-dusk .tl-back { filter: brightness(.93) saturate(1.15); }
+.is-d2 .tl-ghost { filter: brightness(0) invert(1) drop-shadow(0 0 5px #2f7a3a) drop-shadow(0 0 12px #2f7a3a); }
+.is-d2 .tl-ghost.is-on { opacity: .8; animation: tl-lamp 1.4s ease-in-out infinite; }
+.is-still .tl-see, .is-still .tl-eyes > g, .is-still .tl-hint, .is-still .tl-up, .is-still .tl-wink, .is-still .tl-glow { animation: none !important; }
+.is-still.is-rock .tl-see { transform: none; }
 /* tasks on digits and letters: a big sign to find */
 .lsign { font: 700 1em/1.15 Rubik, 'Noto Sans Hebrew', sans-serif; display: inline-block; }
 .answer.is-look .lsign { font-size: clamp(3.2rem, min(10vw, 14vh), 5.4rem); }

@@ -1,7 +1,7 @@
 // Tales about living digits (2.70): hears the tale about 3 page by page, brings the mushroom to the last bird, draws the digit;
 // then opens the album of tales, where only this one (and the lullaby in Russian) is open; then on the path: a missed digit returns
 // without a tale, a new tale comes by itself on its path, the next one waits two or three paths, and none comes from five years on.
-// DIGIT=1 or 2: another tale (they are only in Russian).
+// DIGIT=1, 2 or 4: another tale (they are only in Russian).
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
 // [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height] [hero|moss]
 const { chromium } = require('playwright');
@@ -49,11 +49,13 @@ const fs = require('fs'), os = require('os'), path = require('path');
     const s = JSON.parse(document.querySelector('.tl-win').getAttribute('data-state')), n = q => document.querySelectorAll(q).length;
     if (digit === '1') return [s.night, s.beast.join(), s.lamp, s.house, s.moon];
     if (digit === '2') return [s.a, s.b, s.flower, s.rock, s.dusk];
+    if (digit === '4') return [s.land, s.ants.join()];
     return [n('.tl-bird:not(.is-away)'), n('.tl-bird.is-wet'), n('.tl-mush:not(.is-away)'), !!n('.is-rain'), !!n('.is-sign')];
   }, digit);
   const want = {
     '1': { 1: [false, ',', '', false, false], 2: [true, 'eyes,', '', false, false], 3: [true, 'sad,eyes', '', false, false], 4: [true, 'sad,sad', '', false, false], 5: [true, 'sad,sad', 'off', false, false], 6: [true, 'glad,glad', 'on', true, false], 7: [true, 'home,sleep', 'on', true, true] },
     '2': { 1: ['', '', '', false, false], 2: ['sad', '', '', false, false], 3: ['sad', '', 'seat', false, false], 4: ['sad', 'peek', 'ground', false, false], 5: ['sad', 'loose', 'ground', false, false], 6: ['glad', 'seat', 'ground', true, false], 7: ['glad', 'seat', 'ground', true, true] },
+    '4': { 1: ['', ',,,'], 2: ['tuft', 'wait,wait,wait,wait'], 3: ['tuft', 'seat,wait,wait,wait'], 4: ['tuft', 'seat,seat,seat,wait'], 5: ['tuft', 'seat,seat,seat,wait'], 6: ['tuft', 'seat,seat,seat,seat'], 7: ['home', 'home,home,home,home'] },
     '3': { 1: [0, 0, 0, false, false], 2: [3, 3, 0, true, false], 3: [3, 2, 1, true, false], 4: [3, 1, 2, true, false], 5: [3, 1, 3, true, false], 6: [3, 0, 3, true, false], 7: [3, 0, 3, false, true] } }[digit];
   const seen = {};
   /* verse: no line is broken by the edge of the screen, so four lines are the most */
@@ -66,7 +68,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     await p.waitForFunction(() => { const s = document.querySelector('.tl-win').getAttribute('data-step').split('/'); return s[0] === s[1]; }, null, { timeout: 30000 });
     const v = await see(); seen[n] = v; ok(JSON.stringify(v) === JSON.stringify(want[n]), 'page ' + n + ': ' + JSON.stringify(v));
     /* as many fingers are up as things are named, and only then */
-    ok(await p.evaluate(() => !!document.querySelector('.tl-hero.is-three')) === { 1: [5, 6, 7], 2: [6, 7], 3: [2, 6, 7] }[digit].includes(n), 'fingers on page ' + n);
+    ok(await p.evaluate(() => !!document.querySelector('.tl-hero.is-three')) === { 1: [5, 6, 7], 2: [6, 7], 3: [2, 6, 7], 4: [2, 6, 7] }[digit].includes(n), 'fingers on page ' + n);
     if (n > 1 && !(sing && n === 4)) { await p.waitForTimeout(n === 5 ? 900 : 650); await shot('page' + n); }
     if (n === 5) {
       const c = s => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.3]; }, s);
@@ -85,8 +87,14 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const dots = await p.evaluate(d => { const r = document.querySelector('.tl-pad').getBoundingClientRect(); return Write.trail(d).dots.map(q => [r.x + q[0] * r.width, r.y + q[1] * r.height]); }, digit);
   let left = dots.slice().sort((x, y) => x[1] - y[1] || x[0] - y[0]), cur = left.shift();
   await p.mouse.move(cur[0], cur[1]); await p.mouse.down();
-  while (left.length) { left.sort((x, y) => Math.hypot(x[0] - cur[0], x[1] - cur[1]) - Math.hypot(y[0] - cur[0], y[1] - cur[1])); cur = left.shift(); await p.mouse.move(cur[0], cur[1], { steps: 2 }); }
-  await p.mouse.up(); await p.waitForTimeout(500);
+  const isDone = () => p.evaluate(() => !!document.querySelector('.tl-pad.is-done'));
+  while (left.length > 1) { left.sort((x, y) => Math.hypot(x[0] - cur[0], x[1] - cur[1]) - Math.hypot(y[0] - cur[0], y[1] - cur[1])); cur = left.shift(); await p.mouse.move(cur[0], cur[1], { steps: 2 }); }
+  /* without the last dot it is not ready: not on lifting the finger, and not while the line only comes near */
+  await p.mouse.up(); await p.waitForTimeout(200); ok(!await isDone(), 'taken without the last dot');
+  const far = await p.evaluate(() => document.querySelector('.tl-pad').getBoundingClientRect().width) * 0.045, gap = Math.hypot(left[0][0] - cur[0], left[0][1] - cur[1]);
+  await p.mouse.move(cur[0], cur[1]); await p.mouse.down(); await p.mouse.move(left[0][0] + (cur[0] - left[0][0]) * far / gap, left[0][1] + (cur[1] - left[0][1]) * far / gap, { steps: 8 });
+  await p.waitForTimeout(150); ok(!await isDone(), 'taken before the line came to the last dot'); await p.mouse.move(left[0][0], left[0][1], { steps: 4 });
+  await p.waitForTimeout(100); ok(await isDone(), 'not taken at the last dot'); await p.mouse.up(); await p.waitForTimeout(500);
   ok(await p.evaluate(() => !!document.querySelector('.tl-pad.is-done')), 'the drawn digit was not taken'); await shot('draw2');
   await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 15000 });
   ok(await T('P.signs["' + digit + '"].told') === 1, 'not counted as told'); ok(await T('S.phase') === 'start', 'phase ' + await T('S.phase'));
@@ -94,7 +102,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   /* the album: what was heard is open, the rest is dark */
   await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album');
   const cards = await p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard').length]);
-  ok(cards[0] === (lang === 'ru' ? 'sleep,' : '') + digit && cards[1] === (lang === 'ru' ? 4 : 1), 'album ' + JSON.stringify(cards));
+  ok(cards[0] === (lang === 'ru' ? 'sleep,' : '') + digit && cards[1] === (lang === 'ru' ? 5 : 1), 'album ' + JSON.stringify(cards));
   ok(await p.evaluate(() => { const g = document.querySelector('.tgrid'); return document.documentElement.scrollWidth <= innerWidth && g.scrollWidth <= g.clientWidth + 1; }), 'the album is wider than the screen');
 
   /* any page can be skipped, read again and closed */
@@ -110,7 +118,10 @@ const fs = require('fs'), os = require('os'), path = require('path');
 
   /* on the path: signs come first; a missed digit returns after another task, and the first path has no tale */
   await p.click('#btn-back'); await p.waitForTimeout(300);
-  await T('P.signs = {}; P.tales = {}'); await p.click('#btn-go'); await p.waitForTimeout(1200);
+  await T('P.signs = {}; P.tales = {}');
+  /* a three-year-old meets the digit 4 on the second level only */
+  if (digit === '4' && age === '3') { ok(await T('signSet(true).indexOf("4")') < 0, 'the digit 4 on the first level'); await T('smallRec().level = 2; chosenLevel = 2'); }
+  await p.click('#btn-go'); await p.waitForTimeout(1200);
   ok(await T('S.flags.tAt') === -1, 'a tale on the very first path');
   const first = await T('S.task.sub'); ok(/^d/.test(first), 'first task ' + first); await shot('task-first');
   await T('S.task = signTask("dname", "' + digit + '"); showTask()'); await p.waitForTimeout(400); await shot('task-name');
@@ -138,6 +149,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
     if (little(l).looks.indexOf(s) < 0) return; for (var i = 0; i < 400; i++) { var t = signTask(s); if (t.options.length !== little(l).n || t.options.indexOf(t.answer) < 0 || t.options.some(function (x, j) { return t.options.indexOf(x) !== j || t.options.some(function (y) { return x !== y && signAlike(t.digit, x, y); }); })) { out.push(a + '.' + l + ' ' + t.key + ' ' + t.options); break; } }
   }); }); }); ST = keep[0]; S.level = keep[1]; P.signs = keep[2]; return out; })()`);
   ok(!wrong.length, 'signs: ' + wrong.join('; '));
+  /* what is said about drawing the digit is in the narrator's own voice */
+  if (lang === 'ru') { const old = await T('Tales.list(LANG).reduce(function (a, d) { return a.concat(Tales.drawing(d, LANG)); }, ["Споём или почитаем?"]).filter(function (x) { return !MyVoice.plan(LANG, x); })'); ok(!old.length, 'the drawing is not recorded: ' + old.join(' | ')); }
   /* what the narrator says is in the list of recordings */
   const missing = process.env.VOICE ? await T('Tales.lines(LANG).concat([]).filter(function (x) { return !MyVoice.plan(LANG, x); })') : [];
   ok(!missing.length, 'not recorded: ' + missing.join(' | '));

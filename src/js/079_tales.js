@@ -7,7 +7,7 @@
    a phrase that begins with it opens a new verse: the screen shows one verse at a time. The picture is always the state S0 changed by the
    steps passed so far, so any page can be shown at once, read again or skipped. The painted parts are in art/tales.json.
    TEXT holds the words and what happens at each phrase, WORLD the picture of each tale and what its words of action do.
-   The verses about 1 and 2 are only in Russian so far; a tale without a text in the language of the game is not offered. */
+   The verses about 1, 2 and 4 are only in Russian so far; a tale without a text in the language of the game is not offered. */
 var Tales = (function () {
   var SING = { ru: { ask: 'Споём или почитаем?', sing: 'Споём!', read: 'Почитаем!' } };
   var TEXT = {
@@ -107,6 +107,31 @@ var Tales = (function () {
         end: [27.3, 45.35, 62.98, 82.7, 111.2, 130.75, 165.6] },
       draw: { ru: ['Обведи цифру Три пальчиком.', 'Дужка и ещё дужка.', 'Получилось!', 'Вот она, цифра Три.'],
         he: ['צַיְּרוּ בָּאֶצְבַּע אֶת הַסִּפְרָה שָׁלוֹשׁ.', 'קֶשֶׁת וְעוֹד קֶשֶׁת.', 'הִצְלַחְנוּ!', 'הִנֵּה הִיא, הַסִּפְרָה שָׁלוֹשׁ.'] }
+    },
+    '4': {
+      ru: [
+        ['Где ручей журчит: «Буль-буль!» —\nВ самый солнечный июль,\nВсех добрее в целом мире,\nПоживала там Четыре.', '\nКак на лодке парусок,\nСмотрит остренький носок.\n', 'По ручью она плывёт\nИ тихонечко поёт:', '\n«Парус выше! Парус шире!\nРаз, два, три — и я, Четыре!»'],
+        ['Вдруг — ай-ай! — у бережка\nПлач! Слыхать издалека:\n', '«Муравьи домой спешили,\nВолны мостик утащили!»', '\nБуль-буль-буль — ручей бежит!\nКто на кочке там дрожит?\n', 'Их четыре:', 'раз,', 'два,', 'три\n', 'И четыре!', 'Посмотри!'],
+        ['«Не горюйте, малыши!\nВ лодке лавки хороши:\n', 'Всем по лавочке найдём,\nВсех на берег отвезём!»', '\nПрыг! — и первый на скамье:\n', '«Ой, спасибо! Место — мне!»'],
+        ['Прыг! — второй уселся в ряд:\n', '«Как я рад! Ох, как я рад!»', '\nПрыг! — и третий: «Вот так чудо!»\n', 'Раз,', 'два,', 'три', 'сидят покуда.'],
+        ['Ждёт на кочке муравьишка,\nСамый маленький трусишка:\n', '«Тут вода! А как же я?\nНе бросайте муравья!»', '\nПомоги, мой малышок,\nСделать маленький прыжок!\nЛавка есть ещё одна —\nДля кого она нужна?'],
+        ['Прыг! — и все теперь сидят,\nВсе четыре дружно в ряд!\n', 'Посчитаем:', 'раз,', 'два,', 'три\n', 'И четыре!', 'Посмотри!', '\nТы на пальчики взгляни:\nНам четыре подними!\n', 'Буль-буль-буль — ручей бежит,\nЛодка к берегу спешит.'],
+        ['Вот и берег, вот и дом,\nМама-муравьиха в нём:\n', '«Все четыре тут как тут!\nЧай и пряники вас ждут!»', '\nА Четыре вновь плывёт\nИ тихонечко поёт:\n', '«Парус выше! Парус шире!\nРаз, два, три — и я, Четыре!»', '\nВот и сказочке конец!']
+      ],
+      act: { ru: [
+        ['hello', 'arcs', 'sail', 'hello'],
+        ['tuft', 'cry', 'sail', 'call', 'hop 0', 'hop 1', 'hop 2', 'hop 3', ''],
+        ['help', 'seats', 'seat 0', 'hop 0'],
+        ['seat 1', 'hop 1', 'seat 2', 'hop 0', 'hop 1', 'hop 2', ''],
+        ['alone', 'alone', 'ask 3'],
+        ['cheer', 'call', 'hop 0', 'hop 1', 'hop 2', 'hop 3', '', 'fingers', 'sail'],
+        ['home', 'shore', 'sail', 'sign', 'dance']
+      ] },
+      song: { lang: 'ru', intro: 6.28,
+        at: [[6.28, 19.08, 25.35, 31.6], [37.67, 43.78, 50.45, 56.22, 57.61, 58.05, 58.39, 59.25, 60.74], [65.29, 71.11, 77.39, 80.65], [83.4, 86.59, 89.48, 92.47, 92.93, 93.3, 93.87], [98.56, 104.88, 111],
+          [141.38, 147.62, 149.07, 149.45, 149.78, 150.68, 152.15, 153.69, 159.76], [168.54, 175.01, 180.97, 187.34, 194.84]],
+        end: [37.55, 65.15, 83.3, 98.4, 141.1, 168.4, 204] },
+      draw: { ru: ['Обведи цифру Четыре пальчиком.', 'Сначала уголок, потом прямая палочка.', 'Получилось!', 'Вот она, цифра Четыре.'] }
     }
   };
   /* ---------- the pictures. Every tale has: wide and tall — where things stand on a lying and a standing screen (x, y of the point a thing
@@ -292,6 +317,62 @@ var Tales = (function () {
         else if (a === 'peek' || a === 'friend') k.sound('drop');
         else if (a === 'seat') k.sound('magic');
         else if (a === 'hop') { k.sound('drop'); k.move(i ? B : A, 'hop'); }
+      }
+    },
+    /* the hero sails in a long boat with four little benches; four ants cry on a tussock and take their seats one after another, the child
+       seats the last. seats and shore: x of each ant on the bench, on the tussock and by the house; the hull is painted over their feet */
+    '4': {
+      wide: { w: 1600, h: 900, hero: [238, 826, 620], boat: [30, 880, 1060], bench: [800, 120], seats: [492, 642, 792, 942], sit: 792, ant: 186, small: 162, tuft: [1352, 812, 470], shore: [1198, 1298, 1398, 1500], stand: 702,
+        bank: [1310, 892, 650], hill: [1392, 780, 300], mama: [1150, 806, 236], home: [1262, 1352, 1442, 1530], yard: 836, sign: [760, 330] },
+      tall: { w: 900, h: 1300, hero: [190, 1232, 560], boat: [20, 1272, 860], bench: [1206, 104], seats: [408, 530, 652, 774], sit: 1200, ant: 160, small: 140, tuft: [612, 940, 510], shore: [446, 556, 666, 780], stand: 820,
+        bank: [590, 985, 640], hill: [690, 870, 262], mama: [452, 900, 206], home: [548, 636, 724, 812], yard: 932, sign: [640, 380] },
+      bg: 'brook', heroes: ['four'], done: 'seat', arcs: ['M287 24L46 418L385 418', 'M311 30L311 590'],
+      start: function () { return { land: '', ants: ['', '', '', ''] }; },
+      change: function (st, a, i) {
+        if (a === 'tuft') { st.land = 'tuft'; st.ants = ['wait', 'wait', 'wait', 'wait']; st.hero = 'hero'; }
+        else if (a === 'seat') st.ants[i] = 'seat';
+        else if (a === 'cheer') { st.ants = ['seat', 'seat', 'seat', 'seat']; st.hero = 'hero3'; }
+        else if (a === 'home') { st.land = 'home'; st.hero = 'hero'; }
+        else if (a === 'shore') st.ants = ['home', 'home', 'home', 'home'];
+      },
+      behind: function (L, pic) {
+        var b = L.bench, t = L.tuft, n = L.bank, p = art().tuft;
+        function at(q, body, cls) { return '<g class="' + cls + '" transform="translate(' + q[0] + ' ' + q[1] + ')">' + body + '</g>'; }
+        return at(t, pic('tuft', p.h * t[2] / p.w), 'tl-tuft') +
+          '<g class="tl-home">' + at(n, pic('tuft', p.h * n[2] / p.w), '') + at(L.hill, pic('hill', L.hill[2]), '') + at(L.mama, '<g class="tl-in">' + pic('mama', L.mama[2]) + '</g>', 'tl-thing tl-mama') + '</g>' +
+          '<g class="tl-afloat tl-benches">' + L.seats.map(function (x) { return at([x, b[0]], '<g class="tl-in">' + pic('bench', b[1]) + '</g>', 'tl-bench'); }).join('') + '</g>';
+      },
+      front: function (L, pic) {
+        var b = L.boat, w = b[2], h = art().boat.h * w / art().boat.w;
+        return '<g class="tl-ghost" data-i="3" transform="translate(' + L.seats[3] + ' ' + L.sit + ')">' + pic('ant4', L.small) + '</g>' +
+          [0, 1, 2, 3].map(function (j) {
+            var n = j === 3 ? 'ant4' : 'ant', s = j === 3 ? L.small : L.ant;
+            return '<g class="tl-thing tl-party tl-ant' + (j === 3 ? ' tl-drag' : '') + '" data-i="' + j + '"><g class="tl-in">' + pic(n + 'S', s, 'is-sad') + pic(n, s, 'is-glad') + '</g></g>';
+          }).join('') +
+          '<g class="tl-afloat tl-boat"><g transform="translate(' + (b[0] + w / 2) + ' ' + b[1] + ')">' + pic('boat', h) + '</g></g>' +
+          '<g class="tl-waves" transform="translate(' + b[0] + ' ' + (b[1] - 4) + ')"><path d="M' + w * 0.02 + ' 0q' + w * 0.03 + ' -14 ' + w * 0.06 + ' 0t' + w * 0.06 + ' 0t' + w * 0.06 + ' 0t' + w * 0.06 + ' 0t' + w * 0.06 + ' 0"/><path d="M' + w * 0.5 + ' 6q' + w * 0.03 + ' -14 ' + w * 0.06 + ' 0t' + w * 0.06 + ' 0t' + w * 0.06 + ' 0t' + w * 0.06 + ' 0"/></g>';
+      },
+      from: function (L) { return [L.shore[3], L.stand, 1]; },
+      show: function (k, st, asking, at) {
+        var L = k.L, c = k.win.classList;
+        c.toggle('is-tuft', st.land === 'tuft'); c.toggle('is-home', st.land === 'home');
+        [0, 1, 2, 3].forEach(function (j) {
+          var a = st.ants[j], el = k.one('.tl-ant[data-i="' + j + '"]');
+          el.setAttribute('class', 'tl-thing tl-party tl-ant' + (j === 3 ? ' tl-drag' : '') + (!a ? ' is-away' : a === 'wait' ? ' is-sad' : ' is-glad') + (a === 'seat' ? ' tl-afloat' : '') + (asking === j ? ' is-ask' : ''));
+          if (a === 'seat') k.place(el, L.seats[j], L.sit, 1, at); else if (a === 'home') k.place(el, L.home[j], L.yard, 0.86, at); else k.place(el, L.shore[j], L.stand, 1, at || !a);
+        });
+      },
+      react: function (k, a, i) {
+        var b = k.all('.tl-ant');
+        if (a === 'tuft') { k.sound('drop'); k.each(b, 'shake', 90); }
+        else if (a === 'cry') k.each(b, 'shake', 140);
+        else if (a === 'sail') k.move(k.hero, 'sway');
+        else if (a === 'seats') { k.sound('drop'); k.each(k.all('.tl-bench'), 'hop', 170); }
+        else if (a === 'seat') { k.sound('drop'); k.move(b[i], 'hop'); }
+        else if (a === 'hop') { k.sound('drop'); k.move(b[i], 'hop'); }
+        else if (a === 'alone') k.move(b[3], 'shake');
+        else if (a === 'home') { k.sound('magic'); k.later(function () { k.move(k.one('.tl-mama'), 'hop'); }, 500); }
+        else if (a === 'shore') { k.sound('good'); k.each(b, 'hop', 170); }
       }
     }
   };
@@ -491,7 +572,10 @@ var Tales = (function () {
 
       /* ---------- drawing the digit with a finger ---------- */
       var pad = null, strokes = [], cur = null, tries = 0;
-      function paint() { if (pad) Write.paint(pad, o.digit, strokes, 1); }
+      /* a dot counts when the line touches it; after several tries the dots that are left grow and forgive more */
+      function near() { return tries < 4 ? 0.036 : 0.055; }
+      function left() { return Write.traced(o.digit, strokes, near()).hit.filter(function (h) { return !h; }).length; }
+      function paint() { if (pad) Write.paint(pad, o.digit, strokes, 1, near()); }
       function draw() {
         var my = ++turn, D = T.draw[o.lang];
         o.stop(); asking = -1; st = before(pages.length); show(false);
@@ -508,16 +592,20 @@ var Tales = (function () {
         });
         pad.addEventListener('pointermove', function (e) {
           if (!cur || res.drawn) return;
-          e.preventDefault(); cur.push(spot(e)); paint();
-          if (Write.traced(o.digit, strokes).cover >= 0.96) drawn();
+          e.preventDefault(); var p = spot(e); cur.push(p); paint();
+          /* the last dot is lit: the digit is ready when the line has come to its middle or has gone past it */
+          if (left()) { last = null; return; }
+          var d = nearest(p);
+          if (d < 0.014 || (last !== null && d > last)) drawn(); else last = d;
         });
+        var last = null;
+        function nearest(p) { return Math.min.apply(null, Write.trail(o.digit).dots.map(function (d) { return Math.hypot(d[0] - p[0], d[1] - p[1]); })); }
         function up() {
           if (!cur || res.drawn) return;
           cur = null; tries++;
-          var c = Write.traced(o.digit, strokes).cover;
-          /* small fingers: most of the dots are enough, and after many strokes any honest attempt is */
-          if (c >= 0.8 || (tries >= 5 && c >= 0.45) || tries >= 9) drawn();
-          else if (tries === 3) { turn++; o.stop(); words(D.slice(0, 2), 1); tell(D[1]); }
+          /* every dot is needed; the child may lift the finger and add lines as often as they like */
+          if (!left()) drawn();
+          else { paint(); if (tries % 4 === 3) { turn++; o.stop(); words(D.slice(0, 2), 1); tell(D[1]); } }
         }
         pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
         function drawn() {
@@ -593,6 +681,6 @@ var Tales = (function () {
     });
     return out;
   }
-  return { open: open, lines: lines, has: function (d, lang) { return !!TEXT[d] && !!TEXT[d][lang]; }, list: list, cover: cover, BOOK: BOOK };
+  return { open: open, lines: lines, has: function (d, lang) { return !!TEXT[d] && !!TEXT[d][lang]; }, list: list, drawing: function (d, lang) { return TEXT[d].draw[lang].map(spoken); }, cover: cover, BOOK: BOOK };
 })();
 if (typeof module !== 'undefined') module.exports = Tales;

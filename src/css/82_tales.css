@@ -37,7 +37,7 @@
 .is-arcs .tl-arcs path { animation: tl-arc 1s ease-in-out .9s forwards; }
 .is-arcs .tl-arcs path + path { animation-delay: 2.3s; }
 @keyframes tl-arc { to { stroke-dashoffset: 0; } }
-.tl-bird, .tl-mush, .tl-loose, .tl-carry { transition: transform .85s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
+.tl-bird, .tl-mush, .tl-loose, .tl-carry, .tl-ant { transition: transform .85s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
 .tl-mush { transition-duration: .7s; }
 .tl-thing.is-away, .tl-carry.is-away { opacity: 0; pointer-events: none; }
 .tl-bird .is-dry, .tl-bird .is-wet { transition: opacity .4s; }
@@ -85,7 +85,7 @@
 @media (max-height: 520px) { .tl-win { height: 98vh; } .tl-foot { min-height: 3.8em; } }
 .is-still .tl-in, .is-still .tl-rain > g, .is-still .tl-arcs path { animation: none !important; }
 .is-still .tl-arcs path { stroke-dashoffset: 0; }
-.is-still .tl-bird, .is-still .tl-mush, .is-still .tl-loose, .is-still .tl-carry, .is-still .tl-see { transition: none; }
+.is-still .tl-bird, .is-still .tl-mush, .is-still .tl-loose, .is-still .tl-ant, .is-still .tl-carry, .is-still .tl-see { transition: none; }
 /* the tale about 1: the night, the only lantern and its light */
 .is-d1 .tl-back { transition: filter 1.8s; }
 .is-d1 .tl-gloom { background: linear-gradient(rgba(12, 22, 66, .86), rgba(20, 34, 84, .5) 75%); }
@@ -112,8 +112,8 @@
 .tl-eyes > g { transform-box: fill-box; transform-origin: 50% 50%; animation: tl-blink 2.4s linear infinite; }
 @keyframes tl-blink { 0%, 44%, 52%, 100% { transform: none; } 48% { transform: scaleY(.08); } }
 .tl-beast { transition: opacity .5s; }
-.tl-beast image, .tl-frog image { transition: opacity .4s; }
-.tl-beast.is-sad .is-glad, .tl-beast.is-glad .is-sad, .tl-frog.is-sad .is-glad, .tl-frog.is-glad .is-sad { opacity: 0; }
+.tl-beast image, .tl-frog image, .tl-ant image { transition: opacity .4s; }
+.tl-beast.is-sad .is-glad, .tl-beast.is-glad .is-sad, .tl-frog.is-sad .is-glad, .tl-frog.is-glad .is-sad, .tl-ant.is-sad .is-glad, .tl-ant.is-glad .is-sad { opacity: 0; }
 .tl-glow.is-near { opacity: 0; }
 .is-lit .tl-glow.is-near { opacity: .8; animation: none; }
 .is-d1.is-draw .tl-glow { opacity: 0; animation: none; }
@@ -140,6 +140,22 @@
 .is-d2 .tl-ghost.is-on { opacity: .8; animation: tl-lamp 1.4s ease-in-out infinite; }
 .is-still .tl-see, .is-still .tl-eyes > g, .is-still .tl-hint, .is-still .tl-up, .is-still .tl-wink, .is-still .tl-glow { animation: none !important; }
 .is-still.is-rock .tl-see { transform: none; }
+/* the tale about 4: the boat rocks with everybody in it, the tussock gives way to the home shore */
+.tl-tuft, .tl-home { opacity: 0; pointer-events: none; transition: opacity .8s; }
+.is-tuft .tl-tuft { opacity: 1; }
+.is-home .tl-home { opacity: 1; pointer-events: auto; }
+.is-d4 .tl-hero, .tl-afloat { animation: tl-float 3.6s ease-in-out infinite; }
+@keyframes tl-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 7px; } }
+.is-d4 .tl-ghost { filter: brightness(0) invert(1) drop-shadow(0 0 5px #2f5f8a) drop-shadow(0 0 12px #2f5f8a); }
+.is-d4 .tl-ghost.is-on { opacity: .75; animation: tl-lamp 1.4s ease-in-out infinite; }
+.tl-waves { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; opacity: .75; pointer-events: none; }
+.tl-waves path { animation: tl-wave 3.2s ease-in-out infinite; }
+.tl-waves path + path { animation-duration: 4.1s; animation-direction: reverse; }
+@keyframes tl-wave { 50% { translate: 34px 3px; opacity: .45; } }
+.is-d4.is-draw .tl-tuft, .is-d4.is-draw .tl-home { opacity: 0; }
+.is-d4.is-draw .tl-front, .is-d4.is-draw .tl-boat, .is-d4.is-draw .tl-boat *, .is-d4.is-draw .tl-waves { opacity: 1; }
+@media (max-aspect-ratio: 1/1) { .is-d4 .tl-stage svg { transition: transform .6s; } .is-d4.is-pick .tl-stage svg, .is-d4.is-draw .tl-stage svg { transform: translateY(-33%); } }
+.is-still .tl-afloat, .is-d4.is-still .tl-hero, .is-still .tl-waves path { animation: none !important; }
 /* tasks on digits and letters: a big sign to find */
 .lsign { font: 700 1em/1.15 Rubik, 'Noto Sans Hebrew', sans-serif; display: inline-block; }
 .answer.is-look .lsign { font-size: clamp(3.2rem, min(10vw, 14vh), 5.4rem); }
@@ -149,7 +165,7 @@
 .tool.is-tale svg { width: 1.7em; height: 1.7em; }
 /* the album: covers, a tale not heard yet is a dark shape */
 .tgrid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: min(100%, 980px); max-height: 48vh; overflow: auto; padding: 6px 6px 10px; }
-.tcard { flex: 0 1 194px; min-width: 150px; border: 0; border-radius: 22px; padding: 8px 8px 10px; background: #fffbe9; color: #123b33; font: inherit; display: grid; gap: 8px; box-shadow: 0 6px 0 #e8b92c; }
+.tcard { flex: 0 1 154px; min-width: 150px; border: 0; border-radius: 22px; padding: 8px 8px 10px; background: #fffbe9; color: #123b33; font: inherit; display: grid; gap: 8px; box-shadow: 0 6px 0 #e8b92c; }
 button.tcard { cursor: pointer; }
 button.tcard:active { transform: translateY(4px); box-shadow: 0 2px 0 #e8b92c; }
 button.tcard:focus-visible { outline: 4px solid #ffd34d; outline-offset: 3px; }
@@ -162,6 +178,7 @@ button.tcard:focus-visible { outline: 4px solid #ffd34d; outline-offset: 3px; }
 .tcard.is-dark .tcover img { filter: brightness(.35) saturate(.4); }
 .tcard.is-dark .tcover .is-hero { filter: brightness(0) opacity(.75); }
 @media (max-width: 560px) { .tcard { flex-basis: calc(50% - 8px); min-width: 130px; } }
+@media (orientation: portrait) { .tgrid { max-height: none; } }
 @media (max-height: 520px) { .tcard { flex-basis: 150px; min-width: 120px; } .tgrid { gap: 10px; } }
 /* the lullaby: the whole picture is seen on any screen, its own blurred copy fills the rest */
 @media (orientation: portrait) { .tl-win.is-lull { height: auto; } .is-lull .tl-field { flex: none; aspect-ratio: 1; } }

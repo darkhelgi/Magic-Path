@@ -2809,7 +2809,8 @@
     panel.innerHTML = '<section class="intro is-start album">' +
       '<h1>' + (he ? 'הַסִּפּוּרִים <span>שֶׁלִּי</span>' : 'Мои <span>сказки</span>') + '</h1>' +
       '<p>' + (he ? 'נִשְׁמְעוּ: ' + told.length + ' מִתּוֹךְ ' + all.length + '. ' : 'Прослушано: ' + told.length + ' из ' + all.length + '. ') +
-        (told.length < all.length ? (he ? 'סִפּוּר חָדָשׁ מְחַכֶּה עַל הַשְּׁבִיל.' : 'Новая сказка ждёт на тропинке.') : '') + '</p>' +
+        (nextTale() ? (he ? 'סִפּוּר חָדָשׁ מְחַכֶּה עַל הַשְּׁבִיל.' : 'Новая сказка ждёт на тропинке.')
+          : told.length < all.length && ST <= 2 ? (he ? 'סִפּוּר חָדָשׁ יָבוֹא בַּשָּׁלָב הַבָּא.' : 'Новая сказка придёт на следующем уровне.') : '') + '</p>' +
       '<div class="tgrid">' + (Lullaby.has(LANG) ? card('sleep', Lullaby.title, '<img class="is-lull" alt="" draggable="false" src="' + Lullaby.cover() + '">', true) : '') +
       all.map(function (d) {
         var c = Tales.cover(d, window.TROPINKA_TALE_HERO || TALE_HERO);

@@ -75,6 +75,14 @@ jobs:
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 out/emulator.txt; exit 1; }
       - name: Проверить
         run: node tests/android.js out/*.apk out/shots
+      # виртуальный планшет иногда пропадает посреди проверки: здесь видно, упал ли он сам или ему не хватило памяти
+      - name: Что с виртуальным планшетом
+        if: always()
+        run: |
+          pgrep -af 'avd tablet' | cut -c1-120 || echo 'виртуальный планшет не работает'
+          free -m; ps -eo rss,etimes,comm --sort=-rss | head -8
+          sudo dmesg | grep -iE 'out of memory|oom-kill|segfault|traps:|killed process' | tail -10 || true
+          tail -60 out/emulator.txt || true
       - name: Снимки экрана
         if: always()
         uses: actions/upload-artifact@v7

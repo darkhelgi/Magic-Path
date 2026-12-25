@@ -1,0 +1,12 @@
+{
+  "name": "magic-path-windows",
+  "private": true,
+  "type": "module",
+  "description": "Программа для Windows: окно, которое показывает dist/index.html",
+  "scripts": {
+    "build": "node prepare.mjs && tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

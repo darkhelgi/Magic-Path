@@ -5,9 +5,11 @@
 
 **Играть:** https://darkhelgi.github.io/Magic-Path/ (после включения GitHub Pages, см. ниже)
 
+**Программа для Windows:** [Magic-Path-setup.exe](https://github.com/darkhelgi/magic-path/releases/download/windows/Magic-Path-setup.exe) (появится после первой выкладки, см. «Программа для Windows»)
+
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.69** (на странице для родителей видны успехи на обоих языках: переключатель «Русский | עברית» рядом с именами детей). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.72** (программа для Windows с автообновлением). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -35,6 +37,7 @@ src/
   js/081_ratename.js имена для общего рейтинга: два списка слов на двух языках (новые слова только в конец)
   js/079_saves.js    запись детей и её запасная копия, что делать, если браузер не сохраняет
   js/082_app.js      игра внутри приложения для Android: «Назад», голос устройства, сохранение в файл
+  js/083_windows.js  игра внутри программы для Windows: выход, полный экран, предложение обновиться
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
   privacy/          политика конфиденциальности на трёх языках: одни и те же файлы идут в игру и на privacy.html
   privacy.html, delete-account.html  страницы для взрослых рядом с игрой
@@ -44,7 +47,8 @@ src/
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
 android/            приложение для Android: окно, которое показывает dist/index.html
-packaging/windows/  установщик для Windows (Install.cmd, install.ps1, значок)
+windows/            программа для Windows: окно, которое показывает dist/index.html, установщик и автообновление
+packaging/windows/  прежний архив для Windows (Install.cmd открывает игру в Edge, сам не обновляется)
 supabase/           база общего рейтинга и облака: schema.sql и инструкция
 tests/              проверки на Playwright
 docs/reports/       отчёты по версиям
@@ -91,6 +95,7 @@ node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и
 node tests/stats_test.js dist/index.html dist/admin.html     # статистика и админка (нужен локальный PostgreSQL, база tropinka_test)
 node tests/bug.js dist/index.html dist/admin.html ru shots/bug # «Сообщить об ошибке» от кнопки до админки (ru или he; база tropinka_bugs_test)
 node tests/app.js dist/index.html ru                         # игра внутри приложения, вместо Android подставной мостик (ru или he)
+node tests/windows.js dist/index.html ru shots/windows        # игра внутри программы для Windows, вместо программы подставной мостик (ru или he)
 node tests/android.js <файл .apk>                             # само приложение на виртуальном или подключённом планшете (нужен adb)
 ```
 
@@ -149,6 +154,36 @@ cd android && ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-d
 - `HOST` в `MainActivity.java`: к этому адресу привязаны сохранения на устройстве.
 
 Ключ для подписи делается перед загрузкой в Google Play и в репозиторий не кладётся.
+
+## Программа для Windows
+
+Папка `windows/`: окно на Tauri 2, внутри которого лежит `dist/index.html`. Устроена так же, как в Гео. Ставится без прав
+администратора, интернет для игры не нужен. Версия берётся из `GAME_VERSION`: 2.72 становится 2.72.0.
+
+**Где взять.** При каждом изменении игры в `main` GitHub собирает установщик, проверяет его на настоящей Windows и выкладывает
+в [выпуск «windows»](https://github.com/darkhelgi/magic-path/releases/tag/windows). Постоянная ссылка:
+https://github.com/darkhelgi/magic-path/releases/download/windows/Magic-Path-setup.exe. Установщик из pull request лежит
+внизу страницы запуска, в разделе **Artifacts**.
+
+**Автообновление.** При запуске программа читает `latest.json` из того же выпуска. Если версия новее, на заглавной странице
+появляется полоска «Обновить / Позже». Новая версия скачивается, пока ребёнок играет, а ставится только на заглавной странице:
+игра сама закрывается и открывается снова, игроки остаются. Новой считается только версия с бо́льшим `GAME_VERSION`.
+Не на Cloudflare, как в Гео, потому что там файл не может быть больше 25 МБ.
+
+**Ключ обновлений.** Программа ставит только то, что подписано нашим ключом. Закрытый ключ лежит в секрете репозитория
+`TAURI_SIGNING_PRIVATE_KEY` (Settings → Secrets and variables → Actions), открытый — в `windows/tauri.conf.json`.
+Без секрета установщик собирается, но не выкладывается. Если закрытый ключ потерять, установленные программы больше не обновятся.
+Это не цифровая подпись Windows: при первой установке SmartScreen предупреждает, нужно «Подробнее» → «Выполнить в любом случае».
+
+**Собрать у себя** (на Windows, нужны [Rust и Visual Studio Build Tools](https://v2.tauri.app/start/prerequisites/)):
+
+```
+python tools/build.py
+cd windows && npm ci && npm run build        # target/release/bundle/nsis/*-setup.exe
+```
+
+Что нельзя менять: `identifier` (`com.magicpath.game`) и `productName` в `windows/tauri.conf.json` (по ним Windows находит
+игроков и установленную программу), адрес выпуска в `endpoints` и ключ.
 
 ## Перенос игроков на новый адрес
 

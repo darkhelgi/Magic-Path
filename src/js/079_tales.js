@@ -133,6 +133,31 @@ var Tales = (function () {
         end: [37.55, 65.15, 83.3, 98.4, 141.1, 168.4, 204] },
       draw: { ru: ['Обведи цифру Четыре пальчиком.', 'Сначала уголок, потом прямая палочка.', 'Получилось!', 'Вот она, цифра Четыре.'] }
     },
+    '5': {
+      ru: [
+        ['На полянке у реки,\nГде жужжат в цветах жуки,\nЦифра Пять жила-была,\nВсех знакомых в дом звала.', '\nКозырёк, живот кружком,\nЛюбит бегать босиком:\n', '«Раз, два, три, четыре — глядь:\nЭто я, цифра Пять!»'],
+        ['Вдруг — жу-жу! Жу-жу-жу-жу!\nКто-то плачет: «Я дрожу!»', '\nПять летят по ветру пчёлок:\nДомик сдуло с наших ёлок!\n', 'Раз,', 'два,', 'три,', 'четыре,', 'пять!\n', 'Негде пчёлкам ночевать!'],
+        ['«Не жужжите, не беда!» —\nЦифра Пять бежит сюда.', '\nТоп-топ-топ — и под кустом\nВидит тёплый, мягкий дом:\n', 'Пальчиков в перчатке пять —\n', 'Каждой пчёлке есть где спать!'],
+        ['Жу! — и первая в большой,\n', 'Жу! — вторая за стеной,\n', 'Третья — шмыг! — и в серединку,\n', 'Там четвёртой — на перинку.', '\nРаз,', 'два,', 'три,', 'четыре спят,\n', 'Носики одни торчат!'],
+        ['А последней, самой крошке,\nЗябко, зябко на дорожке:', '\n«Жу-жу-жу… А где мой дом?\nКто поможет мне крылом?»', '\nПомоги, мой малышок,\nОтыщи ей уголок!\n', 'В пальчик маленький, пустой\nУложи её домой!'],
+        ['Шмыг! — и крошке повезло:\nИ уютно, и тепло!\n', 'Будем пчёлок мы считать:\n', 'Раз,', 'два,', 'три,', 'четыре,', 'пять!', '\nВ каждом пальчике — одна.\n', 'Пять в перчатке! Тишина!', '\nПодними свою ладошку:\n', 'Пять! Погладь её немножко.'],
+        ['Ветер стих, луна взошла,\nСпит за пчёлкою пчела.\n', 'Снится пчёлкам сладкий мёд,\nЦифра Пять для них поёт:', '\n«Раз, два, три, четыре — глядь:\nЭто я, цифра Пять!»', '\nВот и сказочке конец!']
+      ],
+      act: { ru: [
+        ['hello', 'arcs', 'call'],
+        ['hello', 'bees', 'bee 0', 'bee 1', 'bee 2', 'bee 3', 'five', 'cold'],
+        ['help', 'glove', 'fingers', 'calm'],
+        ['in 0', 'in 1', 'in 2', 'in 3', 'nap 0', 'nap 1', 'nap 2', 'nap 3', 'peek'],
+        ['last', 'cry', 'help', 'ask 4'],
+        ['cheer', 'peek', 'nap 0', 'nap 1', 'nap 2', 'nap 3', 'five', 'each', 'hush', 'fingers', 'hush'],
+        ['moon', 'sing', 'sign', 'hush']
+      ] },
+      song: { lang: 'ru', intro: 9.83, said: { 'Снится пчёлкам сладкий мёд': 'Пчёлкам сладкий мёд приснится', 'Пять! Погладь её': 'Погладь её' },
+        at: [[9.83, 19.86, 25.59], [30.53, 35.58, 40.57, 40.96, 41.25, 41.7, 42.38, 43.02], [47.48, 52.2, 57.51, 59.92], [64.9, 67.42, 69.72, 72.44, 74.96, 75.27, 75.54, 75.99, 77.98], [79.98, 84.8, 89.79, 94.45],
+          [111.93, 116.91, 119.45, 119.77, 120.03, 120.32, 121.08, 121.69, 124.37, 126.77, 129.52], [134.1, 139.24, 146.65, 154.04]],
+        end: [30.3, 47.2, 64.6, 79.7, 111.7, 133.9, 164] },
+      draw: { ru: ['Обведи цифру Пять пальчиком.', 'Вниз, потом животик, а сверху козырёк.', 'Получилось!', 'Вот она, цифра Пять.'] }
+    },
     '6': {
       ru: [
         ['Под калиной, в траве,\nС бантиком на голове,\nЦифра Шесть жила-была,\nШила, пела и пекла.', '\nХвостик кверху, снизу — круг,\nЗнают все её вокруг:\n', '«Раз, два, три — ещё три есть!\nЭто я, цифра Шесть!»'],
@@ -403,6 +428,73 @@ var Tales = (function () {
     /* after the rain a ladybird stands barefoot on six cold feet; the hero brings little boots two by two, the child gives the last one.
        bug: the middle of the body, its lower edge, its height; feet: the ground, the height of a leg and of a boot; legs: x of each leg.
        The boots wait in the basket: its front is painted over them */
+    /* five bees whose home was blown away; every one sleeps in a finger of a glove, the smallest is brought by the child */
+    '5': {
+      wide: { w: 1600, h: 900, hero: [262, 868, 640], hive: [650, 884, 210], glove: [1150, 890, 500], air: [[620, 380], [835, 270], [1050, 340], [1265, 250], [1470, 370]], bee: 176, ground: [1500, 872], sign: [700, 330], moon: [1330, 150] },
+      tall: { w: 900, h: 1300, hero: [262, 800, 620], hive: [700, 812, 190], glove: [400, 1275, 420], air: [[600, 250], [790, 180], [640, 440], [820, 400], [740, 610]], bee: 158, ground: [790, 1250], sign: [735, 400], moon: [470, 120] },
+      bg: 'meadow', who: 'five', done: 'tuck', arcs: ['M52 40L34 250C160 196 376 236 372 404C366 588 130 640 22 540', 'M52 34L366 34'],
+      /* where the fingers of the glove end (parts of its picture) and how they lean: from the thumb to the little one */
+      tips: [[0.081, 0.335, -29], [0.268, 0.078, -16], [0.515, 0.021, 0], [0.732, 0.083, 9], [0.919, 0.2, 24]],
+      start: function () { return { bees: ['', '', '', '', ''], hive: false, glove: false, moon: false }; },
+      change: function (st, a, i) {
+        if (a === 'bees') { st.bees = ['sad', 'sad', 'sad', 'sad', 'sad']; st.hive = true; st.hero = 'hero'; }
+        else if (a === 'five') st.hero = 'hero3';
+        else if (a === 'cold') st.hero = 'hero';
+        else if (a === 'glove') st.glove = true;
+        else if (a === 'calm') { st.bees = ['glad', 'glad', 'glad', 'glad', 'glad']; st.hero = 'hero'; }
+        else if (a === 'in') st.bees[i] = 'in';
+        else if (a === 'last') st.bees[4] = 'last';
+        else if (a === 'tuck') st.bees[4] = 'in';
+        else if (a === 'cheer') { st.bees = ['in', 'in', 'in', 'in', 'in']; st.hero = 'hero'; }
+        else if (a === 'each') st.hero = 'hero';
+        else if (a === 'moon') { st.moon = true; st.hero = 'hero'; }
+      },
+      tip: function (L, i) { var g = L.glove, a = art().glove, w = a.w * g[2] / a.h, t = this.tips[i]; return [g[0] + w * (t[0] - 0.5), g[1] - g[2] * (1 - t[1]) + 7, t[2]]; },
+      behind: function (L, pic) {
+        var i, s = '';
+        for (i = 0; i < 34; i++) s += '<circle cx="' + (i * 347 + 60) % L.w + '" cy="' + ((i * 191) % Math.round(L.h * 0.3) + 14) + '" r="' + (2.2 + i % 3 * 1.3) + '"' + (i % 4 ? '' : ' class="tl-wink"') + '/>';
+        return '<defs><radialGradient id="tl-moon"><stop offset="0" stop-color="#fffdf0"/><stop offset=".36" stop-color="#fff3c4"/><stop offset=".39" stop-color="#fff3c4" stop-opacity=".4"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient></defs>' +
+          '<g class="tl-stars" fill="#fff8dc">' + s + '</g><circle class="tl-moon" cx="' + L.moon[0] + '" cy="' + L.moon[1] + '" r="185" fill="url(#tl-moon)"/>';
+      },
+      front: function (L, pic) {
+        var W = this, h = L.bee, t = W.tip(L, 4), g = L.glove, z = g[2] * 0.235;
+        return '<g class="tl-hive" transform="translate(' + L.hive[0] + ' ' + L.hive[1] + ')"><g class="tl-in">' + pic('hive', L.hive[2]) + '</g></g>' +
+          '<g class="tl-thing tl-party tl-glove" transform="translate(' + g[0] + ' ' + g[1] + ')"><g class="tl-in">' + pic('glove', g[2]) + '</g></g>' +
+          '<g class="tl-ghost" data-i="4" transform="translate(' + t[0].toFixed(1) + ' ' + t[1].toFixed(1) + ') rotate(' + t[2] + ')">' + pic('beeZ', z * 0.86) + '</g>' +
+          [0, 1, 2, 3, 4].map(function (j) {
+            var k = j === 4 ? 0.86 : 1;
+            return '<g class="tl-thing tl-drag tl-party tl-bee" data-i="' + j + '"><g class="tl-in"><g class="tl-air" style="animation-delay:-' + (j * 0.7) + 's">' + pic('beeS', h * k, 'is-sad') + pic('bee', h * k, 'is-glad') + '</g>' +
+              '<g class="tl-nap" transform="rotate(' + W.tips[j][2] + ')">' + pic('beeZ', z * k) + '</g></g></g>';
+          }).join('');
+      },
+      from: function (L) { return [L.ground[0], L.ground[1], 1]; },
+      show: function (k, st, asking, at) {
+        var L = k.L, c = k.win.classList, W = this;
+        c.toggle('is-hive', st.hive); c.toggle('is-glove', st.glove); c.toggle('is-night', st.moon); c.toggle('is-moon', st.moon);
+        k.one('.tl-glove').classList.toggle('is-away', !st.glove);
+        k.all('.tl-bee').forEach(function (el, j) {
+          var s = st.bees[j], q = s === 'in' ? W.tip(L, j) : s === 'last' ? L.ground : L.air[j];
+          el.setAttribute('class', 'tl-thing tl-drag tl-party tl-bee is-' + (s || 'away') + (asking === j ? ' is-ask' : ''));
+          /* before they come the bees are beyond the edge, so the wind brings them in */
+          if (s) k.place(el, q[0], q[1], 1, at); else k.place(el, L.w + 160 + j * 60, q[1] - 90, 1, true);
+        });
+      },
+      react: function (k, a, i) {
+        var b = k.all('.tl-bee');
+        if (a === 'bees') { k.sound('drop'); k.move(k.one('.tl-hive'), 'shake'); }
+        else if (a === 'bee') { k.sound('drop'); k.move(b[i], 'hop'); }
+        else if (a === 'five') { k.sound('drop'); k.move(b[4], 'hop'); k.move(k.hero, 'sway'); }
+        else if (a === 'cold') k.each(b, 'shake');
+        else if (a === 'glove') { k.sound('magic'); k.move(k.hero, 'hop'); }
+        else if (a === 'calm') k.each(b, 'hop', 120);
+        else if (a === 'in') k.sound('drop');
+        else if (a === 'nap') { k.sound('drop'); k.move(b[i], 'hop'); }
+        else if (a === 'peek' || a === 'each') k.each(b, 'hop', 130);
+        else if (a === 'last' || a === 'cry') k.move(b[4], 'shake');
+        else if (a === 'tuck') k.sound('magic');
+        else if (a === 'hush') k.move(k.one('.tl-glove'), 'sway');
+      }
+    },
     '6': {
       wide: { w: 1600, h: 900, hero: [222, 868, 640], stool: [600, 872, 215], basket: [578, 886, 236], bug: [1118, 752, 372], feet: [872, 196, 92], legs: [890, 994, 1098, 1202, 1306, 1410], sign: [625, 330],
         guests: [['beetle', 585, 884, 262], ['fly', 900, 345, 180], ['fly', 1465, 330, 170], ['beetle', 1540, 888, 170]], bow: [930, 700, 590] },

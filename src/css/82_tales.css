@@ -37,7 +37,7 @@
 .is-arcs .tl-arcs path { animation: tl-arc 1s ease-in-out .9s forwards; }
 .is-arcs .tl-arcs path + path { animation-delay: 2.3s; }
 @keyframes tl-arc { to { stroke-dashoffset: 0; } }
-.tl-bird, .tl-mush, .tl-loose, .tl-carry, .tl-ant, .tl-boot, .tl-bug { transition: transform .85s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
+.tl-bird, .tl-mush, .tl-loose, .tl-carry, .tl-ant, .tl-boot, .tl-bug, .tl-bee { transition: transform .85s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
 .tl-mush { transition-duration: .7s; }
 .tl-thing.is-away, .tl-carry.is-away { opacity: 0; pointer-events: none; }
 .tl-bird .is-dry, .tl-bird .is-wet { transition: opacity .4s; }
@@ -158,6 +158,20 @@
 .is-d4.is-draw .tl-front, .is-d4.is-draw .tl-boat, .is-d4.is-draw .tl-boat *, .is-d4.is-draw .tl-waves { opacity: 1; }
 @media (max-aspect-ratio: 1/1) { .is-d4 .tl-stage svg { transition: transform .6s; } .is-d4.is-pick .tl-stage svg, .is-d4.is-draw .tl-stage svg { transform: translateY(-33%); } }
 .is-still .tl-afloat, .is-d4.is-still .tl-hero, .is-still .tl-waves path { animation: none !important; }
+/* the tale about 5: bees in the wind, their fallen home and a glove with a bed in every finger */
+.tl-hive { opacity: 0; pointer-events: none; transition: opacity .7s; }
+.is-hive .tl-hive { opacity: 1; }
+.tl-bee .is-sad, .tl-bee .is-glad, .tl-bee .tl-nap { opacity: 0; transition: opacity .35s; }
+.tl-bee.is-sad .is-sad, .tl-bee.is-last .is-sad, .tl-bee.is-glad .is-glad, .tl-bee.is-in .tl-nap { opacity: 1; }
+.tl-glove { transition: opacity .7s; }
+.tl-bee.is-sad .tl-air, .tl-bee.is-glad .tl-air { animation: tl-float 2.3s ease-in-out infinite; }
+.is-d5 .tl-ghost { filter: brightness(0) invert(1) drop-shadow(0 0 5px #7a5a1e) drop-shadow(0 0 12px #7a5a1e); }
+.is-d5 .tl-ghost.is-on { opacity: .85; animation: tl-lamp 1.4s ease-in-out infinite; }
+.is-d5.is-night .tl-gloom { opacity: .85; }
+.is-d5.is-night .tl-back { filter: brightness(.52) saturate(.75); }
+.is-d5.is-night .tl-hero, .is-d5.is-night .tl-front .tl-in { filter: brightness(.86) saturate(.9); }
+.is-d5.is-draw .tl-moon, .is-d5.is-draw .tl-hive { opacity: 0; }
+.is-still .tl-air { animation: none !important; }
 /* the tale about 6: the stool with the sewing, the basket with the boots, a rainbow and the guests of the dance */
 .tl-stool, .tl-basket, .tl-bow, .tl-guest { opacity: 0; pointer-events: none; transition: opacity .7s; }
 .is-stool .tl-stool, .is-basket .tl-basket { opacity: 1; }

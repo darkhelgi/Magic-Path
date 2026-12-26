@@ -37,6 +37,8 @@ const Geo = require('../src/js/079_geometry.js');
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
+  /* a full-screen window cannot be resized by the test */
+  await p.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); });
   await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {} window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_SCALES_P = 0;
     const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 10); }, lang);
   await p.goto('file://' + tmp); await p.waitForTimeout(2000);
@@ -49,7 +51,8 @@ const Geo = require('../src/js/079_geometry.js');
   await T('muted = true, 0');
   const stage = (st, level) => T(`kidRec(DB.current).stage = ${st}, setStage(), startGame(), S.level = ${level}, S.total = 99, S.flags.mAt = -1, 0`);
   /* find a task with a given key, put it on the screen */
-  const ask = (sub, test) => T(`(function () { for (var i = 0, t; i < 4000; i++) { t = lookTask('${sub}'); if (${test || 'true'}) { S.phase = 'play'; S.task = t; showTask(); return t.key; } } return null; })()`);
+  /* a new question takes no answer for half a second */
+  const ask = async (sub, test) => { const key = await T(`(function () { for (var i = 0, t; i < 4000; i++) { t = lookTask('${sub}'); if (${test || 'true'}) { S.phase = 'play'; S.task = t; showTask(); return t.key; } } return null; })()`); await p.waitForFunction(() => !document.querySelector('.is-soon')); return key; };
   const spot = (x, y) => p.evaluate(([x, y]) => { const s = document.querySelector('#gbox svg'), q = s.createSVGPoint(); q.x = x; q.y = y; const r = q.matrixTransform(s.getScreenCTM()); return [r.x, r.y]; }, [x, y]);
   /* where the first part still lying outside has to go: from the figure's own parts, by colour and place in the drawing */
   const pieces = () => p.evaluate(() => [...document.querySelectorAll('.gpiece')].filter(g => !g.classList.contains('is-in')).map(g => { const r = g.querySelector('path').getBoundingClientRect(); return { i: +g.dataset.i, x: r.x, y: r.y, w: r.width, h: r.height }; }));
@@ -70,7 +73,6 @@ const Geo = require('../src/js/079_geometry.js');
   };
   /* by: 'finger', or the mouse; off: how far from the exact place the part is let go */
   const buildAll = async (by, off = [7, -6]) => {
-    await p.waitForFunction(() => !document.querySelector('.is-soon')); /* a new question takes no answer for half a second */
     const g = await goals();
     for (const q of await pieces()) {
       if (!g[q.i]) continue;
@@ -102,7 +104,7 @@ const Geo = require('../src/js/079_geometry.js');
   await buildAll('mouse', [25, 25]); r = await phase(); ok(r.right === 1, 'not built when let go nearby ' + JSON.stringify(r));
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   for (const [w, h] of [[1280, 800], [800, 1280], [390, 844]]) for (const [st, level, key] of [[1, 3, 'house-3'], [4, 2, 'hex-4']]) {
-    await p.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await p.waitForTimeout(300); await p.setViewportSize({ width: w, height: h }); await stage(st, level); await ask('build', `t.key === 'build:${key}'`);
+    await p.setViewportSize({ width: w, height: h }); await stage(st, level); await ask('build', `t.key === 'build:${key}'`);
     await p.evaluate(() => document.getElementById('gbox').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
     await buildAll('finger', [w < 500 ? 10 : 20, 10]); r = await phase(); ok(r.right === 1, 'not built with a finger ' + [w, h, key, JSON.stringify(r)]);
   }
@@ -160,7 +162,7 @@ const Geo = require('../src/js/079_geometry.js');
 const inParents = await T('progressHtml()').catch(e => 'parents ' + e);
   ok(inParents.includes('data-fold="geometry"') && Geo.SUBS.every(k => inParents.includes((lang === 'he' ? { geo: 'שְׁמוֹת הַצּוּרוֹת', corners: 'כַּמָּה פִּנּוֹת', sides: 'כַּמָּה צְלָעוֹת', build: 'הַרְכָּבַת צוּרָה' } : { geo: 'названия фигур', corners: 'сколько углов', sides: 'сколько сторон', build: 'собрать фигуру' })[k])), 'no subject for parents');
   /* a phone held upright: the parts lie under the frames */
-  await p.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await p.waitForTimeout(300); await p.setViewportSize({ width: 390, height: 844 }); await T('closeParents(), 0').catch(() => {});
+  await p.setViewportSize({ width: 390, height: 844 }); await T('closeParents(), 0').catch(() => {});
   for (const sub of Geo.SUBS) { await stage(4, 2); await ask(sub); await shot('phone-' + sub); const w = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); ok(w[0] <= w[1] + 1, 'phone ' + sub + ' ' + w); }
   await stage(4, 2); await ask('build'); await p.evaluate(() => document.getElementById('gbox').scrollIntoView({ block: 'center' })); await buildAll(); r = await phase(); ok(r.right === 1, 'phone build ' + JSON.stringify(r));
   console.log(JSON.stringify({ lang, errs, bad, met }));

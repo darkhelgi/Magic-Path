@@ -77,7 +77,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await T('S.task = lookTask("sort"); showTask()'); await p.waitForTimeout(400); await shot('sort2');
   q = res.last = await walk(100, 5); ok(q.top === 3, 'level 3'); q = await walk(100, 5); ok(q.top === 3 && !q.opened, 'beyond the last level');
   /* kept over a reload; another age has its own levels; the older ones are not touched */
-  await p.reload(); await p.waitForTimeout(2500);
+  await p.reload(); await p.waitForFunction(() => window.__t && window.__t('typeof DB === "object" && !!kidRec(DB.current)'), null, { timeout: 30000 }); await p.waitForTimeout(1500);
   ok(await T('topLevel()') === 3, 'kept after reload');
   await T('renderMap()'); await p.waitForTimeout(900); await shot('map');
   await T('unlocked = true, renderParents(), 0').catch(e => bad.push('parents ' + String(e).slice(0, 200)));
@@ -90,7 +90,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   ok(await T('topLevel() === 1 && P.level === 1') && await p.$$eval('.level', l => l.length) === 5, 'age 5 starts at 1 of 5');
   /* a save from before 2.40: the paths walked and what was learned count for level 1 */
   res.old = await T('(function () { var keep = P, o = JSON.parse(JSON.stringify(blank())); delete o.small; o.passed = { 1: 7 }; o.prog = { "look:color": { p: 100, r: 0, w: 0 } }; ST = 1; P = clean(o); var r = [topLevel(), passedAt(1), smallPct(1)]; P = keep; setStage(); return r; })()');
-  ok(res.old.join() === '1,7,11', 'old save');
+  ok(res.old.join() === '1,7,8', 'old save');
   console.log(JSON.stringify({ errs, bad, res }, null, 1));
   await b.close(); fs.rmSync(dir, { recursive: true });
   if (errs.length || bad.length) process.exit(1);

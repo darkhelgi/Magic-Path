@@ -15,7 +15,7 @@ const { chromium } = require('playwright'), buildShape = require('./build_shape'
   await p.click('#btn-go'); await p.waitForTimeout(1500);
   const seen = {}; let answered = 0;
   for (let i = 0; i < 300 && answered < 60; i++) {
-    if (await p.$('.bl-close')) { await p.click('.bl-close'); await p.waitForTimeout(500); continue; }
+    if (await p.$('.bl-close, .tl-close')) { await p.click('.bl-close, .tl-close'); await p.waitForTimeout(500); continue; }
     const q = await p.evaluate(() => { const e = document.querySelector('.question'); const a = document.querySelectorAll('.answer:not([disabled])'); return e && a.length ? e.textContent : null; });
     if (q) {
       const k = q.replace(/[0-9]+/g, '#').split(' ').slice(0, 2).join(' ');

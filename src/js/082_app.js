@@ -68,7 +68,7 @@ var App = (function () {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       return;
     }
-    box = shown('.bl-box .bl-close') || document.getElementById('btn-cancel') || document.getElementById('btn-back') || document.getElementById('btn-exit');
+    box = shown('.bl-box .bl-close, .tl-box .tl-close') || document.getElementById('btn-cancel') || document.getElementById('btn-back') || document.getElementById('btn-exit');
     if (box) box.click();
   }
 

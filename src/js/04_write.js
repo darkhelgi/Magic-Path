@@ -143,8 +143,8 @@ var Write = (function () {
     return Math.sqrt(x * x + y * y);
   }
   /* which dots the finger has passed over, and how much of the ink stayed inside the letter */
-  function traced(ch, strokes) {
-    var tr = trail(ch), hit = tr.dots.map(function () { return false; }), R = 0.05, inside = 0, all = 0, i, j, k;
+  function traced(ch, strokes, near) {
+    var tr = trail(ch), hit = tr.dots.map(function () { return false; }), R = near || 0.05, inside = 0, all = 0, i, j, k;
     strokes.forEach(function (s) {
       for (i = 0; i < s.length; i++) {
         var a = s[i], b = s[i + 1] || s[i];
@@ -205,7 +205,7 @@ var Write = (function () {
     return judge(ch, inkOf(strokes), mode, others);
   }
   /* the pad: guide lines, the dotted sign for tracing, and the child's glowing strokes */
-  function paint(cv, ch, strokes, guide) {
+  function paint(cv, ch, strokes, guide, near) {
     var c = cv.getContext('2d'), S = cv.width, g = glyph(ch), i, j;
     c.clearRect(0, 0, S, S);
     c.setLineDash([]); c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = Math.max(1, S * 0.006);
@@ -217,7 +217,7 @@ var Write = (function () {
       /* the letter's body as a pale lane with a thin edge, and the dotted line down its middle */
       c.fillStyle = 'rgba(255,255,255,' + (0.13 * guide).toFixed(3) + ')'; glyphOn(c, ch, S);
       c.lineWidth = Math.max(1, S * 0.005); c.strokeStyle = 'rgba(255,255,255,' + (0.38 * guide).toFixed(3) + ')'; glyphOn(c, ch, S, 'stroke');
-      hits = traced(ch, strokes).hit;
+      hits = traced(ch, strokes, near).hit;
     }
     c.lineCap = 'round'; c.lineJoin = 'round';
     c.shadowColor = 'rgba(255,211,77,.8)'; c.shadowBlur = S * 0.03;
@@ -235,11 +235,11 @@ var Write = (function () {
       /* dots the finger has reached light up */
       trail(ch).dots.forEach(function (d, k) {
         c.fillStyle = hits[k] ? '#fff6c8' : 'rgba(255,211,77,.85)';
-        c.beginPath(); c.arc(d[0] * S, d[1] * S, S * (hits[k] ? 0.02 : 0.016), 0, 6.2832); c.fill();
+        c.beginPath(); c.arc(d[0] * S, d[1] * S, S * (hits[k] ? 0.02 : near > 0.05 ? 0.026 : 0.016), 0, 6.2832); c.fill();
       });
     }
     c.shadowBlur = 0;
   }
   return { score: score, judge: judge, paint: paint, glyph: glyph, N: N, trail: trail, traced: traced,
-    maskOf: function (paintFn) { return blankMask(paintFn); }, forget: function () { cache = {}; } };
+    maskOf: function (paintFn) { return blankMask(paintFn); }, forget: function () { cache = {}; dotCache = {}; } };
 })();

@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.73';
+  var GAME_VERSION = '2.74';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -27,21 +27,22 @@
   /* Stages 1–2 have three levels of their own (2.40), told apart by what is asked:
      n — answers to choose from; max — sums up to; minus — taking away too; top, gap — "more or less": the biggest group
      and the smallest difference; bins, items — sorting into baskets; letters — how many first letters;
-     math, abc — share of sums and of letters; looks — the picture tasks; pats — patterns for "what comes next". */
+     math, abc — share of sums and of letters; looks — the picture tasks; digs, abcs — the digits and the letters
+     the child is asked to tell apart (2.74; without abcs — the letters of the level); pats — patterns for "what comes next". */
   var LITTLE = { 1: [
-    { n: 3, max: 4, minus: false, top: 5, gap: 2, bins: 2, items: 4, letters: 0, math: 0.15, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
-      looks: ['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'sort', 'sort'], teach: 'тени, цвета, формы' },
-    { n: 4, max: 5, minus: false, top: 6, gap: 1, bins: 2, items: 6, letters: 0, math: 0.2, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
-      looks: ['shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'build', 'odd', 'sort'], teach: 'что лишнее, фигуры из частей' },
-    { n: 4, max: 5, minus: true, top: 8, gap: 1, bins: 3, items: 6, letters: 0, math: 0.25, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
-      looks: ['shadow', 'more', 'geo', 'build', 'odd', 'next', 'sort'], teach: 'фигуры, узоры, вычитание' }
+    { n: 3, max: 4, digs: 3, abcs: 4, minus: false, top: 5, gap: 2, bins: 2, items: 4, letters: 0, math: 0.15, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
+      looks: ['dsame', 'dname', 'lsame', 'shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'sort', 'sort'], teach: 'цифры 1–3, цвета, формы' },
+    { n: 4, max: 5, digs: 5, abcs: 6, minus: false, top: 6, gap: 1, bins: 2, items: 6, letters: 0, math: 0.2, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
+      looks: ['dname', 'lsame', 'shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'build', 'odd', 'sort'], teach: 'что лишнее, фигуры из частей' },
+    { n: 4, max: 5, digs: 5, abcs: 8, minus: true, top: 8, gap: 1, bins: 3, items: 6, letters: 0, math: 0.25, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
+      looks: ['dname', 'lsame', 'shadow', 'more', 'geo', 'build', 'odd', 'next', 'sort'], teach: 'фигуры, узоры, вычитание' }
   ], 2: [
-    { n: 4, max: 5, minus: true, top: 8, gap: 1, bins: 3, items: 6, letters: 4, math: 0.2, abc: 0.2, pats: ['AB', 'AB', 'AAB', 'ABB'],
-      looks: ['more', 'next', 'odd', 'mcolor', 'geo', 'shadow', 'build', 'sort', 'sort'], teach: 'первые 4 буквы, фигуры' },
-    { n: 4, max: 7, minus: true, top: 9, gap: 1, bins: 3, items: 8, letters: 6, math: 0.25, abc: 0.25, pats: ['AAB', 'ABB', 'ABC'],
-      looks: ['more', 'next', 'odd', 'geo', 'corners', 'build', 'shadow', 'sort'], teach: 'первые 6 букв, углы фигур' },
-    { n: 4, max: 10, minus: true, top: 10, gap: 1, bins: 3, items: 8, letters: 8, math: 0.3, abc: 0.3, pats: ['ABC', 'AABB', 'ABB'],
-      looks: ['more', 'next', 'odd', 'geo', 'sides', 'build', 'sort'], teach: 'первые 8 букв, стороны фигур' }
+    { n: 4, max: 5, digs: 5, minus: true, top: 8, gap: 1, bins: 3, items: 6, letters: 4, math: 0.2, abc: 0.2, pats: ['AB', 'AB', 'AAB', 'ABB'],
+      looks: ['dname', 'lsame', 'lname', 'more', 'next', 'odd', 'mcolor', 'geo', 'shadow', 'build', 'sort', 'sort'], teach: 'первые 4 буквы, фигуры' },
+    { n: 4, max: 7, digs: 7, minus: true, top: 9, gap: 1, bins: 3, items: 8, letters: 6, math: 0.25, abc: 0.25, pats: ['AAB', 'ABB', 'ABC'],
+      looks: ['dname', 'lname', 'more', 'next', 'odd', 'geo', 'corners', 'build', 'shadow', 'sort'], teach: 'первые 6 букв, углы фигур' },
+    { n: 4, max: 10, digs: 9, minus: true, top: 10, gap: 1, bins: 3, items: 8, letters: 8, math: 0.3, abc: 0.3, pats: ['ABC', 'AABB', 'ABB'],
+      looks: ['dname', 'lname', 'more', 'next', 'odd', 'geo', 'sides', 'build', 'sort'], teach: 'первые 8 букв, стороны фигур' }
   ] };
   function little(level) { var a = LITTLE[ST === 1 ? 1 : 2]; return a[clamp(level | 0, 1, a.length) - 1]; }
   /* how many levels the child's stage has */
@@ -88,7 +89,7 @@
   var DRILL_FIRST = 2; /* a balloon game owed from an earlier path waits for two tasks of the new one */
   function fresh() {
     return { phase: 'start', level: 1, opened: 0, done: 0, total: BASE, errors: 0, right: 0, gloom: 0, streak: 0,
-      history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, found: null, redo: [], drillAt: DRILL_FIRST, drills: 0,
+      history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, born: Date.now(), signBack: null, found: null, redo: [], drillAt: DRILL_FIRST, drills: 0,
       miss: 0, run: 0, mount: null };
   }
   var S = fresh();
@@ -96,7 +97,7 @@
 
   /* Kept on this device between games: trouble statistics, magic wands, stars. */
   function blank() {
-    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, prog: {}, small: {}, wands: 0, stars: 0, level: 1, passed: {},
+    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, prog: {}, small: {}, signs: {}, tales: {}, wands: 0, stars: 0, level: 1, passed: {},
       hero: Hero.fresh('girl'), items: [], lost: [], mounts: [], rig: null, wrongs: 0, clean: 0, perfect: 0, sinceMount: 99, rankSeen: 1 };
   }
   /* The hero, the things and the animals are shared; levels and statistics are kept per language.
@@ -106,9 +107,9 @@
     if (P.lang === lang) return P;
     var b = P.bank[lang] || {};
     function obj(v) { return v && typeof v === 'object' ? v : {}; }
-    P.bank[P.lang] = { stats: P.stats, mix: P.mix, tally: P.tally, prog: P.prog, level: P.level, passed: P.passed, small: P.small };
+    P.bank[P.lang] = { stats: P.stats, mix: P.mix, tally: P.tally, prog: P.prog, level: P.level, passed: P.passed, small: P.small, signs: P.signs };
     delete P.bank[lang];
-    P.stats = obj(b.stats); P.mix = obj(b.mix); P.tally = obj(b.tally); P.prog = obj(b.prog); P.small = obj(b.small); P.passed = obj(b.passed);
+    P.stats = obj(b.stats); P.mix = obj(b.mix); P.tally = obj(b.tally); P.prog = obj(b.prog); P.small = obj(b.small); P.signs = obj(b.signs); P.passed = obj(b.passed);
     P.level = clamp(b.level | 0, 1, LEVELS);
     P.lang = lang;
     return P;
@@ -121,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -494,7 +495,7 @@
       } catch (e) {}
     }
     return {
-      unlock: function () { ctx(); },
+      unlock: function () { ctx(); }, ctx: ctx,
       good: function () {
         tone(523.25, 0, 0.18, 'triangle', 0.22); tone(659.25, 0.11, 0.18, 'triangle', 0.22); tone(783.99, 0.22, 0.34, 'triangle', 0.22);
       },
@@ -515,6 +516,46 @@
         tone(783.99, 0.48, 0.9, 'sine', 0.12);
       }
     };
+  })();
+
+  /* ---------- a song from the page: starts at any second and tells which second is heard now (the tales go after it) ---------- */
+  var Song = (function () {
+    var ready = null, of = '', live = null, turn = 0;
+    /* the songs lie packed in the page; unpacked, only the last one is kept */
+    function load(d) {
+      if (ready && of === d) return ready;
+      of = d;
+      ready = new Promise(function (ok, no) {
+        var a = Sfx.ctx(), el = document.getElementById('song-' + d), b = atob(el.textContent.trim()), u = new Uint8Array(b.length), i, p;
+        for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+        p = a.decodeAudioData(u.buffer, ok, no); if (p && p.catch) p.catch(no);
+      }).catch(function () { return null; });
+      return ready;
+    }
+    function stop() {
+      turn++;
+      var l = live; live = null;
+      if (l) try { l.gain.gain.setTargetAtTime(0, l.ac.currentTime, 0.09); l.src.stop(l.ac.currentTime + 0.5); } catch (e) {}
+    }
+    function play(d, from) {
+      stop();
+      var mine = turn;
+      return load(d).then(function (buf) {
+        if (mine !== turn) return true;
+        if (!buf) return false;
+        try {
+          var a = Sfx.ctx(), s = a.createBufferSource(), g = a.createGain(), at = a.currentTime + 0.06;
+          s.buffer = buf; s.connect(g); g.connect(a.destination);
+          g.gain.setValueAtTime(from ? 0 : 1, at); g.gain.linearRampToValueAtTime(1, at + 0.04);
+          s.start(at, from); live = { src: s, gain: g, ac: a, at: at, from: from };
+          return true;
+        } catch (e) { return false; }
+      });
+    }
+    /* the song and its clock stand still while the game is not on the screen */
+    document.addEventListener('visibilitychange', function () { if (live) try { if (document.hidden) live.ac.suspend(); else live.ac.resume(); } catch (e) {} });
+    function time() { return live ? live.ac.currentTime - live.at + live.from : -1; }
+    return { stop: stop, time: time, of: function (d) { return { load: function () { return load(d); }, play: function (s) { return Song.play(d, s); }, time: function () { return Song.time(); } }; }, play: play };
   })();
 
   /* ---------- narrator: browser voice first, Claude voice as a fallback ---------- */
@@ -2274,6 +2315,7 @@
       '<p class="copy" dir="ltr">© ' + AUTHORS + ' · ' + GAME_VERSION + '</p>' +
       tr('<div class="levels" role="group" aria-label="Уровень">') + tiles + '</div>' +
       tr('<button type="button" class="go" id="btn-go">В путь!</button>') +
+      (talesOpen() ? '<div class="row"><button type="button" class="tool is-tale" id="btn-tales">' + Tales.BOOK + '<span>' + (LANG === 'he' ? 'הַסִּפּוּרִים שֶׁלִּי' : 'Мои сказки') + '</span></button></div>' : '') +
       tr('<div class="row"><button type="button" class="tool" id="btn-hero"><span>Мой герой</span></button>') +
       tr('<button type="button" class="tool" id="btn-rating"><span>Доска героев</span></button>') +
       '<button type="button" class="tool" id="btn-map"><span>' + (LANG === 'he' ? 'מַפָּה' : 'Карта') + '</span></button>' +
@@ -2282,6 +2324,7 @@
       '<p class="hint" id="idle-note" hidden></p>' +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
       '</section>';
+    if ($('btn-tales')) $('btn-tales').addEventListener('click', function () { Voice.stop(); renderTales(); });
     $('btn-hero').addEventListener('click', function () { Voice.stop(); renderHero(); });
     $('btn-rating').addEventListener('click', function () { Voice.stop(); renderRating(); });
     $('btn-album').addEventListener('click', function () { Voice.stop(); renderAlbum(); });
@@ -2751,6 +2794,37 @@
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
     drawMap(cv);
     $('btn-back').addEventListener('click', function () { renderStart(); });
+    updateBar(); updateSound();
+  }
+  /* the album of tales (2.74): a tale heard to the end can be heard again, the others wait on the path; the lullaby is open from the start */
+  function talesOpen() { return ST <= 2 || Tales.list(LANG).some(taleHeard); }
+  function renderTales() {
+    setPhase('rating');
+    var he = LANG === 'he', all = Tales.list(LANG), told = all.filter(taleHeard);
+    function card(id, title, pic, open) {
+      var in_ = '<span class="tcover">' + pic + '</span><b>' + (open ? title : '?') + '</b>';
+      return open ? '<button type="button" class="tcard" data-tale="' + id + '">' + in_ + '</button>'
+        : '<div class="tcard is-dark" role="img" aria-label="' + (he ? 'סִפּוּר שֶׁעוֹד לֹא נִשְׁמַע' : 'Сказка, которую ещё не слушали') + '">' + in_ + '</div>';
+    }
+    panel.innerHTML = '<section class="intro is-start album">' +
+      '<h1>' + (he ? 'הַסִּפּוּרִים <span>שֶׁלִּי</span>' : 'Мои <span>сказки</span>') + '</h1>' +
+      '<p>' + (he ? 'נִשְׁמְעוּ: ' + told.length + ' מִתּוֹךְ ' + all.length + '. ' : 'Прослушано: ' + told.length + ' из ' + all.length + '. ') +
+        (nextTale() ? (he ? 'סִפּוּר חָדָשׁ מְחַכֶּה עַל הַשְּׁבִיל.' : 'Новая сказка ждёт на тропинке.')
+          : told.length < all.length && ST <= 2 ? (he ? 'סִפּוּר חָדָשׁ יָבוֹא בַּשָּׁלָב הַבָּא.' : 'Новая сказка придёт на следующем уровне.') : '') + '</p>' +
+      '<div class="tgrid">' + (Lullaby.has(LANG) ? card('sleep', Lullaby.title, '<img class="is-lull" alt="" draggable="false" src="' + Lullaby.cover() + '">', true) : '') +
+      all.map(function (d) {
+        var c = Tales.cover(d, window.TROPINKA_TALE_HERO || TALE_HERO);
+        return card(d, taleTitle(d), '<img alt="" draggable="false" src="' + c.bg + '"><img class="is-hero" alt="" draggable="false" src="' + c.hero + '">', taleHeard(d));
+      }).join('') + '</div>' +
+      tr('<button type="button" class="go" id="btn-back">Назад</button>') + '</section>';
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-tale]'), function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-tale');
+        Sfx.unlock(); (id === 'sleep' ? runLullaby() : runTale(id)).then(function () { if (S.phase === 'rating') renderTales(); });
+      });
+    });
+    $('btn-back').addEventListener('click', function () { renderStart(); });
+    panel.scrollTop = 0;
     updateBar(); updateSound();
   }
   function renderAlbum() {
@@ -4001,7 +4075,7 @@
       '<button type="button" class="listen" id="btn-listen">' + ICON_SPEAK + tr('<span>Послушать</span></button>') +
       '<button type="button" class="wand" id="btn-wand" hidden>' + ICON_WAND + tr('<span>Палочка</span><b id="wand-count"></b></button></div>') +
       '<p class="question">' + q + '</p>' +
-      '<div class="answers" id="answers">' +
+      '<div class="answers' + (t.options.length === 3 ? ' is-three' : '') + '" id="answers">' +
       t.options.map(function (o, i) {
         var gone = S.gone.indexOf(o) >= 0;
         return '<button type="button" class="answer' + (gone ? ' is-gone' : '') + (t.sub === 'read' ? ' is-pic' : t.kind === 'look' ? ' is-pic is-look' : !(t.labels && t.labels[o]) && /^(\d+|[<>=])$/.test(o) ? ' is-num' : '') + '" id="answer-' + i + '" data-v="' + o + '"' + (t.form === 'cmp' ? ' dir="ltr"' : '') +
@@ -5319,6 +5393,16 @@
       ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
+    /* the tales about digits (2.74), phrase by phrase, and the questions about digits and letters, each one whole */
+    Tales.lines(LANG).forEach(function (q) { add(S_TALE, q); });
+    (function () {
+      var keepS = S.level, st = ST;
+      try {
+        [1, 2].forEach(function (a) { ST = a; [1, 2, 3].forEach(function (l) { S.level = l; SIGN_SUBS.forEach(function (sub) {
+          if (little(l).looks.indexOf(sub) >= 0) signSet(sub.charAt(0) === 'd').forEach(function (c) { var q = signTask(sub, c); [q.q + (sub.slice(1) === 'same' ? '.' : ''), q.ok, q.no].forEach(function (z) { add(S_LOOK, z); }); });
+        }); }); });
+      } finally { S.level = keepS; ST = st; }
+    })();
     (VOICE_FIXED[LANG] || []).forEach(function (s) { sentences(s).forEach(function (z) { add(S_TALE, z); }); });
     /* pieces of the task sentences: everything except the values that change from task to task */
     var parts = {}, vals = {};
@@ -5714,7 +5798,7 @@
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {
     var to = LANG === 'he' ? 'ru' : 'he', btn = this;
-    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales';
+    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'tale';
     if (!mid || Date.now() - langArmed < 3000) { langArmed = 0; setLang(to); return; }
     /* in the middle of a path the switch asks once more: the path starts over */
     langArmed = Date.now();
@@ -5744,6 +5828,11 @@
     var sp = typeof window.TROPINKA_SCALES_P === 'number' ? window.TROPINKA_SCALES_P : PATH_SCALES;
     S.flags.sAt = -1;
     if (S.flags.bAt < 0 && Math.random() < sp) { do { S.flags.sAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.sAt === S.flags.mAt); }
+    /* 2.74: a tale not heard yet comes by itself once in two or three paths, in the middle, and there are no other games on that path */
+    S.flags.tAt = -1;
+    if (nextTale() && (P.tales.wait == null ? TALE_FIRST : P.tales.wait) <= 0) {
+      S.flags.tAt = 2 + Math.floor(Math.random() * (S.total - 3)); S.flags.bAt = S.flags.sAt = -1;
+    }
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
     if (!Full.noted()) { newTask(); return; }
@@ -5777,7 +5866,8 @@
   /* pictures with a shape that is easy to tell by its shadow */
   var L_PICS = '🐸 🌳 🐊 🐍 🐢 🦖 🍐 🦜 🦚 🚌 🍍 🦈 🦆 🐌 🐘 🦉 🐶 ✈️ 🚀 🐱 🐴 🦁 🦒 🐄 🐳 🐐 🐧 🐝 🦋 🍌 🍎 🎈 ⭐ ❤️ ☂️ 🍄 🎸 🚲 🏠 ⛵ 🦔 🐭 🦊 🦓 🐬 🐫 🦅 🐷 🐑 🦘 🔑 ✂️ 🥄 🐓 🕷️ 🚂 ⚓ 🎩 🪑 👑'.split(' ');
   var LOOK_NAME = { shadow: ['тени', 'צְלָלִים'], same: ['такая же картинка', 'אוֹתָהּ תְּמוּנָה'], color: ['цвета', 'צְבָעִים'],
-    shape: ['формы', 'צוּרוֹת'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
+    shape: ['формы', 'צוּרוֹת'], dsame: ['такая же цифра', 'אוֹתָהּ סִפְרָה'], dname: ['цифры по названию', 'סְפָרוֹת לְפִי שֵׁם'],
+    lsame: ['такая же буква', 'אוֹתָהּ אוֹת'], lname: ['буквы по названию', 'אוֹתִיּוֹת לְפִי שֵׁם'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
     mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
     coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'],
     geo: ['названия фигур', 'שְׁמוֹת הַצּוּרוֹת'], corners: ['сколько углов', 'כַּמָּה פִּנּוֹת'], sides: ['сколько сторон', 'כַּמָּה צְלָעוֹת'],
@@ -5808,6 +5898,80 @@
     return '<svg class="lshape" viewBox="0 0 48 48" aria-hidden="true"><g fill="' + col + '" stroke="rgba(0,0,0,.28)" stroke-width="1.5">' + d + '</g></svg>';
   }
   function shuffled(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  /* ---------- which sign is it (2.74): the youngest tell digits and letters apart ----------
+     dsame, lsame — find the same sign as the big one; dname, lname — find the sign the narrator names, without a sample.
+     P.signs[sign]: r, w — right and wrong answers; k — on how many different paths it was found by name; at — the last such
+     path; due — a tale about this digit is owed; told — how many times it was heard. */
+  var SIGN_SUBS = ['dsame', 'dname', 'lsame', 'lname'], SIGN_KNOWN = 2;
+  var RU_DIGIT = ['ноль', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'];
+  var HE_DIGIT = ['אֶפֶס', 'אַחַת', 'שְׁתַּיִם', 'שָׁלוֹשׁ', 'אַרְבַּע', 'חָמֵשׁ', 'שֵׁשׁ', 'שֶׁבַע', 'שְׁמוֹנֶה', 'תֵּשַׁע'];
+  function bareSign(l) { return String(l).replace(/[\u05B0-\u05C7]/g, ''); }
+  function signRec(ch) { var g = P.signs[ch]; return g && typeof g === 'object' ? g : (P.signs[ch] = { r: 0, w: 0, k: 0 }); }
+  function signKnown(ch) { return !!P.signs[ch] && P.signs[ch].k >= SIGN_KNOWN; }
+  /* the signs of the level; more — the ones that may stand beside them as wrong answers */
+  function signSet(digit, more) {
+    var q = little(S.level), n;
+    if (digit) { n = more ? Math.max(5, q.digs) : q.digs; return '123456789'.slice(0, n).split(''); }
+    n = q.abcs || q.letters;
+    var out = [];
+    Logic.ORDER.slice(0, more ? Math.max(8, n) : n).forEach(function (l) { var b = bareSign(l); if (out.indexOf(b) < 0) out.push(b); });
+    return out;
+  }
+  var SIGN_PAIRS = { '6': '9', '1': '7', '2': '5', '3': '8' };
+  function signAlike(digit, a, b) { var m = digit ? SIGN_PAIRS : B_LOOK[LANG]; return (m[a] || '').indexOf(b) >= 0 || (m[b] || '').indexOf(a) >= 0; }
+  function signTitle(ch, digit) {
+    if (digit) return LANG === 'he' ? 'הַסִּפְרָה ' + HE_DIGIT[ch] : 'цифра ' + RU_DIGIT[ch];
+    /* the letter's name with its dagesh: בֵּית, not בֵית */
+    return LANG === 'he' ? 'הָאוֹת ' + (LogicHe.NAME[ch + '\u05BC'] || heLetterName(ch)) : 'буква ' + ruLetter(ch);
+  }
+  function signTask(sub, want) {
+    var he = LANG === 'he', digit = sub.charAt(0) === 'd', same = sub.slice(1) === 'same', set = signSet(digit), all = signSet(digit, true), n = little(S.level).n;
+    /* the least known sign first, with a little chance in it, and not the one just asked */
+    var fresh = set.filter(function (c) { return S.recent.slice(-4).indexOf(sub + ':' + c) < 0; });
+    var ch = want || (fresh.length ? fresh : set).map(function (c) {
+      var g = P.signs[c] || { r: 0, w: 0, k: 0 };
+      return { c: c, v: Math.min(4, g.r) + 2 * g.k - 1.5 * Math.min(3, g.w) + Math.random() * 3 };
+    }).sort(function (a, b) { return a.v - b.v; })[0].c;
+    /* signs that look alike stand together only when both are already known */
+    var opts = [ch];
+    shuffled(set).concat(shuffled(all)).forEach(function (c) {
+      if (opts.length < n && opts.indexOf(c) < 0 && opts.every(function (x) { return !signAlike(digit, x, c) || (signKnown(x) && signKnown(c)); })) opts.push(c);
+    });
+    var t = { kind: 'look', sub: sub, stat: 'look:' + sub, labels: {}, key: sub + ':' + ch, answer: ch, options: shuffled(opts), sign: ch, digit: digit }, name = signTitle(ch, digit);
+    opts.forEach(function (c) { t.labels[c] = '<span class="lsign">' + c + '</span>'; });
+    if (same) {
+      t.prompt = '<span class="lsign" aria-hidden="true">' + ch + '</span>';
+      t.q = digit ? (he ? 'מִצְאוּ אֶת אוֹתָהּ סִפְרָה' : 'Найди такую же цифру') : (he ? 'מִצְאוּ אֶת אוֹתָהּ אוֹת' : 'Найди такую же букву');
+    } else t.q = he ? 'אֵיפֹה ' + name + '?' : 'Где ' + name + '?';
+    t.ok = he ? 'זֹאת ' + name + '!' : 'Это ' + name + '!';
+    t.no = he ? 'הִנֵּה ' + name + '.' : 'Вот ' + name + '.';
+    t.fill = ch;
+    return t;
+  }
+  function noteSign(t, ok) {
+    var g = signRec(t.sign), path = S.born;
+    if (ok) {
+      g.r = (g.r | 0) + 1;
+      if (t.sub.slice(1) === 'name' && g.at !== path) { g.k = Math.min(9, (g.k | 0) + 1); g.at = path; }
+    } else {
+      g.w = (g.w | 0) + 1; g.k = Math.max(0, (g.k | 0) - 1);
+      if (t.digit && Tales.has(t.sign, LANG)) g.due = 1;
+      S.signBack = { sub: t.sub, ch: t.sign, at: S.done + 1 };
+    }
+  }
+  /* a path of the youngest begins with the signs: a digit, then a letter, until all of the level are known; a sign missed comes back */
+  function signTurn() {
+    var b = S.signBack;
+    if (b && S.done >= b.at) { S.signBack = null; return signTask(b.sub, b.ch); }
+    if (S.done > 1) return null;
+    var digit = S.done === 0, left = signSet(digit).filter(function (c) { return !signKnown(c); });
+    if (!left.length && Math.random() < 0.7) return null;
+    var subs = little(S.level).looks.filter(function (x) { return x.charAt(0) === (digit ? 'd' : 'l') && SIGN_SUBS.indexOf(x) >= 0; });
+    if (!subs.length) return null;
+    /* while nothing is known yet, the easier question with a sample comes first */
+    var first = subs.filter(function (x) { return x.slice(1) === 'same'; })[0], met = signSet(digit).some(function (c) { return P.signs[c] && P.signs[c].r; });
+    return signTask(first && !met ? first : pickOf(subs));
+  }
   function lookTask(sub) {
     var he = LANG === 'he', lv = little(S.level), n3 = lv.n, t = { kind: 'look', sub: sub, stat: 'look:' + sub, labels: {}, key: sub + ':' + Math.random() };
     function say(ru, hebrew) { return he ? hebrew : ru; }
@@ -5818,6 +5982,7 @@
     if (Geo.SUBS.indexOf(sub) >= 0) {
       return Geo.make(sub, { st: ST, level: S.level, lang: LANG, recent: S.recent, n: ST <= 2 ? n3 : 4 });
     }
+    if (SIGN_SUBS.indexOf(sub) >= 0) return signTask(sub);
     if (sub === 'shadow' || sub === 'same') {
       var ps = shuffled(L_PICS.filter(function (e) { return WORD_PIC[e]; })).slice(0, n3), a = ps[0];
       t.answer = a; t.key = sub + ':' + a; ps.forEach(function (e) { t.labels[e] = emo(e); }); t.options = shuffled(ps);
@@ -6093,7 +6258,7 @@
     return t;
   }
   function newTask() {
-    if (ST <= 2) { S.task = littleTask(); return showTask(); }
+    if (ST <= 2) { S.task = signTurn() || littleTask(); return showTask(); }
     var back = takeRedo();
     var geo;
     S.task = contrast(back || Logic.nextTask(plan(S.level), S.recent, S.kinds, Math.random, troubleList().concat(dueKeys()), S.lastStats));
@@ -6145,6 +6310,7 @@
     S.done++;
     S.lastStats.push(t.stat); if (S.lastStats.length > 3) S.lastStats.shift();
     var gained = learn(progKey(t), ok);
+    if (t.sign) noteSign(t, ok);
     schedule(progKey(t), ok);
     var secs = Math.min(60, (Date.now() - (S.shownAt || Date.now())) / 1000), day = today();
     day.ms += secs * 1000; day[ok ? 'r' : 'w']++;
@@ -6227,6 +6393,7 @@
   }
   function nextStep(mine) {
     if (S.done >= S.total) return finish(mine);
+    if (S.flags.tAt === S.done && !S.flags.tale && nextTale()) return meetTale(mine, nextTale());
     if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine);
     var owed = drillDue();
     if (owed) return meetDrill(mine, owed);
@@ -6511,6 +6678,47 @@
     runScales().then(function () { if (mine === run) newTask(); });
   }
   try { window.ZL_scales = function () { meetScales(run); }; } catch (e) {}   /* for the automatic checks */
+  /* ---------- a tale about a digit (2.74): a new one meets the child under five once in two or three paths, one a path;
+     heard to the end, it goes into the album. P.tales.wait: how many paths are still to be finished before the next one ---------- */
+  var TALE_FIRST = 1;
+  function taleHeard(d) { return !!P.signs[d] && P.signs[d].told > 0; }
+  /* the first in order of those not heard yet, but a digit just missed goes before the others; only digits of the child's level */
+  function nextTale() {
+    if (ST > 2) return null;
+    var known = signSet(true), left = Tales.list(LANG).filter(function (d) { return !taleHeard(d) && known.indexOf(d) >= 0; });
+    return left.filter(function (d) { return P.signs[d] && P.signs[d].due; })[0] || left[0] || null;
+  }
+  function taleWait() { P.tales.wait = typeof window.TROPINKA_TALE_EVERY === 'number' ? window.TROPINKA_TALE_EVERY : 2 + Math.floor(Math.random() * 2); }
+  function runTale(d) {
+    var he = LANG === 'he', back = S.phase;
+    setPhase('tale'); Voice.stop();
+    return Tales.open({ digit: d, song: muted ? null : Song.of(d), lang: LANG, hero: window.TROPINKA_TALE_HERO || TALE_HERO, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
+      sound: function (n) { Sfx[n](); }, title: taleTitle(d), listenIcon: ICON_SPEAK, listenLabel: he ? 'לְהַקְשִׁיב שׁוּב' : 'Послушать ещё раз',
+      closeLabel: he ? 'סְגִירָה' : 'Закрыть', nextLabel: he ? 'הָלְאָה' : 'Дальше'
+    }).then(function (r) {
+      var g = signRec(d);
+      delete g.due; if (r.done) g.told = (g.told | 0) + 1;
+      save();
+      if (S.phase === 'tale') setPhase(back);
+      return r;
+    });
+  }
+  function runLullaby() {
+    var back = S.phase;
+    setPhase('tale'); Voice.stop();
+    return Lullaby.open({ song: muted ? null : Song.of('sleep'), reduce: reduceMotion, stop: function () { Song.stop(); }, listenIcon: ICON_SPEAK,
+      listenLabel: 'Послушать ещё раз', closeLabel: 'Закрыть', nextLabel: 'Дальше' }).then(function (r) { if (S.phase === 'tale') setPhase(back); return r; });
+  }
+  var TALE_HERO = 'hero';
+  function taleTitle(d) { return LANG === 'he' ? 'סִפּוּר עַל הַסִּפְרָה ' + d : 'Сказка про цифру ' + d; }
+  function meetTale(mine, d) {
+    if (mine !== run) return;
+    S.flags.tale = 1; taleWait();
+    /* the question that was missed waits until one other task has passed */
+    if (S.signBack && S.signBack.ch === d) S.signBack.at = S.done + 1;
+    runTale(d).then(function () { if (mine === run) newTask(); });
+  }
+  try { window.ZL_tale = function (d) { return runTale(String(d || 3)); }; } catch (e) {}   /* for the automatic checks */
   function meetMonster(mine) {
     if (mine !== run) return;
     S.flags.met = 1;
@@ -6675,6 +6883,7 @@
       var won = ST <= 2 || S.errors <= S.right; /* the youngest cannot lose a path */
       if (won) {
         P.stars++;
+        if (ST <= 2) P.tales.wait = Math.max(0, (P.tales.wait == null ? TALE_FIRST : P.tales.wait) - 1);
         P.sinceMount++;
         P.clean = S.errors <= CLEAN_SLIPS ? P.clean + 1 : 0;
         P.perfect = S.errors === 0 ? P.perfect + 1 : 0;
@@ -6747,7 +6956,7 @@
         if (pr && pr.then) asked = pr.then(done, function () { asked = null; }); else done();
       } catch (e) {}
     }
-    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales'].indexOf(S.phase) < 0) enter(); }
+    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'tale'].indexOf(S.phase) < 0) enter(); }
     /* resolves when the browser's note no longer covers the page; at once when there is none */
     function quiet() {
       return Promise.race([Promise.resolve(asked), wait(1500)]).then(function () { return wait(Math.max(0, noteTill - Date.now())); });
@@ -6767,7 +6976,7 @@
   /* the path goes on under the exit window, so a find or the balloons may have opened there meanwhile */
   function goHome() {
     toStart();
-    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close');
+    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close, .tl-box .tl-close');
     if (find) find.remove();
     if (balloons) balloons.click();
   }

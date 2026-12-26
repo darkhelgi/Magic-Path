@@ -4,11 +4,11 @@
 // Age 5 to 8: the album has every tale open from the start.
 // DIGIT=1, 2, 4 or 6: another tale (they are only in Russian).
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
-// [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height] [hero|moss]
+// [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height]
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 (async () => {
-  const [file, lang, age, out, width, height, hero] = process.argv.slice(2);
+  const [file, lang, age, out, width, height] = process.argv.slice(2);
   const html = fs.readFileSync(file, 'utf8'), mark = '  if (hot && hot.ready) hot.ready(boot);';
   if (html.split(mark).length !== 2) throw new Error('hook place not found');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-')), tmp = path.join(dir, 'index.html');
@@ -17,11 +17,11 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const p = await b.newPage({ viewport: { width: +(width || 1280), height: +(height || 800) }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   const ok = (c, m) => { if (!c) bad.push(m); };
-  await p.addInitScript(([l, h]) => {
-    window.TROPINKA_SCALES_P = 0; window.TROPINKA_BALLOONS_P = 0; if (h) window.TROPINKA_TALE_HERO = h; window.__said = [];
+  await p.addInitScript(([l]) => {
+    window.TROPINKA_SCALES_P = 0; window.TROPINKA_BALLOONS_P = 0; window.__said = [];
     try { localStorage.setItem('zl-lang', l); localStorage.setItem('zl-myvoice', 'off'); } catch (e) {}
     const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 60); };
-  }, [lang, hero || '']);
+  }, [lang]);
   await p.goto('file://' + tmp); await p.waitForTimeout(1500);
   if (lang === 'he' && await p.evaluate(() => LANG !== 'he')) { await p.click('#btn-lang'); await p.waitForTimeout(1200); }
   const T = c => p.evaluate(c => window.__t(c), c);
@@ -110,19 +110,24 @@ const fs = require('fs'), os = require('os'), path = require('path');
   let left = dots.slice().sort((x, y) => x[1] - y[1] || x[0] - y[0]), cur = left.shift();
   await p.mouse.move(cur[0], cur[1]); await p.mouse.down();
   const isDone = () => p.evaluate(() => !!document.querySelector('.tl-pad.is-done'));
-  /* the finger leaves the board and comes back: the line drawn before stays, and none runs along the edge */
+  /* the digit is written part by part; a line that leaves it is wiped off, and all begins anew; a touch beside the digit draws nothing */
   const board = await p.evaluate(() => { const r = document.querySelector('.tl-pad').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
-  const half = left.length >> 1;
-  while (left.length > 1) { if (left.length === half) {
-      for (const x of [board[0] + 3, board[0] - 25, board[0] - 25, board[0] + 3]) await p.mouse.move(x, cur[1] + (x < board[0] ? 20 : 0), { steps: 3 });
-      await p.mouse.move(cur[0], cur[1], { steps: 3 });
-      ok(await p.evaluate(() => { const c = document.querySelector('.tl-pad'), d = c.getContext('2d').getImageData(0, 0, 2, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n < c.height * 0.12; }), 'a line along the edge');
-      await shot('draw-out');
+  const ink = () => p.evaluate(() => { const c = document.querySelector('.tl-pad'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 240 && d[i + 1] > 222 && d[i + 2] > 110 && d[i + 3] > 200) n++; return n; });
+  const order = left.slice(), start = cur, half = left.length >> 1; let wiped = false;
+  while (left.length > 1) {
+    if (left.length === half && !wiped) {
+      wiped = true; const was = await ink(); await shot('draw-half'); ok(was > 50, 'nothing drawn ' + was);
+      await p.mouse.move(board[0] + board[2] * 0.02, cur[1], { steps: 12 }); ok(await ink() < was / 4, 'the line that left the digit is still there: ' + was + ' ' + await ink());
+      await p.mouse.move(cur[0], cur[1], { steps: 6 }); ok(await ink() < was / 4, 'the line goes on after it was wiped'); await p.mouse.up();
+      await p.mouse.move(board[0] + board[2] * 0.03, board[1] + board[3] * 0.5); await p.mouse.down(); await p.mouse.move(cur[0], cur[1], { steps: 6 }); await p.mouse.up(); ok(await ink() < was / 4, 'drawn from beside the digit');
+      await p.waitForTimeout(450); await shot('draw-wiped'); left = order.slice(); cur = start; await p.mouse.move(cur[0], cur[1]); await p.mouse.down();
     }
-    left.sort((x, y) => Math.hypot(x[0] - cur[0], x[1] - cur[1]) - Math.hypot(y[0] - cur[0], y[1] - cur[1])); cur = left.shift(); await p.mouse.move(cur[0], cur[1], { steps: 2 }); }
+    left.sort((x, y) => Math.hypot(x[0] - cur[0], x[1] - cur[1]) - Math.hypot(y[0] - cur[0], y[1] - cur[1])); const to = left.shift(), jump = Math.hypot(to[0] - cur[0], to[1] - cur[1]) > board[2] * 0.1;
+    if (jump) await p.mouse.up(); cur = to; await p.mouse.move(cur[0], cur[1], { steps: 2 }); if (jump) await p.mouse.down();
+  }
   /* without the last dot it is not ready: not on lifting the finger, and not while the line only comes near */
   await p.mouse.up(); await p.waitForTimeout(200); ok(!await isDone(), 'taken without the last dot');
-  const far = await p.evaluate(() => document.querySelector('.tl-pad').getBoundingClientRect().width) * 0.045, gap = Math.hypot(left[0][0] - cur[0], left[0][1] - cur[1]);
+  const far = await p.evaluate(() => document.querySelector('.tl-pad').getBoundingClientRect().width) * 0.062, gap = Math.hypot(left[0][0] - cur[0], left[0][1] - cur[1]);
   await p.mouse.move(cur[0], cur[1]); await p.mouse.down(); await p.mouse.move(left[0][0] + (cur[0] - left[0][0]) * far / gap, left[0][1] + (cur[1] - left[0][1]) * far / gap, { steps: 8 });
   await p.waitForTimeout(150); ok(!await isDone(), 'taken before the line came to the last dot'); await p.mouse.move(left[0][0], left[0][1], { steps: 4 });
   await p.waitForTimeout(100); ok(await isDone(), 'not taken at the last dot'); await p.mouse.up(); await p.waitForTimeout(500);

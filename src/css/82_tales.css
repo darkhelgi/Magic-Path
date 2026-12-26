@@ -77,6 +77,8 @@
 .tl-pad { position: absolute; right: 6%; top: 50%; transform: translateY(-50%); width: min(48%, 62vh); aspect-ratio: 1; border-radius: 30px; touch-action: none; cursor: crosshair;
   background: radial-gradient(circle at 50% 40%, #1d4a3f, #0f2c25 72%); box-shadow: inset 0 0 0 4px rgba(255, 211, 77, .6), 0 10px 30px rgba(0, 0, 0, .35); animation: tl-in .4s ease-out; }
 .tl-pad.is-done { box-shadow: inset 0 0 0 6px var(--good), 0 10px 30px rgba(0, 0, 0, .35); }
+.tl-pad.is-oops { animation: tl-oops .4s ease-out; }
+@keyframes tl-oops { 25% { margin-left: -10px; } 50% { margin-left: 10px; } 75% { margin-left: -6px; } }
 @keyframes tl-in { from { opacity: 0; } }
 .tl-front, .tl-house, .tl-path, .tl-peek { transition: opacity .4s; }
 .is-draw .tl-sign, .is-draw .tl-front, .is-draw .tl-front *, .is-draw .tl-house, .is-draw .tl-path { opacity: 0; pointer-events: none; }

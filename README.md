@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.77** (сказки: линия при обведении цифры не пропадает за краем доски, на иврите сказок пока нет). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.77** (пауза в полсекунды перед ответом; сказки: линия за краем цифры стирается, тройка только лесная, на иврите сказок пока нет). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -75,6 +75,7 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 
 ```
 node tests/splash.js dist/index.html ru shots/splash          # заставка первой страницы: форма не закрывает детей и пещеру (ru или he)
+node tests/pause.js dist/index.html ru 3                      # новое задание полсекунды не принимает ответа
 node tests/exit.js dist/index.html ru shots/exit              # окно выхода и возврат на заглавный экран
 node tests/tasks.js src/js                                   # генерация заданий, без браузера
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)

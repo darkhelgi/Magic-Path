@@ -136,6 +136,23 @@ var Write = (function () {
     dotCache[ch] = { dots: dots.map(function (d) { return [(d[0] + 0.5) / M, (d[1] + 0.5) / M]; }), edge: edge };
     return dotCache[ch];
   }
+  /* does the line from a to b stay on the sign, widened by r of 96 parts of the pad? */
+  var laneCache = {};
+  function onSign(ch, a, b, r) {
+    var key = ch + r, w = laneCache[key], x, y, dx, dy, j;
+    if (!w) {
+      var body = bigMask(ch); w = laneCache[key] = new Uint8Array(M * M);
+      for (y = 0; y < M; y++) for (x = 0; x < M; x++) if (body[y * M + x]) for (dy = -r; dy <= r; dy++) for (dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy <= r * r && x + dx >= 0 && y + dy >= 0 && x + dx < M && y + dy < M) w[(y + dy) * M + x + dx] = 1;
+      }
+    }
+    var steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.01));
+    for (j = 0; j <= steps; j++) {
+      x = Math.floor((a[0] + (b[0] - a[0]) * j / steps) * M); y = Math.floor((a[1] + (b[1] - a[1]) * j / steps) * M);
+      if (x < 0 || y < 0 || x >= M || y >= M || !w[y * M + x]) return false;
+    }
+    return true;
+  }
   function segDist(px, py, a, b) {
     var vx = b[0] - a[0], vy = b[1] - a[1], l = vx * vx + vy * vy, t = l ? ((px - a[0]) * vx + (py - a[1]) * vy) / l : 0;
     t = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -240,6 +257,6 @@ var Write = (function () {
     }
     c.shadowBlur = 0;
   }
-  return { score: score, judge: judge, paint: paint, glyph: glyph, N: N, trail: trail, traced: traced,
-    maskOf: function (paintFn) { return blankMask(paintFn); }, forget: function () { cache = {}; dotCache = {}; } };
+  return { score: score, judge: judge, paint: paint, glyph: glyph, N: N, trail: trail, traced: traced, onSign: onSign,
+    maskOf: function (paintFn) { return blankMask(paintFn); }, forget: function () { cache = {}; dotCache = {}; laneCache = {}; } };
 })();

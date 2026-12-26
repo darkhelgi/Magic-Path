@@ -160,7 +160,7 @@ var Tales = (function () {
     }
   };
   /* ---------- the pictures. Every tale has: wide and tall — where things stand on a lying and a standing screen (x, y of the point a thing
-     stands on, then its height); heroes — names of its hero in the art; arcs — strokes along the digit in a frame of 387 × 595 laid over it;
+     stands on, then its height); who — the name of its hero in the art; arcs — strokes along the digit in a frame of 387 × 595 laid over it;
      start and change — the state and what each word of action leaves in it; behind and front — the painted things; show puts them where the
      state says; react — short movements; from — where the thing that the child moves waits, done — the word for the child's step.
      Things have the class tl-thing; the one for the child has data-i of its step, and tl-drag if it can be carried.
@@ -170,7 +170,7 @@ var Tales = (function () {
     '3': {
       wide: { w: 1600, h: 900, hero: [250, 868, 640], birds: [[735, 850], [1065, 850], [1395, 850]], bird: 178, mush: 372, hand: [500, 884, 0.62], sign: [1065, 330], sun: [1330, 150] },
       tall: { w: 900, h: 1300, hero: [410, 800, 620], birds: [[155, 1220], [450, 1220], [745, 1220]], bird: 158, mush: 326, hand: [735, 800, 0.72], sign: [745, 420], sun: [745, 130] },
-      bg: 'bg', heroes: ['hero', 'moss'], done: 'over', arcs: ['M92 14C232-48 412-14 416 120C418 200 392 246 336 280', 'M336 292C452 330 442 520 352 590C262 654 112 648 32 590'],
+      bg: 'bg', who: 'moss', done: 'over', arcs: ['M92 14C232-48 412-14 416 120C418 200 392 246 336 280', 'M336 292C452 330 442 520 352 590C262 654 112 648 32 590'],
       start: function () { return { rain: false, sun: false, birds: ['', '', ''], mush: ['', '', ''] }; },
       change: function (st, a, i) {
         var j;
@@ -224,7 +224,7 @@ var Tales = (function () {
     '1': {
       wide: { w: 1600, h: 900, hero: [215, 868, 640], beast: [[600, 868, 300], [860, 868, 285]], stump: [1010, 884, 150], lamp: [1150, 868, 610], house: [1405, 800, 370], home: [1300, 842, 215], sleep: [735, 872, 205], sign: [625, 250], moon: [850, 150], bridge: [725, 552, 118], way: 'M848 547C960 550 985 640 1030 730C1075 830 1200 885 1290 850C1340 830 1362 815 1362 794' },
       tall: { w: 900, h: 1300, hero: [265, 800, 620], beast: [[150, 1240, 270], [375, 1250, 255]], stump: [520, 1262, 130], lamp: [640, 1250, 620], house: [700, 560, 300], home: [600, 600, 170], sleep: [270, 1250, 205], sign: [470, 200], moon: [745, 130], bridge: [240, 950, 112], way: 'M362 945C470 945 520 1000 575 1010C640 1020 640 900 590 820C545 740 640 660 665 556' },
-      bg: 'bg', heroes: ['one'], done: 'light', arcs: ['M262 40C196 92 118 126 26 152', 'M262 40L262 572'],
+      bg: 'bg', who: 'one', done: 'light', arcs: ['M262 40C196 92 118 126 26 152', 'M262 40L262 572'],
       start: function () { return { night: false, beast: ['', ''], stump: false, lamp: '', path: false, house: false, moon: false }; },
       change: function (st, a, i) {
         if (a === 'night') { st.night = true; st.hero = 'hero'; }
@@ -289,7 +289,7 @@ var Tales = (function () {
     '2': {
       wide: { w: 1600, h: 900, hero: [255, 868, 640], see: [1125, 850, 165, 380], frog: 215, loose: [650, 880], flower: [520, 800, 150], ground: [905, 884, 110], peek: [1330, 535, 190], sign: [1125, 230], sun: [1330, 150] },
       tall: { w: 900, h: 1300, hero: [330, 780, 600], see: [450, 1235, 150, 340], frog: 195, loose: [705, 772], flower: [640, 760, 140], ground: [640, 1262, 100], peek: [735, 560, 165], sign: [725, 330], sun: [745, 130] },
-      bg: 'pond', heroes: ['two'], done: 'seat', tilt: 13, arcs: ['M20 178C28 40 118-6 214 6C330 22 372 118 330 226C280 340 130 440 40 560', 'M30 582L376 582'],
+      bg: 'pond', who: 'two', done: 'seat', tilt: 13, arcs: ['M20 178C28 40 118-6 214 6C330 22 372 118 330 226C280 340 130 440 40 560', 'M30 582L376 582'],
       start: function () { return { see: false, a: '', b: '', flower: '', rock: false, dusk: false }; },
       change: function (st, a) {
         if (a === 'swing') { st.see = true; st.hero = 'hero'; }
@@ -351,7 +351,7 @@ var Tales = (function () {
         bank: [1310, 892, 650], hill: [1392, 780, 300], mama: [1150, 806, 236], home: [1262, 1352, 1442, 1530], yard: 836, sign: [760, 330] },
       tall: { w: 900, h: 1300, hero: [190, 1232, 560], boat: [20, 1272, 860], bench: [1206, 104], seats: [408, 530, 652, 774], sit: 1200, ant: 160, small: 140, tuft: [612, 940, 510], shore: [446, 556, 666, 780], stand: 820,
         bank: [590, 985, 640], hill: [690, 870, 262], mama: [452, 900, 206], home: [548, 636, 724, 812], yard: 932, sign: [640, 380] },
-      bg: 'brook', heroes: ['four'], done: 'seat', arcs: ['M287 24L46 418L385 418', 'M311 30L311 590'],
+      bg: 'brook', who: 'four', done: 'seat', arcs: ['M287 24L46 418L385 418', 'M311 30L311 590'],
       start: function () { return { land: '', ants: ['', '', '', ''] }; },
       change: function (st, a, i) {
         if (a === 'tuft') { st.land = 'tuft'; st.ants = ['wait', 'wait', 'wait', 'wait']; st.hero = 'hero'; }
@@ -408,7 +408,7 @@ var Tales = (function () {
         guests: [['beetle', 585, 884, 262], ['fly', 900, 345, 180], ['fly', 1465, 330, 170], ['beetle', 1540, 888, 170]], bow: [930, 700, 590] },
       tall: { w: 900, h: 1300, hero: [235, 800, 620], stool: [665, 800, 210], basket: [660, 806, 236], bug: [452, 1150, 340], feet: [1264, 180, 86], legs: [236, 333, 430, 527, 624, 721], sign: [745, 330],
         guests: [['beetle', 640, 806, 250], ['fly', 480, 215, 165], ['fly', 800, 745, 150], ['beetle', 842, 1272, 160]], bow: [560, 640, 480] },
-      bg: 'wet6', heroes: ['six'], done: 'shoe', arcs: ['M256 72C130 120 52 250 50 422', 'M50 422C52 612 336 612 338 422C336 240 52 240 50 422'],
+      bg: 'wet6', who: 'six', done: 'shoe', arcs: ['M256 72C130 120 52 250 50 422', 'M50 422C52 612 336 612 338 422C336 240 52 240 50 422'],
       start: function () { return { bug: '', shoes: ['', '', '', '', '', ''], basket: false, bow: false, party: false }; },
       change: function (st, a, i) {
         if (a === 'bug') { st.bug = 'sad'; st.hero = 'hero'; }
@@ -501,8 +501,8 @@ var Tales = (function () {
      → promise of { done: the tale was heard to the end, drawn: the digit was drawn, helped: the child placed the mushroom } */
   function open(o) {
     return new Promise(function (resolve) {
-      var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], W = WORLD[o.digit], G = o.song && T.song && T.song.lang === o.lang ? T.song : null, Q = SING[o.lang], S = null, when = null, A = art(), H = W.heroes.indexOf(o.hero) >= 0 ? o.hero : W.heroes[0], box = document.createElement('div'), L = null, k = { hero: null, one: function (q) { return stage.querySelector(q); }, all: function (q) { return stage.querySelectorAll(q); }, pic: pic, place: place, move: move, each: each, later: later, sound: sound };
-      var choice = null, begun = false, page = 0, turn = 0, gone = false, st = start(W), asking = -1, drag = null, res = { done: false, drawn: false, helped: false }, timers = [];
+      var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], W = WORLD[o.digit], G = o.song && T.song && T.song.lang === o.lang ? T.song : null, Q = SING[o.lang], S = null, when = null, A = art(), H = W.who, box = document.createElement('div'), L = null, k = { hero: null, one: function (q) { return stage.querySelector(q); }, all: function (q) { return stage.querySelectorAll(q); }, pic: pic, place: place, move: move, each: each, later: later, sound: sound };
+      var choice = null, begun = false, page = 0, turn = 0, gone = false, st = start(W), asking = -1, since = 0, drag = null, res = { done: false, drawn: false, helped: false }, timers = [];
       box.className = 'tl-box' + (/\n/.test(pages.join()) ? ' is-verse' : '');
       box.innerHTML = '<div class="tl-win is-d' + o.digit + (o.reduce ? ' is-still' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
         '<div class="tl-field"><img class="tl-back" alt="" draggable="false" src="' + A[W.bg].src + '"><div class="tl-gloom"></div><div class="tl-stage"></div>' +
@@ -632,7 +632,7 @@ var Tales = (function () {
 
       /* ---------- the child's step: any tap or drag of the mushroom brings it to the bird ---------- */
       function ask(i) {
-        asking = i; show(false); nudge(0);
+        asking = i; since = Date.now(); show(false); nudge(0);
       }
       function nudge(n) {
         var my = turn;
@@ -675,21 +675,32 @@ var Tales = (function () {
       function paint() { if (pad) Write.paint(pad, o.digit, strokes, 1, near()); }
       function draw() {
         var my = ++turn, D = T.draw[o.lang];
-        o.stop(); asking = -1; st = before(pages.length); show(false);
+        o.stop(); asking = -1; since = Date.now(); st = before(pages.length); show(false);
         win.classList.add('is-draw'); win.setAttribute('data-page', 'draw'); next.classList.remove('is-wait');
         pad = document.createElement('canvas'); pad.className = 'tl-pad'; pad.setAttribute('role', 'img'); pad.setAttribute('aria-label', D[0]);
         stage.parentNode.appendChild(pad); fitPad();
         words(D.slice(0, 2), 0);
         tell(D[0]).then(function (go) { if (go) { words(D.slice(0, 2), 1); return tell(D[1]); } });
-        function spot(e) { var r = pad.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; }
+        function spot(e) { var r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+        /* the line has to stay on the digit (Oleg, 26.12); a small hand gets some room around it, and more after several tries */
+        function on(a, b) { return Write.onSign(o.digit, a, b, tries < 4 ? 4 : 7); }
+        function wipe() {
+          strokes = []; cur = null; last = null; tries++; paint(); sound('drop');
+          if (!o.reduce) { pad.classList.remove('is-oops'); void pad.offsetWidth; pad.classList.add('is-oops'); }
+          if (tries === 1 || tries % 4 === 3) { turn++; o.stop(); words(D.slice(0, 2), 1); tell(D[1]); }
+        }
         pad.addEventListener('pointerdown', function (e) {
           if (res.drawn) return;
           e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) {}
-          cur = [spot(e)]; strokes.push(cur); paint();
+          var p = spot(e); if (!on(p, p)) return;   /* a touch beside the digit draws nothing */
+          cur = [p]; strokes.push(cur); paint();
         });
         pad.addEventListener('pointermove', function (e) {
           if (!cur || res.drawn) return;
-          e.preventDefault(); var p = spot(e); cur.push(p); paint();
+          e.preventDefault(); var p = spot(e);
+          /* the line has left the digit: it is wiped off, and the child starts anew */
+          if (!on(cur[cur.length - 1], p)) { wipe(); return; }
+          cur.push(p); paint();
           /* the last dot is lit: the digit is ready when the line has come to its middle or has gone past it */
           if (left()) { last = null; return; }
           var d = nearest(p);
@@ -749,7 +760,8 @@ var Tales = (function () {
         if (box.parentNode) box.parentNode.removeChild(box);
         resolve(res);
       }
-      next.addEventListener('click', function () { if (pad) close(); else if (asking >= 0) given(); else forward(); });
+      /* the child who goes on tapping «next» skips neither the step just asked for nor the drawing */
+      next.addEventListener('click', function () { if ((pad || asking >= 0) && Date.now() - since < 700) since = Date.now(); else if (pad) close(); else if (asking >= 0) given(); else forward(); });
       box.querySelector('.tl-listen').addEventListener('click', function () {
         if (choice) { ways(); return; }
         if (!pad) { read(page); return; }
@@ -764,20 +776,23 @@ var Tales = (function () {
       build(); if (G) { show(true); pick(); } else read(0);
     });
   }
-  function list(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }); }
+  /* the languages in which the child gets tales: the Hebrew one is written and recorded, but waits until there are more of them (2.77) */
+  var SHOWN = { ru: true };
+  function written(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }); }
+  function list(lang) { return SHOWN[lang] ? written(lang) : []; }
   /* the cover for the album: the place of the tale and its hero */
-  function cover(d, hero) {
+  function cover(d) {
     var A = art(), W = WORLD[d];
-    return { bg: A[W.bg].src, hero: A[W.heroes.indexOf(hero) >= 0 ? hero : W.heroes[0]].src };
+    return { bg: A[W.bg].src, hero: A[W.who].src };
   }
   /* every phrase of the tales, for the list of recordings */
   function lines(lang) {
     var out = [];
-    list(lang).forEach(function (d) {
+    written(lang).forEach(function (d) {
       TEXT[d][lang].concat([TEXT[d].draw[lang]], TEXT[d].song && TEXT[d].song.lang === lang ? [[SING[lang].ask]] : []).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
     });
     return out;
   }
-  return { open: open, lines: lines, has: function (d, lang) { return !!TEXT[d] && !!TEXT[d][lang]; }, list: list, drawing: function (d, lang) { return TEXT[d].draw[lang].map(spoken); }, cover: cover, BOOK: BOOK };
+  return { open: open, lines: lines, has: function (d, lang) { return list(lang).indexOf(d) >= 0; }, list: list, drawing: function (d, lang) { return TEXT[d].draw[lang].map(spoken); }, cover: cover, BOOK: BOOK };
 })();
 if (typeof module !== 'undefined') module.exports = Tales;

@@ -37,6 +37,8 @@ const Geo = require('../src/js/079_geometry.js');
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
+  /* a full-screen window cannot be resized by the test */
+  await p.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); });
   await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {} window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_SCALES_P = 0;
     const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 10); }, lang);
   await p.goto('file://' + tmp); await p.waitForTimeout(2000);
@@ -49,7 +51,8 @@ const Geo = require('../src/js/079_geometry.js');
   await T('muted = true, 0');
   const stage = (st, level) => T(`kidRec(DB.current).stage = ${st}, setStage(), startGame(), S.level = ${level}, S.total = 99, S.flags.mAt = -1, 0`);
   /* find a task with a given key, put it on the screen */
-  const ask = (sub, test) => T(`(function () { for (var i = 0, t; i < 4000; i++) { t = lookTask('${sub}'); if (${test || 'true'}) { S.phase = 'play'; S.task = t; showTask(); return t.key; } } return null; })()`);
+  /* a new question takes no answer for half a second */
+  const ask = async (sub, test) => { const key = await T(`(function () { for (var i = 0, t; i < 4000; i++) { t = lookTask('${sub}'); if (${test || 'true'}) { S.phase = 'play'; S.task = t; showTask(); return t.key; } } return null; })()`); await p.waitForFunction(() => !document.querySelector('.is-soon')); return key; };
   const spot = (x, y) => p.evaluate(([x, y]) => { const s = document.querySelector('#gbox svg'), q = s.createSVGPoint(); q.x = x; q.y = y; const r = q.matrixTransform(s.getScreenCTM()); return [r.x, r.y]; }, [x, y]);
   /* where the first part still lying outside has to go: from the figure's own parts, by colour and place in the drawing */
   const pieces = () => p.evaluate(() => [...document.querySelectorAll('.gpiece')].filter(g => !g.classList.contains('is-in')).map(g => { const r = g.querySelector('path').getBoundingClientRect(); return { i: +g.dataset.i, x: r.x, y: r.y, w: r.width, h: r.height }; }));

@@ -132,6 +132,31 @@ var Tales = (function () {
           [141.38, 147.62, 149.07, 149.45, 149.78, 150.68, 152.15, 153.69, 159.76], [168.54, 175.01, 180.97, 187.34, 194.84]],
         end: [37.55, 65.15, 83.3, 98.4, 141.1, 168.4, 204] },
       draw: { ru: ['Обведи цифру Четыре пальчиком.', 'Сначала уголок, потом прямая палочка.', 'Получилось!', 'Вот она, цифра Четыре.'] }
+    },
+    '6': {
+      ru: [
+        ['Под калиной, в траве,\nС бантиком на голове,\nЦифра Шесть жила-была,\nШила, пела и пекла.', '\nХвостик кверху, снизу — круг,\nЗнают все её вокруг:\n', '«Раз, два, три — ещё три есть!\nЭто я, цифра Шесть!»'],
+        ['Дождь прошёл, и на дорожке\nУ коровки божьей ножки —\nОй-ой-ой! — совсем босые,\nМокрые и ледяные!', '\nРаз,', 'два,', 'три,', 'четыре,', 'пять,\n', 'Шесть!', 'Их надо обувать!'],
+        ['«Не дрожи, коровка! Есть\nБашмачки у цифры Шесть!»', '\nТоп-топ-топ — издалека\nДва несёт ей башмака.\n', 'Раз — на лапку,', 'два — на лапку:\n', 'Обуваем по порядку!'],
+        ['«Ну а эти? Ай-ай-ай!\nТоже холодно!» — «Давай!»', '\nТоп-топ-топ — издалека\nВновь несёт два башмака.\n', 'Три! — на лапку.', 'И четыре!\n', 'Башмачки всех лучше в мире!'],
+        ['Пять — на лапку…', 'А одна\nВсё босая, холодна!\n', '«Где же мой шестой башмак?\nБез него нельзя никак!»', '\nПомоги, мой малышок,\nДай последний башмачок!'],
+        ['Скок! — обута вся она,\nИ дорожка не страшна!\n', 'Раз,', 'два,', 'три,', 'четыре,', 'пять,\n', 'Шесть!', 'И можно танцевать!', '\nШесть обутых ножек в ряд —\nТоп-топ-топ! — они стучат.\n', 'Вот ладошка. Пять в ней есть.\n', 'И ещё один — вот шесть!'],
+        ['«Вот спасибо! Я бегу!\nПотанцую на лугу!»', '\nТоп да топ по всей опушке,\nПляшут с ней жуки и мушки.\n', 'Всем местечко в пляске есть,\nИ поёт им цифра Шесть:', '\n«Раз, два, три — ещё три есть!\nЭто я, цифра Шесть!»', '\nВот и сказочке конец!']
+      ],
+      act: { ru: [
+        ['hello', 'arcs', 'hello'],
+        ['bug', 'leg 0', 'leg 1', 'leg 2', 'leg 3', 'leg 4', 'six', 'cold'],
+        ['help', 'bring 0', 'shoe 0', 'shoe 1', 'stamp'],
+        ['cold', 'bring 2', 'shoe 2', 'shoe 3', 'stamp'],
+        ['shoe 4', 'leg 5', 'lost 5', 'ask 5'],
+        ['cheer', 'leg 0', 'leg 1', 'leg 2', 'leg 3', 'leg 4', 'six', 'stamp', 'stamp', 'palm', 'fingers'],
+        ['run', 'party', 'sing', 'sign', 'dance']
+      ] },
+      song: { lang: 'ru', intro: 9,
+        at: [[9, 17.68, 22.25], [29.02, 37.85, 38.32, 38.86, 39.11, 39.5, 39.95, 40.94], [42.26, 46.76, 51.08, 52.15, 53.46], [55.59, 60.08, 64.33, 65.83, 66.65], [73.29, 74.49, 77.6, 82.2],
+          [90.87, 95.45, 95.8, 96.15, 96.5, 97, 97.53, 98.16, 99.8, 104.24, 106.59], [110.91, 115.42, 119.72, 124.16, 131.46]],
+        end: [28.7, 42.1, 55.4, 72.9, 90.6, 110.7, 147] },
+      draw: { ru: ['Обведи цифру Шесть пальчиком.', 'Сначала хвостик, потом кружок.', 'Получилось!', 'Вот она, цифра Шесть.'] }
     }
   };
   /* ---------- the pictures. Every tale has: wide and tall — where things stand on a lying and a standing screen (x, y of the point a thing
@@ -373,6 +398,78 @@ var Tales = (function () {
         else if (a === 'alone') k.move(b[3], 'shake');
         else if (a === 'home') { k.sound('magic'); k.later(function () { k.move(k.one('.tl-mama'), 'hop'); }, 500); }
         else if (a === 'shore') { k.sound('good'); k.each(b, 'hop', 170); }
+      }
+    },
+    /* after the rain a ladybird stands barefoot on six cold feet; the hero brings little boots two by two, the child gives the last one.
+       bug: the middle of the body, its lower edge, its height; feet: the ground, the height of a leg and of a boot; legs: x of each leg.
+       The boots wait in the basket: its front is painted over them */
+    '6': {
+      wide: { w: 1600, h: 900, hero: [222, 868, 640], stool: [600, 872, 215], basket: [578, 886, 236], bug: [1118, 752, 372], feet: [872, 196, 92], legs: [890, 994, 1098, 1202, 1306, 1410], sign: [625, 330],
+        guests: [['beetle', 585, 884, 262], ['fly', 900, 345, 180], ['fly', 1465, 330, 170], ['beetle', 1540, 888, 170]], bow: [930, 700, 590] },
+      tall: { w: 900, h: 1300, hero: [235, 800, 620], stool: [665, 800, 210], basket: [660, 806, 236], bug: [452, 1150, 340], feet: [1264, 180, 86], legs: [236, 333, 430, 527, 624, 721], sign: [745, 330],
+        guests: [['beetle', 640, 806, 250], ['fly', 480, 215, 165], ['fly', 800, 745, 150], ['beetle', 842, 1272, 160]], bow: [560, 640, 480] },
+      bg: 'wet6', heroes: ['six'], done: 'shoe', arcs: ['M256 72C130 120 52 250 50 422', 'M50 422C52 612 336 612 338 422C336 240 52 240 50 422'],
+      start: function () { return { bug: '', shoes: ['', '', '', '', '', ''], basket: false, bow: false, party: false }; },
+      change: function (st, a, i) {
+        if (a === 'bug') { st.bug = 'sad'; st.hero = 'hero'; }
+        else if (a === 'six') st.hero = 'hero3';
+        else if (a === 'bring') { st.basket = true; st.shoes[i] = st.shoes[i + 1] = 'hand'; }
+        else if (a === 'lost') st.shoes[i] = 'hand';
+        else if (a === 'shoe') { st.shoes[i] = 'on'; if (i === 5) st.bug = 'glad'; }
+        else if (a === 'cheer') { st.bug = 'glad'; st.shoes = ['on', 'on', 'on', 'on', 'on', 'on']; st.hero = 'hero'; st.bow = true; }
+        else if (a === 'palm') st.hero = 'hero';
+        else if (a === 'run') { st.basket = false; st.hero = 'hero'; }
+        else if (a === 'party') st.party = true;
+      },
+      /* a boot in the basket: left or right */
+      slot: function (L, i) { return [L.basket[0] + L.basket[2] * (i % 2 ? 0.17 : -0.13), L.basket[1] - L.basket[2] * 0.36]; },
+      behind: function (L, pic) {
+        var b = L.bow, q = L.stool;
+        return '<defs><linearGradient id="tl-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="tl-air" maskUnits="userSpaceOnUse" x="' + (b[0] - b[2] - 20) + '" y="' + (b[1] - b[2] - 20) + '" width="' + (b[2] * 2 + 40) + '" height="' + (b[2] + 20) + '"><rect x="' + (b[0] - b[2] - 20) + '" y="' + (b[1] - b[2] - 20) + '" width="' + (b[2] * 2 + 40) + '" height="' + (b[2] + 20) + '" fill="url(#tl-fade)"/></mask></defs>' +
+          '<g class="tl-bow" fill="none" stroke-width="17" mask="url(#tl-air)">' + ['#f0605a', '#f7a23b', '#f7dc4a', '#6cc56a', '#4aa8e0', '#6a72d6', '#a867cf'].map(function (c, i) {
+          var r = b[2] - i * 17; return '<path stroke="' + c + '" d="M' + (b[0] - r) + ' ' + b[1] + 'A' + r + ' ' + r + ' 0 0 1 ' + (b[0] + r) + ' ' + b[1] + '"/>';
+        }).join('') + '</g><g class="tl-stool" transform="translate(' + q[0] + ' ' + q[1] + ')">' + pic('stool', q[2]) + '</g>';
+      },
+      front: function (L, pic) {
+        var b = L.bug, f = L.feet, c = L.basket, h = c[2], w = art().basket.w * h / art().basket.h, lw = art().leg.w * f[1] / art().leg.h * 0.11;
+        /* the leg itself is right of the middle of its picture, and so is the top of the boot */
+        function boot() { return '<g transform="translate(' + (-art().boot.w * f[2] / art().boot.h * 0.2).toFixed(1) + ' 0)">' + pic('boot', f[2]) + '</g>'; }
+        function at(x, y, body, cls, more) { return '<g class="' + cls + '"' + (more || '') + ' transform="translate(' + x + ' ' + y + ')">' + body + '</g>'; }
+        return '<defs><clipPath id="tl-rim"><path d="M' + -w / 2 + ' ' + -h * 0.5 + 'A' + w / 2 + ' ' + h * 0.06 + ' 0 0 0 ' + w / 2 + ' ' + -h * 0.5 + 'V4H' + -w / 2 + 'z"/></clipPath></defs>' +
+          at(c[0], c[1], pic('basket', h), 'tl-basket') +
+          '<g class="tl-thing tl-party tl-bug"><g class="tl-in">' +
+          L.legs.map(function (x, j) { return at(x, f[0], '<g class="tl-in"><g transform="translate(' + -lw.toFixed(1) + ' 0)">' + pic('leg', f[1]) + '</g></g>', 'tl-leg'); }).join('') +
+          at(b[0], b[1], pic('bugS', b[2], 'is-sad') + pic('bug', b[2], 'is-glad'), 'tl-shell') +
+          at(L.legs[5], f[0] + 3, boot(), 'tl-ghost', ' data-i="5"') +
+          [0, 1, 2, 3, 4, 5].map(function (j) { return '<g class="tl-thing tl-drag tl-boot" data-i="' + j + '"><g class="tl-in">' + boot() + '</g></g>'; }).join('') + '</g></g>' +
+          at(c[0], c[1], '<g clip-path="url(#tl-rim)">' + pic('basket', h) + '</g>', 'tl-basket is-front') +
+          L.guests.map(function (g) { return at(g[1], g[2], '<g class="tl-in">' + pic(g[0], g[3]) + '</g>', 'tl-thing tl-party tl-guest is-' + g[0]); }).join('');
+      },
+      from: function (L) { var q = this.slot(L, 5); return [q[0], q[1], 1]; },
+      show: function (k, st, asking, at) {
+        var L = k.L, c = k.win.classList, W = this;
+        c.toggle('is-stool', !st.bug); c.toggle('is-basket', st.basket); c.toggle('is-bow', st.bow); c.toggle('is-party', st.party);
+        k.one('.tl-bug').setAttribute('class', 'tl-thing tl-party tl-bug ' + (st.bug ? 'is-' + st.bug : 'is-away'));
+        k.all('.tl-boot').forEach(function (el, j) {
+          var s = st.shoes[j], q = W.slot(L, j);
+          el.setAttribute('class', 'tl-thing tl-drag tl-boot' + (s ? '' : ' is-away') + (asking === j ? ' is-ask' : ''));
+          if (s === 'on') k.place(el, L.legs[j], L.feet[0] + 3, 1, at); else k.place(el, q[0], q[1], 1, at || !s);
+        });
+      },
+      react: function (k, a, i) {
+        var b = k.one('.tl-bug'), legs = k.all('.tl-leg'), boots = k.all('.tl-boot');
+        function step(j) { k.sound('drop'); k.move(legs[j], 'hop'); k.move(boots[j], 'hop'); }
+        if (a === 'bug') { k.sound('drop'); k.move(b, 'shake'); }
+        else if (a === 'cold') k.move(b, 'shake');
+        else if (a === 'leg') step(i);
+        else if (a === 'six') { step(5); k.move(k.hero, 'sway'); }
+        else if (a === 'bring') { k.sound('drop'); k.move(k.hero, 'hop'); }
+        else if (a === 'lost') { k.sound('drop'); k.move(boots[i], 'hop'); }
+        else if (a === 'shoe') k.sound(i === 5 ? 'magic' : 'drop');
+        else if (a === 'stamp') { k.each(legs, 'hop', 90); k.each(boots, 'hop', 90); }
+        else if (a === 'palm') k.move(k.hero, 'sway');
+        else if (a === 'run') k.move(b, 'hop');
+        else if (a === 'party' || a === 'dance') { if (a === 'party') k.sound('good'); k.each(k.all('.tl-party'), 'hop', 150); }
       }
     }
   };

@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.74** (для 3–4 лет: сказки про живые цифры с альбомом «Мои сказки», колыбельная и задания «найди такую же» и «где цифра три?»). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.75** (для 3–4 лет: сказка про живую цифру 6 с песней). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -45,7 +45,7 @@ src/
   privacy.html, delete-account.html  страницы для взрослых рядом с игрой
   css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/splash.webp   заставка первой страницы (метка @@IMAGE путь@@); раскладка в css/95_splash.css
-  song/*.mp3        песни-сказки про цифры 1, 2, 3, 4 и колыбельная sleep.mp3 (метка @@SOUND путь@@)
+  song/*.mp3        песни-сказки про цифры 1, 2, 3, 4, 6 и колыбельная sleep.mp3 (метка @@SOUND путь@@)
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, сказки (tales.json), колыбельная (lullaby.json)
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)

@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.74';
+  var GAME_VERSION = '2.75';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2810,7 +2810,7 @@
       '<h1>' + (he ? 'הַסִּפּוּרִים <span>שֶׁלִּי</span>' : 'Мои <span>сказки</span>') + '</h1>' +
       '<p>' + (he ? 'נִשְׁמְעוּ: ' + told.length + ' מִתּוֹךְ ' + all.length + '. ' : 'Прослушано: ' + told.length + ' из ' + all.length + '. ') +
         (nextTale() ? (he ? 'סִפּוּר חָדָשׁ מְחַכֶּה עַל הַשְּׁבִיל.' : 'Новая сказка ждёт на тропинке.')
-          : told.length < all.length && ST <= 2 ? (he ? 'סִפּוּר חָדָשׁ יָבוֹא בַּשָּׁלָב הַבָּא.' : 'Новая сказка придёт на следующем уровне.') : '') + '</p>' +
+          : told.length < all.length && ST <= 2 ? (he ? 'סִפּוּר חָדָשׁ יָבוֹא בַּשָּׁלָב הַבָּא.' : 'Новая сказка придёт, когда дойдём до её цифры.') : '') + '</p>' +
       '<div class="tgrid">' + (Lullaby.has(LANG) ? card('sleep', Lullaby.title, '<img class="is-lull" alt="" draggable="false" src="' + Lullaby.cover() + '">', true) : '') +
       all.map(function (d) {
         var c = Tales.cover(d, window.TROPINKA_TALE_HERO || TALE_HERO);

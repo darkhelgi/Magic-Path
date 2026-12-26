@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.76';
+  var GAME_VERSION = '2.77';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2310,14 +2310,14 @@
         '<i>' + (open ? stars : tr('закрыт')) + '</i></button>';
     }
     /* big for the youngest; from five years on it stands in the row with the others */
-    var taleBtn = '<button type="button" class="tool is-tale" id="btn-tales">' + Tales.BOOK + '<span>' + (LANG === 'he' ? 'הַסִּפּוּרִים שֶׁלִּי' : 'Мои сказки') + '</span></button>';
+    var taleBtn = !Tales.list(LANG).length ? '' : '<button type="button" class="tool is-tale" id="btn-tales">' + Tales.BOOK + '<span>' + (LANG === 'he' ? 'הַסִּפּוּרִים שֶׁלִּי' : 'Мои сказки') + '</span></button>';
     panel.innerHTML =
       '<section class="intro is-start">' +
       tr('<h1>Заколдованная <span>тропинка</span></h1>') +
       '<p class="copy" dir="ltr">© ' + AUTHORS + ' · ' + GAME_VERSION + '</p>' +
       tr('<div class="levels" role="group" aria-label="Уровень">') + tiles + '</div>' +
       tr('<button type="button" class="go" id="btn-go">В путь!</button>') +
-      (ST <= 2 ? '<div class="row">' + taleBtn + '</div>' : '') +
+      (ST <= 2 && taleBtn ? '<div class="row">' + taleBtn + '</div>' : '') +
       tr('<div class="row"><button type="button" class="tool" id="btn-hero"><span>Мой герой</span></button>') +
       (ST <= 2 ? '' : taleBtn) +
       tr('<button type="button" class="tool" id="btn-rating"><span>Доска героев</span></button>') +
@@ -2327,7 +2327,7 @@
       '<p class="hint" id="idle-note" hidden></p>' +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
       '</section>';
-    $('btn-tales').addEventListener('click', function () { Voice.stop(); renderTales(); });
+    if (taleBtn) $('btn-tales').addEventListener('click', function () { Voice.stop(); renderTales(); });
     $('btn-hero').addEventListener('click', function () { Voice.stop(); renderHero(); });
     $('btn-rating').addEventListener('click', function () { Voice.stop(); renderRating(); });
     $('btn-album').addEventListener('click', function () { Voice.stop(); renderAlbum(); });

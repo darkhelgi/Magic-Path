@@ -31,6 +31,9 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(700); await shot('0-levels');
 
   /* from five years on: the whole album is open, and nothing comes by itself on the path */
+  if (+age >= 5 && lang === 'he') {
+    ok(!await p.$('#btn-tales'), 'a button of tales in Hebrew'); console.log(JSON.stringify({ lang, age, errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
+  }
   if (+age >= 5) {
     ok(await T('ST') > 2, 'the stage'); await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album-all');
     const all = await T('Tales.list(LANG).join()'), row = () => p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard.is-dark').length].join('|'));
@@ -54,7 +57,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
       return [...document.querySelectorAll('.tl-pick button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom && r.width > 90 && (r.left >= h.right - h.width * 0.15 || r.top >= h.bottom - h.height * 0.1); }); }), 'the choice does not fit');
     await shot('pick'); await p.click('[data-way="' + w + '"]');
   };
-  ok(!await p.$('[data-tale]') && await p.$('#btn-tales'), 'the levels screen should have one button of tales');
+  ok(!await p.$('[data-tale]') && !!await p.$('#btn-tales') === (lang === 'ru'), 'the button of tales on the levels screen');
   await T('void ZL_tale("' + digit + '")'); await way(sing ? 'sing' : 'read');
   if (sing) {
     await p.waitForFunction(() => window.__t('Song.time() > 1'), null, { timeout: 15000 });
@@ -107,7 +110,16 @@ const fs = require('fs'), os = require('os'), path = require('path');
   let left = dots.slice().sort((x, y) => x[1] - y[1] || x[0] - y[0]), cur = left.shift();
   await p.mouse.move(cur[0], cur[1]); await p.mouse.down();
   const isDone = () => p.evaluate(() => !!document.querySelector('.tl-pad.is-done'));
-  while (left.length > 1) { left.sort((x, y) => Math.hypot(x[0] - cur[0], x[1] - cur[1]) - Math.hypot(y[0] - cur[0], y[1] - cur[1])); cur = left.shift(); await p.mouse.move(cur[0], cur[1], { steps: 2 }); }
+  /* the finger leaves the board and comes back: the line drawn before stays, and none runs along the edge */
+  const board = await p.evaluate(() => { const r = document.querySelector('.tl-pad').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+  const half = left.length >> 1;
+  while (left.length > 1) { if (left.length === half) {
+      for (const x of [board[0] + 3, board[0] - 25, board[0] - 25, board[0] + 3]) await p.mouse.move(x, cur[1] + (x < board[0] ? 20 : 0), { steps: 3 });
+      await p.mouse.move(cur[0], cur[1], { steps: 3 });
+      ok(await p.evaluate(() => { const c = document.querySelector('.tl-pad'), d = c.getContext('2d').getImageData(0, 0, 2, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n < c.height * 0.12; }), 'a line along the edge');
+      await shot('draw-out');
+    }
+    left.sort((x, y) => Math.hypot(x[0] - cur[0], x[1] - cur[1]) - Math.hypot(y[0] - cur[0], y[1] - cur[1])); cur = left.shift(); await p.mouse.move(cur[0], cur[1], { steps: 2 }); }
   /* without the last dot it is not ready: not on lifting the finger, and not while the line only comes near */
   await p.mouse.up(); await p.waitForTimeout(200); ok(!await isDone(), 'taken without the last dot');
   const far = await p.evaluate(() => document.querySelector('.tl-pad').getBoundingClientRect().width) * 0.045, gap = Math.hypot(left[0][0] - cur[0], left[0][1] - cur[1]);
@@ -118,6 +130,13 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 15000 });
   ok(await T('P.signs["' + digit + '"].told') === 1, 'not counted as told'); ok(await T('S.phase') === 'start', 'phase ' + await T('S.phase'));
 
+  /* in Hebrew there are no tales for the child yet: neither the button nor a tale on the path */
+  if (lang === 'he') {
+    ok(!await p.$('#btn-tales'), 'a button of tales in Hebrew');
+    ok(await T('(function () { P.signs = {}; P.tales = { wait: 0 }; for (var i = 0; i < 30; i++) { startGame(); if (S.flags.tAt !== -1) return false; } return true; })()'), 'a tale on the path in Hebrew');
+    const no = process.env.VOICE ? await T('Tales.lines(LANG).filter(function (x) { return !MyVoice.plan(LANG, x); })') : []; ok(!no.length, 'not recorded: ' + no.join(' | '));
+    console.log(JSON.stringify({ lang, age, digit, size: [width, height], errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
+  }
   /* the album: what was heard is open, the rest is dark */
   await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album');
   const cards = await p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard').length]);

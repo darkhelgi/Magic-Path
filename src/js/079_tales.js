@@ -681,7 +681,8 @@ var Tales = (function () {
         stage.parentNode.appendChild(pad); fitPad();
         words(D.slice(0, 2), 0);
         tell(D[0]).then(function (go) { if (go) { words(D.slice(0, 2), 1); return tell(D[1]); } });
-        function spot(e) { var r = pad.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; }
+        function spot(e) { var r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+        function inside(p) { return p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1; }
         pad.addEventListener('pointerdown', function (e) {
           if (res.drawn) return;
           e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) {}
@@ -689,7 +690,11 @@ var Tales = (function () {
         });
         pad.addEventListener('pointermove', function (e) {
           if (!cur || res.drawn) return;
-          e.preventDefault(); var p = spot(e); cur.push(p); paint();
+          e.preventDefault(); var p = spot(e);
+          /* the finger has left the board: the line stays as it was and goes on where the finger comes back */
+          if (!inside(p)) { if (cur.length) { cur = []; last = null; } return; }
+          if (!cur.length) strokes.push(cur);
+          cur.push(p); paint();
           /* the last dot is lit: the digit is ready when the line has come to its middle or has gone past it */
           if (left()) { last = null; return; }
           var d = nearest(p);
@@ -764,7 +769,10 @@ var Tales = (function () {
       build(); if (G) { show(true); pick(); } else read(0);
     });
   }
-  function list(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }); }
+  /* the languages in which the child gets tales: the Hebrew one is written and recorded, but waits until there are more of them (2.77) */
+  var SHOWN = { ru: true };
+  function written(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }); }
+  function list(lang) { return SHOWN[lang] ? written(lang) : []; }
   /* the cover for the album: the place of the tale and its hero */
   function cover(d, hero) {
     var A = art(), W = WORLD[d];
@@ -773,11 +781,11 @@ var Tales = (function () {
   /* every phrase of the tales, for the list of recordings */
   function lines(lang) {
     var out = [];
-    list(lang).forEach(function (d) {
+    written(lang).forEach(function (d) {
       TEXT[d][lang].concat([TEXT[d].draw[lang]], TEXT[d].song && TEXT[d].song.lang === lang ? [[SING[lang].ask]] : []).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
     });
     return out;
   }
-  return { open: open, lines: lines, has: function (d, lang) { return !!TEXT[d] && !!TEXT[d][lang]; }, list: list, drawing: function (d, lang) { return TEXT[d].draw[lang].map(spoken); }, cover: cover, BOOK: BOOK };
+  return { open: open, lines: lines, has: function (d, lang) { return list(lang).indexOf(d) >= 0; }, list: list, drawing: function (d, lang) { return TEXT[d].draw[lang].map(spoken); }, cover: cover, BOOK: BOOK };
 })();
 if (typeof module !== 'undefined') module.exports = Tales;

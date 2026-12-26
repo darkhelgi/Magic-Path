@@ -114,7 +114,7 @@ var MyVoice = (function () {
       (m.clips || []).forEach(function (c) {
         var d = files[c.file];
         if (!d || !c.key || !c.lang) return;
-        out.push({ lang: c.lang, key: c.key, text: c.text || c.key, a: +c.a || 0, b: +c.b || 0, g: +c.g || 1, blob: new Blob([d], { type: c.mime || '' }) });
+        out.push({ lang: c.lang, key: c.key, text: c.text || c.key, a: +c.a || 0, b: +c.b || 0, g: +c.g || 1, fix: c.fix ? 1 : 0, blob: new Blob([d], { type: c.mime || '' }) });
       });
       return out;
     });
@@ -130,7 +130,7 @@ var MyVoice = (function () {
         var slug = c.key.replace(/[^0-9a-zа-яё\u05D0-\u05EA]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'x';
         var name = c.lang + '/' + String(n[c.lang]).padStart(4, '0') + '_' + slug + '.' + extOf(c.blob.type || '');
         files.push({ name: name, data: new Uint8Array(abs[i]) });
-        list.push({ lang: c.lang, key: c.key, text: c.text, file: name, mime: c.blob.type || '', a: +(+c.a).toFixed(3), b: +(+c.b).toFixed(3), g: +(+c.g).toFixed(3) });
+        list.push({ lang: c.lang, key: c.key, text: c.text, file: name, mime: c.blob.type || '', a: +(+c.a).toFixed(3), b: +(+c.b).toFixed(3), g: +(+c.g).toFixed(3), fix: c.fix ? 1 : undefined });
       });
       files.unshift({ name: 'voice.json', data: new TextEncoder().encode(JSON.stringify({ game: 'tropinka', version: 1, clips: list }, null, 1)) });
       return zip(files);
@@ -219,7 +219,7 @@ var MyVoice = (function () {
     var k = id(c.lang, c.key);
     if (c.buf) return Promise.resolve(c.buf);
     if (bufs[k] && idx[k] === c) return Promise.resolve(bufs[k]);
-    return decode(c.blob).then(function (b) { b.cut = measure(b); if (idx[k] === c) bufs[k] = b; return b; });
+    return decode(c.blob).then(function (b) { b.cut = measure(b); /* fix: a soft first or last sound that measure() would lose, the edges are kept as they are in the pack */ if (c.fix && c.b > c.a) { b.cut.a = c.a; b.cut.b = Math.min(b.duration, c.b); } if (idx[k] === c) bufs[k] = b; return b; });
   }
   function stop() {
     if (playing) {

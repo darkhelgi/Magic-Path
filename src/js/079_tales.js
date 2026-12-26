@@ -1,4 +1,4 @@
-/* Tales about living digits (2.70), for ages 3–4. The narrator reads a short tale in which the digit itself is the hero:
+/* Tales about living digits (2.74), for ages 3–4. The narrator reads a short tale in which the digit itself is the hero:
    told the way folk tales for the smallest are: a sound for everything, the same trouble three times, a song that comes back;
    the number is named, then the things are counted one by one, every count seen on the picture at that moment, and the number is
    named again; the hero holds up as many fingers while it is named, and the child is asked to hold them up too.

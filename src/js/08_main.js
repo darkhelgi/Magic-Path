@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.70';
+  var GAME_VERSION = '2.74';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -28,7 +28,7 @@
      n — answers to choose from; max — sums up to; minus — taking away too; top, gap — "more or less": the biggest group
      and the smallest difference; bins, items — sorting into baskets; letters — how many first letters;
      math, abc — share of sums and of letters; looks — the picture tasks; digs, abcs — the digits and the letters
-     the child is asked to tell apart (2.70; without abcs — the letters of the level); pats — patterns for "what comes next". */
+     the child is asked to tell apart (2.74; without abcs — the letters of the level); pats — patterns for "what comes next". */
   var LITTLE = { 1: [
     { n: 3, max: 4, digs: 3, abcs: 4, minus: false, top: 5, gap: 2, bins: 2, items: 4, letters: 0, math: 0.15, abc: 0, pats: ['AB', 'AB', 'AAB', 'ABB'],
       looks: ['dsame', 'dname', 'lsame', 'shadow', 'same', 'color', 'shape', 'more', 'mcolor', 'mshape', 'sort', 'sort'], teach: 'цифры 1–3, цвета, формы' },
@@ -2796,7 +2796,7 @@
     $('btn-back').addEventListener('click', function () { renderStart(); });
     updateBar(); updateSound();
   }
-  /* the album of tales (2.70): a tale heard to the end can be heard again, the others wait on the path; the lullaby is open from the start */
+  /* the album of tales (2.74): a tale heard to the end can be heard again, the others wait on the path; the lullaby is open from the start */
   function talesOpen() { return ST <= 2 || Tales.list(LANG).some(taleHeard); }
   function renderTales() {
     setPhase('rating');
@@ -5393,7 +5393,7 @@
       ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
-    /* the tales about digits (2.70), phrase by phrase, and the questions about digits and letters, each one whole */
+    /* the tales about digits (2.74), phrase by phrase, and the questions about digits and letters, each one whole */
     Tales.lines(LANG).forEach(function (q) { add(S_TALE, q); });
     (function () {
       var keepS = S.level, st = ST;
@@ -5772,6 +5772,7 @@
     $('btn-lang').classList.remove('is-armed');
     $('btn-bug').querySelector('span').textContent = '🐞 ' + BugReport.title();
     saveStrip();
+    Desktop.words();
     updateSound();
   }
   function otherLang() { return LANG === 'he' ? 'Русский' : 'עברית'; }
@@ -5827,7 +5828,7 @@
     var sp = typeof window.TROPINKA_SCALES_P === 'number' ? window.TROPINKA_SCALES_P : PATH_SCALES;
     S.flags.sAt = -1;
     if (S.flags.bAt < 0 && Math.random() < sp) { do { S.flags.sAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.sAt === S.flags.mAt); }
-    /* 2.70: a tale not heard yet comes by itself once in two or three paths, in the middle, and there are no other games on that path */
+    /* 2.74: a tale not heard yet comes by itself once in two or three paths, in the middle, and there are no other games on that path */
     S.flags.tAt = -1;
     if (nextTale() && (P.tales.wait == null ? TALE_FIRST : P.tales.wait) <= 0) {
       S.flags.tAt = 2 + Math.floor(Math.random() * (S.total - 3)); S.flags.bAt = S.flags.sAt = -1;
@@ -5897,7 +5898,7 @@
     return '<svg class="lshape" viewBox="0 0 48 48" aria-hidden="true"><g fill="' + col + '" stroke="rgba(0,0,0,.28)" stroke-width="1.5">' + d + '</g></svg>';
   }
   function shuffled(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
-  /* ---------- which sign is it (2.70): the youngest tell digits and letters apart ----------
+  /* ---------- which sign is it (2.74): the youngest tell digits and letters apart ----------
      dsame, lsame — find the same sign as the big one; dname, lname — find the sign the narrator names, without a sample.
      P.signs[sign]: r, w — right and wrong answers; k — on how many different paths it was found by name; at — the last such
      path; due — a tale about this digit is owed; told — how many times it was heard. */
@@ -6677,7 +6678,7 @@
     runScales().then(function () { if (mine === run) newTask(); });
   }
   try { window.ZL_scales = function () { meetScales(run); }; } catch (e) {}   /* for the automatic checks */
-  /* ---------- a tale about a digit (2.70): a new one meets the child under five once in two or three paths, one a path;
+  /* ---------- a tale about a digit (2.74): a new one meets the child under five once in two or three paths, one a path;
      heard to the end, it goes into the album. P.tales.wait: how many paths are still to be finished before the next one ---------- */
   var TALE_FIRST = 1;
   function taleHeard(d) { return !!P.signs[d] && P.signs[d].told > 0; }
@@ -7057,7 +7058,7 @@
       }
       m.screen = window.innerWidth + '×' + window.innerHeight + ' @' + (window.devicePixelRatio || 1);
       /* a file's path can hold the name of the computer's owner */
-      m.from = location.protocol === 'https:' ? location.host : location.protocol.replace(':', '');
+      m.from = /^https?:$/.test(location.protocol) ? location.host : location.protocol.replace(':', '');
       m.ua = navigator.userAgent.slice(0, 300);
       m.time = new Date().toISOString();
       return m;

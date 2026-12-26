@@ -1,0 +1,108 @@
+# Программа для Windows (Tauri 2, папка windows/): собирает установщик и проверяет его на настоящей Windows.
+# На main ещё и выкладывает его в выпуск «windows»: оттуда его скачивают, и оттуда программа берёт обновления.
+# Для выкладки нужен секрет TAURI_SIGNING_PRIVATE_KEY; без него установщик собирается, но не выкладывается.
+name: Программа для Windows
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'windows/**', 'tools/build.py', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['windows/**', 'src/js/083_windows.js', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
+    steps:
+      - run: git config --global core.autocrlf false # чтобы страница собралась такой же, как на сайте
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            windows/target
+          key: windows-cargo-${{ hashFiles('windows/Cargo.lock') }}
+          restore-keys: windows-cargo-
+      - name: Собрать игру
+        run: python tools/build.py
+        env:
+          PYTHONUTF8: '1'
+      - run: npm ci
+        working-directory: windows
+      - run: rm -rf windows/target/release/bundle # в кэше лежит установщик прошлой версии
+        shell: bash
+      - id: key
+        shell: bash
+        env:
+          KEY: ${{ github.ref == 'refs/heads/main' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+        run: |
+          if [ -n "$KEY" ]; then echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then echo "::warning::Нет секрета TAURI_SIGNING_PRIVATE_KEY: установщик собран, но не выложен"; fi
+      - name: Собрать установщик
+        if: steps.key.outputs.signed != 'true'
+        working-directory: windows
+        run: npm run build -- --ci -- --locked
+      - name: Собрать и подписать установщик
+        if: steps.key.outputs.signed == 'true'
+        working-directory: windows
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        run: npm run build -- --ci --config updates.conf.json -- --locked
+      - name: Установить, открыть, выйти
+        run: node windows/test-app.mjs
+        timeout-minutes: 8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: magic-path-windows
+          path: windows/target/release/bundle/nsis/*-setup.exe*
+          if-no-files-found: error
+          retention-days: 30
+      # Настоящее обновление со старой версии на новую, с пробным ключом. Долго, поэтому не на каждое слияние.
+      - name: Обновить старую версию
+        if: github.ref != 'refs/heads/main'
+        run: node windows/test-update.mjs
+        timeout-minutes: 20
+
+  publish:
+    needs: installer
+    if: github.ref == 'refs/heads/main' && needs.installer.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: magic-path-windows
+          path: setup
+      - name: Выложить в выпуск «windows»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILE="$(node windows/publish.mjs setup out)"
+          gh release view windows > /dev/null 2>&1 || gh release create windows --latest=false --target "$GITHUB_SHA" --title 'Программа для Windows' \
+            --notes 'Скачайте Magic-Path-setup.exe и запустите. Дальше игра сама предложит обновиться, когда выйдет новая версия. Остальные файлы нужны самой программе.'
+          # сначала сами файлы, потом latest.json: программа не должна узнать о версии, которой ещё нет
+          gh release upload windows "out/$FILE" out/Magic-Path-setup.exe --clobber
+          gh release upload windows out/latest.json --clobber
+          gh release view windows --json assets --jq '.assets[].name' | grep '^Magic-Path_' | grep -vxF "$FILE" | while read -r old; do gh release delete-asset windows "$old" --yes; done || true

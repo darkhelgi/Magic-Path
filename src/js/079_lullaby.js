@@ -1,4 +1,4 @@
-/* The lullaby about sleepy digits (2.70): a picture for every verse and the words along with the song. It stands first in the
+/* The lullaby about sleepy digits (2.74): a picture for every verse and the words along with the song. It stands first in the
    album of tales and is open from the start. The window is the one of the tales (82_tales.css); the pictures lie packed
    in the page (art/lullaby.json), the song is song-sleep. In Russian only: it is sung in Russian. */
 var Lullaby = (function () {

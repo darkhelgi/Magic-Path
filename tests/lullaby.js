@@ -1,4 +1,4 @@
-// The lullaby in the album of tales (2.70): open from the start; the song sounds, pictures and lines follow its clock, any verse can be skipped.
+// The lullaby in the album of tales (2.74): open from the start; the song sounds, pictures and lines follow its clock, any verse can be skipped.
 // node tests/lullaby.js dist/index.html [shots/lull] [width] [height]
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');

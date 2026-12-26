@@ -1,4 +1,4 @@
-/* 2.70: tales about living digits */
+/* 2.74: tales about living digits */
 .tl-pick { position: absolute; left: 34%; right: 5%; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 40px); }
 .tl-pick button { flex: 0 1 270px; min-width: 0; padding: clamp(8px, 2.4vh, 22px) 10px clamp(8px, 2vh, 18px); border: 0; border-radius: 30px; background: #fffbe9; color: #123b33; font: inherit; cursor: pointer;
   box-shadow: 0 7px 0 #e8b92c, 0 16px 30px rgba(20, 50, 30, .28); display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform .12s; }

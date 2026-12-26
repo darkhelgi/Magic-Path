@@ -1,4 +1,4 @@
-// Tales about living digits (2.70): hears the tale about 3 page by page, brings the mushroom to the last bird, draws the digit;
+// Tales about living digits (2.74): hears the tale about 3 page by page, brings the mushroom to the last bird, draws the digit;
 // then opens the album of tales, where only this one (and the lullaby in Russian) is open; then on the path: a missed digit returns
 // without a tale, a new tale comes by itself on its path, the next one waits two or three paths, and none comes from five years on.
 // DIGIT=1, 2 or 4: another tale (they are only in Russian).

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Magic Path",
+  "version": "version.json",
+  "identifier": "com.magicpath.game",
+  "build": {
+    "frontendDist": "page"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": null, "capabilities": [] }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Oleg Kalachov",
+    "category": "Education",
+    "shortDescription": "Заколдованная тропинка: обучающая игра для детей",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "Russian", "Hebrew"],
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgwOUQwRTVBQjVGRkJEQjIKUldTeXZmKzFXZzZkZ0JoeW1XWjZuYUt1NTQ0REI5Y0licUxicmRBbUVZOUI2SHZsaEdGQndYa1AK",
+      "endpoints": ["https://github.com/darkhelgi/magic-path/releases/download/windows/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

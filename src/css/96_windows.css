@@ -1,0 +1,11 @@
+
+/* the Windows program: a new version is out (2.72, src/js/083_windows.js); on the title screens only,
+   over the picture and away from the buttons and the form */
+.newver { position: fixed; z-index: 30; left: 14px; top: 68px; display: none; align-items: center;
+  flex-wrap: wrap; gap: 8px 12px; width: max-content; max-width: min(560px, calc(100vw - 28px)); padding: 8px 10px 8px 20px;
+  border: 3px solid #14261e; border-radius: 24px; background: #f6ecd2; color: #14261e; font-size: 1.05rem; font-weight: 700; }
+[dir="rtl"] .newver { padding: 8px 20px 8px 10px; }
+body:has(#app[data-phase="start"]) .newver, body:has(#app[data-phase="who"]) .newver { display: flex; }
+.newver button { min-height: 48px; padding: 4px 20px; border: 2px solid #14261e; border-radius: 16px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.newver .u-go { background: #f2b544; }
+.newver button[hidden] { display: none; }

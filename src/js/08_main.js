@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.71';
+  var GAME_VERSION = '2.73';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -5688,6 +5688,7 @@
     $('btn-lang').classList.remove('is-armed');
     $('btn-bug').querySelector('span').textContent = '🐞 ' + BugReport.title();
     saveStrip();
+    Desktop.words();
     updateSound();
   }
   function otherLang() { return LANG === 'he' ? 'Русский' : 'עברית'; }
@@ -6848,7 +6849,7 @@
       }
       m.screen = window.innerWidth + '×' + window.innerHeight + ' @' + (window.devicePixelRatio || 1);
       /* a file's path can hold the name of the computer's owner */
-      m.from = location.protocol === 'https:' ? location.host : location.protocol.replace(':', '');
+      m.from = /^https?:$/.test(location.protocol) ? location.host : location.protocol.replace(':', '');
       m.ua = navigator.userAgent.slice(0, 300);
       m.time = new Date().toISOString();
       return m;

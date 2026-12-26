@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.75** (для 3–4 лет: сказка про живую цифру 6 с песней, все сказки читает диктор). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.76** (сказки про живые цифры для всех детей: на тропинке с трёх лет, в альбоме в любом возрасте). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

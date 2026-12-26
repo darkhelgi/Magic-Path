@@ -1,6 +1,7 @@
 // Tales about living digits (2.74): hears the tale about 3 page by page, brings the mushroom to the last bird, draws the digit;
 // then opens the album of tales, where only this one (and the lullaby in Russian) is open; then on the path: a missed digit returns
 // without a tale, a new tale comes by itself on its path, the next one waits two or three paths, and none comes from five years on.
+// Age 5 to 8: the album has every tale open from the start.
 // DIGIT=1, 2, 4 or 6: another tale (they are only in Russian).
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
 // [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height] [hero|moss]
@@ -28,6 +29,22 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await require('./parent')(p);
   await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForTimeout(400);
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(700); await shot('0-levels');
+
+  /* from five years on: the whole album is open, and nothing comes by itself on the path */
+  if (+age >= 5) {
+    ok(await T('ST') > 2, 'the stage'); await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album-all');
+    const all = await T('Tales.list(LANG).join()'), row = () => p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard.is-dark').length].join('|'));
+    ok(await row() === (lang === 'ru' ? 'sleep,' : '') + all + '|0', 'the open album ' + await row());
+    for (const d of all.split(',')) {
+      await p.click('[data-tale="' + d + '"]'); if (lang === 'ru') await p.click('[data-way="read"]'); await p.waitForSelector('.tl-win.is-d' + d);
+      for (let i = 0; i < 6; i++) { await p.waitForTimeout(120); await p.click('.tl-next'); }
+      await p.waitForTimeout(200); ok(await p.evaluate(() => document.querySelector('.tl-win').getAttribute('data-page')) === '7', 'pages of the tale ' + d);
+      await p.click('.tl-close'); await p.waitForTimeout(300);
+    }
+    await p.click('#btn-back'); await p.waitForTimeout(300); await T('P.tales.wait = 0');
+    ok(await T('(function () { for (var i = 0; i < 30; i++) { startGame(); if (S.flags.tAt !== -1) return false; } return true; })()'), 'a tale on the path of an older child');
+    console.log(JSON.stringify({ lang, age, size: [width, height], errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
+  }
 
   /* the tale itself: in Russian the child first chooses between the song and the reading */
   const digit = process.env.DIGIT || '3', sing = process.env.WAY === 'sing', way = async w => {
@@ -121,7 +138,10 @@ const fs = require('fs'), os = require('os'), path = require('path');
   /* on the path: signs come first; a missed digit returns after another task, and the first path has no tale */
   await p.click('#btn-back'); await p.waitForTimeout(300);
   await T('P.signs = {}; P.tales = {}');
-  /* the digit 4 comes on the second level at three, the digit 6 on the second level at four */
+  /* every tale is for everyone from three years on, also on the first level, one after another */
+  const row = await T('(function () { var a = [], keep = P.signs, d; P.signs = {}; while ((d = nextTale()) && a.length < 12) { a.push(d); signRec(d).told = 1; } P.signs = keep; return [S.level, a.join(), Tales.list(LANG).join()]; })()');
+  ok(row[0] === 1 && row[1] === row[2] && row[1], 'the row of tales ' + JSON.stringify(row));
+  /* the tasks about digits still follow the level: 4 comes on the second one at three, 6 on the second one at four */
   if (digit === '4' && age === '3' || digit === '6' && age === '4') { ok(await T('signSet(true).indexOf("' + digit + '")') < 0, 'the digit ' + digit + ' on the first level'); await T('smallRec().level = 2; chosenLevel = 2'); }
   await p.click('#btn-go'); await p.waitForTimeout(1200);
   ok(await T('S.flags.tAt') === -1, 'a tale on the very first path');

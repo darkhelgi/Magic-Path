@@ -174,9 +174,11 @@
 /* the way to the album of tales on the levels screen */
 .tool.is-tale { background: #ffd34d; color: #14261e; margin-top: .4em; display: inline-flex; align-items: center; gap: .5em; }
 .tool.is-tale svg { width: 1.7em; height: 1.7em; }
+.row .tool + .tool.is-tale { margin-top: 0; }
+.tool + .tool.is-tale svg { width: 1.3em; height: 1.3em; }
 /* the album: covers, a tale not heard yet is a dark shape */
 .tgrid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: min(100%, 980px); max-height: 48vh; overflow: auto; padding: 6px 6px 10px; }
-.tcard { flex: 0 1 146px; min-width: 140px; border: 0; border-radius: 22px; padding: 8px 8px 10px; background: #fffbe9; color: #123b33; font: inherit; display: grid; gap: 8px; box-shadow: 0 6px 0 #e8b92c; }
+.tcard { flex: 0 1 128px; min-width: 122px; border: 0; border-radius: 22px; padding: 8px 8px 10px; background: #fffbe9; color: #123b33; font: inherit; display: grid; gap: 8px; box-shadow: 0 6px 0 #e8b92c; }
 button.tcard { cursor: pointer; }
 button.tcard:active { transform: translateY(4px); box-shadow: 0 2px 0 #e8b92c; }
 button.tcard:focus-visible { outline: 4px solid #ffd34d; outline-offset: 3px; }
@@ -184,7 +186,7 @@ button.tcard:focus-visible { outline: 4px solid #ffd34d; outline-offset: 3px; }
 .tcover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tcover .is-lull { object-position: 8% 50%; }
 .tcover .is-hero { inset: auto; left: 50%; bottom: 3%; height: 88%; width: auto; transform: translateX(-50%); object-fit: contain; }
-.tcard b { font-weight: 700; line-height: 1.2; text-align: center; }
+.tcard b { font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; }
 .tcard.is-dark { background: rgba(255, 255, 255, .12); color: var(--mist); box-shadow: none; }
 .tcard.is-dark .tcover img { filter: brightness(.35) saturate(.4); }
 .tcard.is-dark .tcover .is-hero { filter: brightness(0) opacity(.75); }

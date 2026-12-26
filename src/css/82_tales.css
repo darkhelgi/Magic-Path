@@ -37,7 +37,7 @@
 .is-arcs .tl-arcs path { animation: tl-arc 1s ease-in-out .9s forwards; }
 .is-arcs .tl-arcs path + path { animation-delay: 2.3s; }
 @keyframes tl-arc { to { stroke-dashoffset: 0; } }
-.tl-bird, .tl-mush, .tl-loose, .tl-carry, .tl-ant { transition: transform .85s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
+.tl-bird, .tl-mush, .tl-loose, .tl-carry, .tl-ant, .tl-boot, .tl-bug { transition: transform .85s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
 .tl-mush { transition-duration: .7s; }
 .tl-thing.is-away, .tl-carry.is-away { opacity: 0; pointer-events: none; }
 .tl-bird .is-dry, .tl-bird .is-wet { transition: opacity .4s; }
@@ -113,7 +113,7 @@
 @keyframes tl-blink { 0%, 44%, 52%, 100% { transform: none; } 48% { transform: scaleY(.08); } }
 .tl-beast { transition: opacity .5s; }
 .tl-beast image, .tl-frog image, .tl-ant image { transition: opacity .4s; }
-.tl-beast.is-sad .is-glad, .tl-beast.is-glad .is-sad, .tl-frog.is-sad .is-glad, .tl-frog.is-glad .is-sad, .tl-ant.is-sad .is-glad, .tl-ant.is-glad .is-sad { opacity: 0; }
+.tl-beast.is-sad .is-glad, .tl-beast.is-glad .is-sad, .tl-frog.is-sad .is-glad, .tl-frog.is-glad .is-sad, .tl-ant.is-sad .is-glad, .tl-ant.is-glad .is-sad, .tl-bug.is-sad .is-glad, .tl-bug.is-glad .is-sad { opacity: 0; }
 .tl-glow.is-near { opacity: 0; }
 .is-lit .tl-glow.is-near { opacity: .8; animation: none; }
 .is-d1.is-draw .tl-glow { opacity: 0; animation: none; }
@@ -156,6 +156,17 @@
 .is-d4.is-draw .tl-front, .is-d4.is-draw .tl-boat, .is-d4.is-draw .tl-boat *, .is-d4.is-draw .tl-waves { opacity: 1; }
 @media (max-aspect-ratio: 1/1) { .is-d4 .tl-stage svg { transition: transform .6s; } .is-d4.is-pick .tl-stage svg, .is-d4.is-draw .tl-stage svg { transform: translateY(-33%); } }
 .is-still .tl-afloat, .is-d4.is-still .tl-hero, .is-still .tl-waves path { animation: none !important; }
+/* the tale about 6: the stool with the sewing, the basket with the boots, a rainbow and the guests of the dance */
+.tl-stool, .tl-basket, .tl-bow, .tl-guest { opacity: 0; pointer-events: none; transition: opacity .7s; }
+.is-stool .tl-stool, .is-basket .tl-basket { opacity: 1; }
+.is-bow .tl-bow { opacity: .42; }
+.is-party .tl-guest { opacity: 1; pointer-events: auto; }
+.tl-basket.is-front { pointer-events: none; }
+.is-party .tl-guest.is-fly { animation: tl-float 1.9s ease-in-out infinite; }
+.is-d6 .tl-ghost { filter: brightness(0) invert(1) drop-shadow(0 0 5px #7a5a1e) drop-shadow(0 0 12px #7a5a1e); }
+.is-d6 .tl-ghost.is-on { opacity: .85; animation: tl-lamp 1.4s ease-in-out infinite; }
+.is-d6.is-pick .tl-stool, .is-d6.is-draw .tl-bow { opacity: 0; }
+.is-still .tl-guest { animation: none !important; }
 /* tasks on digits and letters: a big sign to find */
 .lsign { font: 700 1em/1.15 Rubik, 'Noto Sans Hebrew', sans-serif; display: inline-block; }
 .answer.is-look .lsign { font-size: clamp(3.2rem, min(10vw, 14vh), 5.4rem); }
@@ -165,7 +176,7 @@
 .tool.is-tale svg { width: 1.7em; height: 1.7em; }
 /* the album: covers, a tale not heard yet is a dark shape */
 .tgrid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: min(100%, 980px); max-height: 48vh; overflow: auto; padding: 6px 6px 10px; }
-.tcard { flex: 0 1 154px; min-width: 150px; border: 0; border-radius: 22px; padding: 8px 8px 10px; background: #fffbe9; color: #123b33; font: inherit; display: grid; gap: 8px; box-shadow: 0 6px 0 #e8b92c; }
+.tcard { flex: 0 1 146px; min-width: 140px; border: 0; border-radius: 22px; padding: 8px 8px 10px; background: #fffbe9; color: #123b33; font: inherit; display: grid; gap: 8px; box-shadow: 0 6px 0 #e8b92c; }
 button.tcard { cursor: pointer; }
 button.tcard:active { transform: translateY(4px); box-shadow: 0 2px 0 #e8b92c; }
 button.tcard:focus-visible { outline: 4px solid #ffd34d; outline-offset: 3px; }

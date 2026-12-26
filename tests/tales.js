@@ -2,7 +2,7 @@
 // then opens the album of tales, where only this one (and the lullaby in Russian) is open; then on the path: a missed digit returns
 // without a tale, a new tale comes by itself on its path, the next one waits two or three paths, and none comes from five years on.
 // Age 5 to 8: the album has every tale open from the start.
-// DIGIT=1, 2, 4 or 6: another tale (they are only in Russian).
+// DIGIT=1, 2, 4, 5 or 6: another tale (they are only in Russian).
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
 // [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height]
 const { chromium } = require('playwright');
@@ -70,6 +70,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     if (digit === '1') return [s.night, s.beast.join(), s.lamp, s.house, s.moon];
     if (digit === '2') return [s.a, s.b, s.flower, s.rock, s.dusk];
     if (digit === '4') return [s.land, s.ants.join()];
+    if (digit === '5') return [s.bees.join(), s.glove, s.moon];
     if (digit === '6') return [s.bug, s.shoes.join(), s.party];
     return [n('.tl-bird:not(.is-away)'), n('.tl-bird.is-wet'), n('.tl-mush:not(.is-away)'), !!n('.is-rain'), !!n('.is-sign')];
   }, digit);
@@ -77,6 +78,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     '1': { 1: [false, ',', '', false, false], 2: [true, 'eyes,', '', false, false], 3: [true, 'sad,eyes', '', false, false], 4: [true, 'sad,sad', '', false, false], 5: [true, 'sad,sad', 'off', false, false], 6: [true, 'glad,glad', 'on', true, false], 7: [true, 'home,sleep', 'on', true, true] },
     '2': { 1: ['', '', '', false, false], 2: ['sad', '', '', false, false], 3: ['sad', '', 'seat', false, false], 4: ['sad', 'peek', 'ground', false, false], 5: ['sad', 'loose', 'ground', false, false], 6: ['glad', 'seat', 'ground', true, false], 7: ['glad', 'seat', 'ground', true, true] },
     '4': { 1: ['', ',,,'], 2: ['tuft', 'wait,wait,wait,wait'], 3: ['tuft', 'seat,wait,wait,wait'], 4: ['tuft', 'seat,seat,seat,wait'], 5: ['tuft', 'seat,seat,seat,wait'], 6: ['tuft', 'seat,seat,seat,seat'], 7: ['home', 'home,home,home,home'] },
+    '5': { 1: [',,,,', false, false], 2: ['sad,sad,sad,sad,sad', false, false], 3: ['glad,glad,glad,glad,glad', true, false], 4: ['in,in,in,in,glad', true, false], 5: ['in,in,in,in,last', true, false], 6: ['in,in,in,in,in', true, false], 7: ['in,in,in,in,in', true, true] },
     '6': { 1: ['', ',,,,,', false], 2: ['sad', ',,,,,', false], 3: ['sad', 'on,on,,,,', false], 4: ['sad', 'on,on,on,on,,', false], 5: ['sad', 'on,on,on,on,on,hand', false], 6: ['glad', 'on,on,on,on,on,on', false], 7: ['glad', 'on,on,on,on,on,on', true] },
     '3': { 1: [0, 0, 0, false, false], 2: [3, 3, 0, true, false], 3: [3, 2, 1, true, false], 4: [3, 1, 2, true, false], 5: [3, 1, 3, true, false], 6: [3, 0, 3, true, false], 7: [3, 0, 3, false, true] } }[digit];
   const seen = {};
@@ -90,7 +92,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     await p.waitForFunction(() => { const s = document.querySelector('.tl-win').getAttribute('data-step').split('/'); return s[0] === s[1]; }, null, { timeout: 30000 });
     const v = await see(); seen[n] = v; ok(JSON.stringify(v) === JSON.stringify(want[n]), 'page ' + n + ': ' + JSON.stringify(v));
     /* as many fingers are up as things are named, and only then */
-    ok(await p.evaluate(() => !!document.querySelector('.tl-hero.is-three')) === { 1: [5, 6, 7], 2: [6, 7], 3: [2, 6, 7], 4: [2, 6, 7], 6: [2, 6, 7] }[digit].includes(n), 'fingers on page ' + n);
+    ok(await p.evaluate(() => !!document.querySelector('.tl-hero.is-three')) === { 1: [5, 6, 7], 2: [6, 7], 3: [2, 6, 7], 4: [2, 6, 7], 5: [1, 6, 7], 6: [2, 6, 7] }[digit].includes(n), 'fingers on page ' + n);
     if (n > 1 && !(sing && n === 4)) { await p.waitForTimeout(n === 5 ? 900 : 650); await shot('page' + n); }
     if (n === 5) {
       const c = s => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.3]; }, s);
@@ -145,7 +147,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   /* the album: what was heard is open, the rest is dark */
   await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album');
   const cards = await p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard').length]);
-  ok(cards[0] === (lang === 'ru' ? 'sleep,' : '') + digit && cards[1] === (lang === 'ru' ? 6 : 1), 'album ' + JSON.stringify(cards));
+  ok(cards[0] === (lang === 'ru' ? 'sleep,' : '') + digit && cards[1] === (lang === 'ru' ? 7 : 1), 'album ' + JSON.stringify(cards));
   ok(await p.evaluate(() => { const g = document.querySelector('.tgrid'); return document.documentElement.scrollWidth <= innerWidth && g.scrollWidth <= g.clientWidth + 1; }), 'the album is wider than the screen');
 
   /* any page can be skipped, read again and closed */

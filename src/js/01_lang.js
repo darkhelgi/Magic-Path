@@ -1,8 +1,8 @@
 
 /* Two languages, one game. The Russian text in the code is the source; tr() gives its Hebrew
    counterpart when the game is switched to Hebrew. */
-/* The language the player chose with the button stays. A new player gets the language of the browser (2.93): Russian for a
-   Russian one, Hebrew for every other. Up to 2.92 every game began in Russian and nothing was written down, so a family
+/* The language the player chose with the button stays. A new player gets the language of the browser (2.94): Russian for a
+   Russian one, Hebrew for every other. Up to 2.93 every game began in Russian and nothing was written down, so a family
    that is already on this device without a written language plays in Russian and goes on so. */
 var LANG = (function () {
   var l = null, old = false;

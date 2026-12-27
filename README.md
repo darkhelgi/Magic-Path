@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.93** (новый игрок сразу видит игру на языке своего браузера). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.94** (новый игрок сразу видит игру на языке своего браузера). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

@@ -1,5 +1,5 @@
-// The language a new player meets (2.93): Russian in a Russian browser, Hebrew in every other; the language chosen with the
-// button, the one the first player was made in and the Russian of families from before 2.93 stay whatever the browser says.
+// The language a new player meets (2.94): Russian in a Russian browser, Hebrew in every other; the language chosen with the
+// button, the one the first player was made in and the Russian of families from before 2.94 stay whatever the browser says.
 // node tests/lang.js dist/index.html [shots/lang]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 (async () => {
@@ -42,7 +42,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
     await p.context().close();
   }
   const kid = JSON.stringify({ current: 'a', parent: 'f', parents: [{ id: 'f', name: 'Папа', pin: '1234' }], players: [{ id: 'a', name: 'Anna', parent: 'f', born: '2019-01' }], data: { a: { lang: 'ru', stars: 3, level: 1, passed: { 1: 3 } } } });
-  await is(await open('en-US', undefined, { 'zl-players': kid }), RU, 'a family from before 2.93 without a written language stays in Russian');
+  await is(await open('en-US', undefined, { 'zl-players': kid }), RU, 'a family from before 2.94 without a written language stays in Russian');
   await is(await open('en-US', undefined, { 'zl-players': '{"current":"a","pla', 'zl-players-2': kid }), RU, 'the same from the spare copy');
   await is(await open('ru-RU', undefined, { 'zl-players': kid, 'zl-lang': 'he' }), HE, 'a family that chose Hebrew stays in Hebrew');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));

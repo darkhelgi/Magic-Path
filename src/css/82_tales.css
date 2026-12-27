@@ -183,6 +183,13 @@
 .is-d6 .tl-ghost.is-on { opacity: .85; animation: tl-lamp 1.4s ease-in-out infinite; }
 .is-d6.is-pick .tl-stool, .is-d6.is-draw .tl-bow { opacity: 0; }
 .is-still .tl-guest { animation: none !important; }
+/* a boot on a leg: once it has come, its back is painted under the leg and only its front over it */
+.tl-heel { opacity: 0; }
+.tl-leg.is-worn .tl-heel { opacity: 1; transition: opacity 0s var(--wait, 0s); }
+.tl-boot.is-worn .tl-whole { opacity: 0; transition: opacity 0s var(--wait, 0s); }
+.do-lift { animation: tl-lift 1.3s ease-in-out; }
+@keyframes tl-lift { 22%, 68% { transform: translateY(var(--up)); } 90% { transform: translateY(5px); } }
+.is-still .do-lift { animation: none; }
 /* tasks on digits and letters: a big sign to find */
 .lsign { font: 700 1em/1.15 Rubik, 'Noto Sans Hebrew', sans-serif; display: inline-block; }
 .answer.is-look .lsign { font-size: clamp(3.2rem, min(10vw, 14vh), 5.4rem); }

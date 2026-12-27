@@ -427,7 +427,8 @@ var Tales = (function () {
     },
     /* after the rain a ladybird stands barefoot on six cold feet; the hero brings little boots two by two, the child gives the last one.
        bug: the middle of the body, its lower edge, its height; feet: the ground, the height of a leg and of a boot; legs: x of each leg.
-       The boots wait in the basket: its front is painted over them */
+       The boots wait in the basket: its front is painted over them. A boot is put on for real: the leg goes up, the boot comes under it,
+       the leg goes down between the back of the boot (painted under the leg) and its front (painted over it) */
     /* five bees whose home was blown away; every one sleeps in a finger of a glove, the smallest is brought by the child */
     '5': {
       wide: { w: 1600, h: 900, hero: [262, 868, 640], hive: [650, 884, 210], glove: [1150, 890, 500], air: [[620, 380], [835, 270], [1050, 340], [1265, 250], [1470, 370]], bee: 176, ground: [1500, 872], sign: [700, 330], moon: [1330, 150] },
@@ -496,9 +497,9 @@ var Tales = (function () {
       }
     },
     '6': {
-      wide: { w: 1600, h: 900, hero: [222, 868, 640], stool: [600, 872, 215], basket: [578, 886, 236], bug: [1118, 752, 372], feet: [872, 196, 92], legs: [890, 994, 1098, 1202, 1306, 1410], sign: [625, 330],
+      wide: { w: 1600, h: 900, hero: [222, 868, 640], stool: [600, 872, 215], basket: [578, 886, 236], bug: [1118, 752, 372], feet: [872, 196, 84], legs: [890, 994, 1098, 1202, 1306, 1410], sign: [625, 330],
         guests: [['beetle', 585, 884, 262], ['fly', 900, 345, 180], ['fly', 1465, 330, 170], ['beetle', 1540, 888, 170]], bow: [930, 700, 590] },
-      tall: { w: 900, h: 1300, hero: [235, 800, 620], stool: [665, 800, 210], basket: [660, 806, 236], bug: [452, 1150, 340], feet: [1264, 180, 86], legs: [236, 333, 430, 527, 624, 721], sign: [745, 330],
+      tall: { w: 900, h: 1300, hero: [235, 800, 620], stool: [665, 800, 210], basket: [660, 806, 236], bug: [452, 1150, 340], feet: [1264, 180, 78], legs: [236, 333, 430, 527, 624, 721], sign: [745, 330],
         guests: [['beetle', 640, 806, 250], ['fly', 480, 215, 165], ['fly', 800, 745, 150], ['beetle', 842, 1272, 160]], bow: [560, 640, 480] },
       bg: 'wet6', who: 'six', done: 'shoe', arcs: ['M322 92C190 80 62 236 66 420', 'M66 420C66 595 328 595 328 420C328 245 66 245 66 420'],
       start: function () { return { bug: '', shoes: ['', '', '', '', '', ''], basket: false, bow: false, party: false }; },
@@ -523,28 +524,34 @@ var Tales = (function () {
         }).join('') + '</g><g class="tl-stool" transform="translate(' + q[0] + ' ' + q[1] + ')">' + pic('stool', q[2]) + '</g>';
       },
       front: function (L, pic) {
-        var b = L.bug, f = L.feet, c = L.basket, h = c[2], w = art().basket.w * h / art().basket.h, lw = art().leg.w * f[1] / art().leg.h * 0.11;
-        /* the leg itself is right of the middle of its picture, and so is the top of the boot */
-        function boot() { return '<g transform="translate(' + (-art().boot.w * f[2] / art().boot.h * 0.2).toFixed(1) + ' 0)">' + pic('boot', f[2]) + '</g>'; }
+        var b = L.bug, f = L.feet, c = L.basket, h = c[2], w = art().basket.w * h / art().basket.h, lk = f[1] / art().leg.h, lw = art().leg.w * lk * 0.11;
+        /* the leg itself is right of the middle of its picture, and so is the opening of the boot: they stand one over the other.
+           In the picture of the boot (218 × 190) the opening is an ellipse 104 × 16 around 154, 15 */
+        var q = f[2] / art().boot.h, bx = 45.5 * q - 8.2 * lk;
+        function boot(cls) { return '<g' + (cls ? ' class="' + cls + '"' : '') + ' transform="translate(' + -bx.toFixed(1) + ' 0)">' + pic('boot', f[2]) + '</g>'; }
+        function n(v) { return (v * q).toFixed(1); }
+        var front = '<clipPath id="tl-cuff"><path d="M' + n(-112) + ' 4V' + n(-196) + 'H' + n(-7) + 'V' + n(-175) + 'A' + n(52.5) + ' ' + n(8.5) + ' 0 0 0 ' + n(98) + ' ' + n(-175) + 'V' + n(-196) + 'H' + n(112) + 'V4z"/></clipPath>';
         function at(x, y, body, cls, more) { return '<g class="' + cls + '"' + (more || '') + ' transform="translate(' + x + ' ' + y + ')">' + body + '</g>'; }
-        return '<defs><clipPath id="tl-rim"><path d="M' + -w / 2 + ' ' + -h * 0.5 + 'A' + w / 2 + ' ' + h * 0.06 + ' 0 0 0 ' + w / 2 + ' ' + -h * 0.5 + 'V4H' + -w / 2 + 'z"/></clipPath></defs>' +
+        return '<defs><clipPath id="tl-rim"><path d="M' + -w / 2 + ' ' + -h * 0.5 + 'A' + w / 2 + ' ' + h * 0.06 + ' 0 0 0 ' + w / 2 + ' ' + -h * 0.5 + 'V4H' + -w / 2 + 'z"/></clipPath>' + front + '</defs>' +
           at(c[0], c[1], pic('basket', h), 'tl-basket') +
           '<g class="tl-thing tl-party tl-bug"><g class="tl-in">' +
-          L.legs.map(function (x, j) { return at(x, f[0], '<g class="tl-in"><g transform="translate(' + -lw.toFixed(1) + ' 0)">' + pic('leg', f[1]) + '</g></g>', 'tl-leg'); }).join('') +
+          L.legs.map(function (x, j) { return at(x, f[0], '<g class="tl-in"><g transform="translate(0 3)">' + boot('tl-heel') + '</g><g class="tl-lift" style="--up:' + -f[2] + 'px"><g transform="translate(' + -lw.toFixed(1) + ' 0)">' + pic('leg', f[1]) + '</g></g></g>', 'tl-leg'); }).join('') +
           at(b[0], b[1], pic('bugS', b[2], 'is-sad') + pic('bug', b[2], 'is-glad'), 'tl-shell') +
           at(L.legs[5], f[0] + 3, boot(), 'tl-ghost', ' data-i="5"') +
-          [0, 1, 2, 3, 4, 5].map(function (j) { return '<g class="tl-thing tl-drag tl-boot" data-i="' + j + '"><g class="tl-in">' + boot() + '</g></g>'; }).join('') + '</g></g>' +
+          [0, 1, 2, 3, 4, 5].map(function (j) { return '<g class="tl-thing tl-drag tl-boot" data-i="' + j + '"><g class="tl-in">' + boot('tl-whole') + '<g transform="translate(' + -bx.toFixed(1) + ' 0)"><g clip-path="url(#tl-cuff)">' + pic('boot', f[2]) + '</g></g></g></g>'; }).join('') + '</g></g>' +
           at(c[0], c[1], '<g clip-path="url(#tl-rim)">' + pic('basket', h) + '</g>', 'tl-basket is-front') +
           L.guests.map(function (g) { return at(g[1], g[2], '<g class="tl-in">' + pic(g[0], g[3]) + '</g>', 'tl-thing tl-party tl-guest is-' + g[0]); }).join('');
       },
       from: function (L) { var q = this.slot(L, 5); return [q[0], q[1], 1]; },
       show: function (k, st, asking, at) {
-        var L = k.L, c = k.win.classList, W = this;
+        var L = k.L, c = k.win.classList, W = this, legs = k.all('.tl-leg');
         c.toggle('is-stool', !st.bug); c.toggle('is-basket', st.basket); c.toggle('is-bow', st.bow); c.toggle('is-party', st.party);
         k.one('.tl-bug').setAttribute('class', 'tl-thing tl-party tl-bug ' + (st.bug ? 'is-' + st.bug : 'is-away'));
         k.all('.tl-boot').forEach(function (el, j) {
           var s = st.shoes[j], q = W.slot(L, j);
-          el.setAttribute('class', 'tl-thing tl-drag tl-boot' + (s ? '' : ' is-away') + (asking === j ? ' is-ask' : ''));
+          el.setAttribute('class', 'tl-thing tl-drag tl-boot' + (s ? '' : ' is-away') + (s === 'on' ? ' is-worn' : '') + (asking === j ? ' is-ask' : ''));
+          legs[j].setAttribute('class', 'tl-leg' + (s === 'on' ? ' is-worn' : ''));
+          [el, legs[j]].forEach(function (g) { g.style.setProperty('--wait', at ? '0s' : '.86s'); });
           if (s === 'on') k.place(el, L.legs[j], L.feet[0] + 3, 1, at); else k.place(el, q[0], q[1], 1, at || !s);
         });
       },
@@ -557,7 +564,10 @@ var Tales = (function () {
         else if (a === 'six') { step(5); k.move(k.hero, 'sway'); }
         else if (a === 'bring') { k.sound('drop'); k.move(k.hero, 'hop'); }
         else if (a === 'lost') { k.sound('drop'); k.move(boots[i], 'hop'); }
-        else if (a === 'shoe') k.sound(i === 5 ? 'magic' : 'drop');
+        else if (a === 'shoe') {
+          var up = legs[i].querySelector('.tl-lift'); up.classList.remove('do-lift'); void up.getBoundingClientRect(); up.classList.add('do-lift');
+          if (i === 5) k.sound('magic'); else k.later(function () { k.sound('drop'); }, 1150);
+        }
         else if (a === 'stamp') { k.each(legs, 'hop', 90); k.each(boots, 'hop', 90); }
         else if (a === 'palm') k.move(k.hero, 'sway');
         else if (a === 'run') k.move(b, 'hop');

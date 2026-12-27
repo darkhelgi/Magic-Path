@@ -14,7 +14,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     await p.evaluate(([l, s]) => { ZLS.setItem('zl-lang', l); if (s) ZLS.setItem('zl-players', JSON.stringify(s)); }, [lang, seed]);
     await again(p); return p;
   }
-  const again = async p => { await p.waitForTimeout(800); await p.reload(); await p.waitForSelector('#panel .intro'); await p.waitForTimeout(400); };
+  const again = async p => { await p.waitForTimeout(800); await p.reload(); await p.waitForSelector('#panel .intro, #panel .map-page'); await p.waitForTimeout(400); };
   const saved = p => p.evaluate(() => JSON.parse(ZLS.getItem('zl-players')));
   const net = (p, on) => p.context().setOffline(!on);
   const enter = async (p, mail, pass, btn) => { if (mail) await p.fill('#acc-mail', mail); await p.fill('#acc-pass', pass); await p.click(btn || '#acc-in'); };

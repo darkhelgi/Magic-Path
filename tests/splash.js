@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
     await p.fill('#new-name', 'K'); await p.click('#new-player .go'); await p.waitForSelector('[data-age="6"]'); await look('age');
     await p.click('[data-age="6"]'); await p.waitForSelector('#btn-go');
     const st = await p.evaluate(() => [getComputedStyle(document.querySelector('.splash')).display, getComputedStyle(document.getElementById('forest')).visibility].join());
-    if (st !== 'none,visible') res.failed.push(n + ', start: ' + st);
+    if (st !== 'none,hidden') /* the map lies over the forest (2.90) */ res.failed.push(n + ', start: ' + st);
     await c.close();
   }));
   await b.close();

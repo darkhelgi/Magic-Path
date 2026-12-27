@@ -25,7 +25,7 @@ const { chromium } = require('playwright');
       data: { a: kid(), b: kid(), c: { lang, stars: 1, tally: { 'look:shadow': [4, 1] }, prog: { 'look:shadow': { p: 50 } } } } }));
   }, [lang, other, part]);
   /* Chromium can lose a fresh write when a file page reloads at once */
-  for (let i = 0; i < 6; i++) { await seed(); await p.waitForTimeout(1000); await p.reload(); await p.waitForSelector('#panel .intro'); await p.waitForTimeout(400); if (await p.evaluate(() => /Anna/.test(ZLS.getItem('zl-players')))) break; }
+  for (let i = 0; i < 6; i++) { await seed(); await p.waitForTimeout(1000); await p.reload(); await p.waitForSelector('#panel .intro, #panel .map-page'); await p.waitForTimeout(400); if (await p.evaluate(() => /Anna/.test(ZLS.getItem('zl-players')))) break; }
   const text = s => p.$eval(s, e => e.textContent), saved = () => p.evaluate(() => JSON.parse(ZLS.getItem('zl-players')));
   const open = async () => { await p.hover('#btn-parents'); await p.mouse.down(); await p.waitForSelector('#parents', { state: 'visible', timeout: 9000 }); await p.mouse.up(); await p.fill('#lock-pin', '1234'); await p.press('#lock-pin', 'Enter'); await p.waitForSelector('.ptab'); };
   const has = async (l, m) => { /* what the two tabs show is the progress in l */

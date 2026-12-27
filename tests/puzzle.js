@@ -94,7 +94,7 @@ Object.keys(R.CUTS).forEach(n => R.CUTS[n].forEach(rows => { assert.equal(rows.r
   } else {
     await shot('start');
     let n = +(parts || (+age >= 5 ? 6 : 3)), many = parts && +parts >= 10 ? 1 : 5;
-    await p.click('#btn-puzzle');
+    await p.click('#btn-games'); await p.click('#btn-puzzle');
     for (let k = 0; k < many; k++) {
       await solve(n, k === 0 ? 'first' : k % 2 ? 'tap' : 'drag');
       const rec = await p.evaluate(() => __rec);
@@ -115,7 +115,7 @@ Object.keys(R.CUTS).forEach(n => R.CUTS[n].forEach(rows => { assert.equal(rows.r
       const kept = await p.evaluate(() => { const r = Saves.read(); return r.data[r.current].puzzle; });
       if (!kept || kept.g !== 5) bad.push('not saved');
     }
-    if (await p.evaluate(() => document.querySelector('.pz-box') || document.getElementById('app').dataset.phase !== 'start')) bad.push('the first page did not come back');
+    if (await p.evaluate(() => document.querySelector('.pz-box') || document.getElementById('app').dataset.phase !== 'rating' || !document.querySelector('.games'))) bad.push('the page of mini-games did not come back');
   }
   const said = await p.evaluate(() => window.__said.slice(0, 20));
   if (lang === 'he' && said.some(t => /[а-яё]/i.test(t))) bad.push('Russian speech in Hebrew');

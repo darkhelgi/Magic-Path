@@ -1846,7 +1846,7 @@ var Hero = (function () {
         var gj = RMJ.joints.hand_grip_far, k1 = 0.115 * 1.4 / S2, wr = JJ.wr_f, hd = JJ.hd_f;
         var hand0 = [wr[0] * 0.35 + hd[0] * 0.65, wr[1] * 0.35 + hd[1] * 0.65], aF = FA.a - FA.fa;
         var hand1 = R(hand0, FA.el, aF); hand1 = [hand1[0] - FA.el[0] + FA.el2[0], hand1[1] - FA.el[1] + FA.el2[1]];
-        cx.save(); cx.translate(hand1[0], hand1[1]); cx.scale(k1, k1); cx.translate(-gj[0], -gj[1]); cx.drawImage(pim, pm.ox, pm.oy); cx.restore();
+        cx.save(); cx.translate(hand1[0], hand1[1]); cx.scale(k1, k1); cx.translate(-gj[0], -gj[1]); cx.drawImage(pim, pm.ox, pm.oy, pm.w, pm.h); cx.restore();
       }
       put('f_thigh', LF.hip, LF.hip, LF.th); put('f_shin', LF.kn, LF.kn2, LF.ks); put('far_boot', LF.an, LF.an2, LF.ks * 0.4);
       put('torso', [0, 0], [0, 0], 0);

@@ -109,6 +109,7 @@ node tests/station_path.js dist/index.html ru 7 shots/station  # станция 
 node tests/answers.js dist/index.html 1280 800 ru 3 shots/answers  # размер цифр и букв на кнопках ответов (ширина, высота, язык, возраст)
 node tests/find.js dist/index.html ru 3 shots/find             # находка на тропинке: в 3–4 года картинки, с 5 лет слова (ru или he)
 node tests/fullnote.js dist/index.html ru 3 shots/fullnote     # подсказка браузера о полном экране не закрывает задания (ru или he)
+node tests/ranks.js dist/index.html ru shots/ranks             # 20 званий: формы для мальчика и девочки, длинные названия на пяти экранах (ru или he)
 node tests/bot_seed.js dist/index.html 1280 800 ru 60 shots/s  # игрок у порога нового звания
 node tests/mock.js & node tests/cloud_test.js dist/index.html  # облако и рейтинг на подставном сервере
 node tests/stats_test.js dist/index.html dist/admin.html     # статистика и админка (нужен локальный PostgreSQL, база tropinka_test)

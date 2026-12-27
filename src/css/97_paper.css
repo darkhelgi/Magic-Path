@@ -77,7 +77,9 @@
 .is-board .card canvas { width: 100%; height: 190px; border-radius: 16px; }
 .is-board .card canvas, .hero-side canvas { background: linear-gradient(#cfe8f0, #dcebc8 80%, #b9d69a 81%); }
 .is-board .card b { max-width: 100%; font-size: 1.4rem; line-height: 1.3; overflow-wrap: anywhere; }
-.is-board .rank-line { margin: 0; font-size: 1.15rem; }
+/* the icon goes in the line of the name: a long name takes the whole width of the card (3.3) */
+.is-board .rank-line { display: block; max-width: 100%; margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.is-board .rank-ico { margin-inline-end: 6px; vertical-align: -.12em; }
 .is-board .card .sc { flex-wrap: wrap; justify-content: center; gap: 4px; font-size: .88rem; font-weight: 500; }
 .is-board .card .sc span, .is-board .card .sc span:last-child { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 12px; background: #f6e6c0; color: #5f4327; white-space: nowrap; }
 .is-board .card .rank { width: 44px; height: 44px; top: -14px; inset-inline-start: -12px; border: 3px solid var(--card); box-shadow: 0 3px 0 #b88a45; color: #3b2412; font-size: 1.3rem; }
@@ -235,6 +237,7 @@ table.week th, table.week td { border-bottom-color: #e2c78e; }
   .is-board .card { grid-template-columns: 104px minmax(0, 1fr); justify-items: start; align-content: start; gap: 3px 12px; width: 100%; padding: 10px 12px; text-align: start; }
   .is-board .card canvas { grid-row: 1 / 7; height: 128px; }
   .is-board .card .sc { justify-content: start; font-size: .84rem; }
+  .is-board .rank-line { font-size: 1.05rem; }
   .page :is(.kid-tab, .htab, .pick.is-text) { min-height: 46px; padding: 0 16px; font-size: 1rem; }
   .is-hero .page-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
   .is-hero .hero-side { grid-template-columns: 1fr 1fr; align-items: center; } .is-hero .hero-side canvas { height: 140px; } .is-hero .hero-side .hint { display: none; }
@@ -254,7 +257,7 @@ table.week th, table.week td { border-bottom-color: #e2c78e; }
   .games .paper { padding-block: 20px; } .games .shelf.is-big { margin: 0; }
   .is-hero .page-in { grid-template-columns: 170px minmax(0, 1fr); gap: 16px; } .is-hero .hero-side canvas { height: 150px; } .is-hero .hero-side .hint { display: none; } .is-hero .hero-side .go { min-height: 46px; }
   .is-hero .hero-rows { gap: 8px; } .is-hero .htab { min-height: 42px; }
-  .is-board .card { width: 200px; padding: 8px 10px 10px; gap: 3px; } .is-board .card canvas { height: 84px; } .is-board .card b { font-size: 1.15rem; }
+  .is-board .card { width: 200px; padding: 8px 10px 10px; gap: 3px; } .is-board .card canvas { height: 84px; } .is-board .card b { font-size: 1.15rem; } .is-board .rank-line { font-size: 1rem; }
   #panel .player { min-width: 92px; padding: 6px; } .kid-face { width: 60px; height: 60px; }
   #app[data-phase="who"] #panel { padding: 26px 30px; }
   #app[data-phase="start"] #btn-go { margin-top: 8px; }

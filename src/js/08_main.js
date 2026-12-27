@@ -2835,7 +2835,7 @@
     panel.scrollTop = 0;
     updateBar(); updateSound();
   }
-  /* the diary of adventures (2.84): the monsters and the potions in one book, see 079_diary.js */
+  /* the diary of adventures (2.85): the monsters and the potions in one book, see 079_diary.js */
   function renderDiary() {
     setPhase('rating');
     Diary.open(panel, { P: P, he: LANG === 'he', little: ST <= 2, key: DB.current, back: function () { renderStart(); } });

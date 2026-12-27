@@ -1,5 +1,5 @@
 
-/* The diary of adventures (2.84): one book for everything the child has found on the trails. A tab for the monsters, a tab
+/* The diary of adventures (2.85): one book for everything the child has found on the trails. A tab for the monsters, a tab
    for the potions (only once window.Potion is in the game). One page shows a shelf of small pictures, the other page tells
    about the picked one. What is not found yet is a pencil shape.
    The diary keeps nothing of its own: monsters are P.met and P.album, potions P.potion.got and P.potion.rec. */

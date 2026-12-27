@@ -24,11 +24,14 @@ for (let i = 0; i < 4000; i++) {
   const ok = (c, t) => { if (!c) bad.push(t); };
   await p.addInitScript(() => {
     window.TROPINKA_STATION_P = 1; window.TROPINKA_PUZZLE_P = 0; window.TROPINKA_SCALES_P = 0; window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_GEO_P = 0; window.__said = [];
-    /* the way to the station is walked with the pauses four times shorter */
-    const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, window.__fast ? (ms || 0) / 4 : ms, ...a);
     const s = window.speechSynthesis; if (s) s.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onend && u.onend({}); }, 20); };
   });
-  await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(1500);
+  /* a copy of the game with a way into its own variables, as in tests/diary.js */
+  const fs = require('fs'), path = require('path'), html = fs.readFileSync(file, 'utf8'), mark = '  if (hot && hot.ready) hot.ready(boot);';
+  if (html.split(mark).length !== 2) throw new Error('hook place not found');
+  const tmp = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'st-')), 'index.html');
+  fs.writeFileSync(tmp, html.replace(mark, () => '  window.__t = function (c) { return eval(c); };\n' + mark));
+  await p.goto('file://' + tmp); await p.waitForTimeout(1500);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
   await require('./parent')(p);
   await p.fill('#new-name', lang === 'he' ? 'כפיר' : 'Кфир'); await p.click('#new-player .go'); await p.waitForTimeout(500);
@@ -44,22 +47,14 @@ for (let i = 0; i < 4000; i++) {
   const saved = () => p.evaluate(() => { const r = Saves.read(); return r.data[r.current].station; });
   /* goes along the path until the station opens */
   const walk = async () => {
-    await p.evaluate(() => { window.__fast = true; });
     for (const t0 = Date.now(); Date.now() - t0 < 100000 && !(await p.$('.st-box'));) {
       if (await p.$('.tl-close')) { await p.click('.tl-close'); continue; }
-      /* the monster on the trail: a scribble and "ready" until it goes away */
-      if (await p.$('#btn-write')) {
-        const q = await p.evaluate(() => { const c = [...document.querySelectorAll('#panel canvas, .writebox canvas, canvas')].filter(e => e.id !== 'forest' && e.offsetParent).map(e => e.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return c && [c.x, c.y, c.width, c.height]; });
-        if (q) { await p.mouse.move(q[0] + q[2] * 0.3, q[1] + q[3] * 0.25); await p.mouse.down(); await p.mouse.move(q[0] + q[2] * 0.6, q[1] + q[3] * 0.7, { steps: 8 }); await p.mouse.up(); }
-        await p.click('#btn-write', { timeout: 800 }).catch(() => {}); await p.waitForTimeout(250); continue;
-      }
       if (await p.$('#sbox')) { for (let k = 0; k < 40 && await p.$('#sbox .sitem:not(.is-in)'); k++) { await p.click('#sbox .sitem:not(.is-in)'); const bs = await p.$$('.sbin'); await bs[k % bs.length].click(); await p.waitForTimeout(150); } }
       const a = await p.$$('.answer:not([disabled]):not([hidden])');
       if (a.length) await a[Math.floor(Math.random() * a.length)].click({ timeout: 800 }).catch(() => {}); else { const r = await p.$('.road'); if (r) await r.click({ timeout: 800 }).catch(() => {}); }
       await p.waitForTimeout(200);
     }
     if (!(await p.$('.st-box'))) { await shot('stuck'); throw new Error('the station was not met; phase ' + await phase() + ': ' + (await p.evaluate(() => (document.getElementById('panel') || document.body).innerText)).slice(0, 300)); }
-    await p.evaluate(() => { window.__fast = false; });
     await p.waitForSelector('.st-clock', { timeout: 5000 });
   };
   /* turns the hands to the right time and lets the train in */
@@ -73,6 +68,10 @@ for (let i = 0; i < 4000; i++) {
   };
 
   await p.click('#btn-go'); await p.waitForTimeout(1500);
+  /* the game has put the station on this path by itself; for the test it is moved to the next step, and the monster stays at home */
+  const flags = await p.evaluate(() => __t('({ at: S.flags.gAt, total: S.total, name: S.flags.game && S.flags.game.test })'));
+  ok(flags.at >= 2 && flags.at < flags.total && flags.name === 'TROPINKA_STATION_P', 'the station is not on the path: ' + JSON.stringify(flags));
+  await p.evaluate(() => __t('S.flags.mAt = -1; S.flags.gAt = S.done + 1'));
   await walk(); await p.waitForTimeout(500);
   ok(await phase() === 'station', 'phase: ' + await phase());
   const made = await p.evaluate(() => __made);
@@ -104,5 +103,5 @@ for (let i = 0; i < 4000; i++) {
   ok(!(await p.$('.st-box')) && await phase() === 'play', 'after the dance: ' + await phase());
 
   console.log(lang, age, p.viewportSize().width + '×' + p.viewportSize().height, '| dance:', JSON.stringify(d), '| errors:', errs.length ? errs : 'none', '|', bad.length ? 'BAD: ' + bad.join('; ') : 'ok');
-  await b.close(); if (bad.length || errs.length) process.exit(1);
+  await b.close(); fs.rmSync(path.dirname(tmp), { recursive: true, force: true }); if (bad.length || errs.length) process.exit(1);
 })();

@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.87';
+  var GAME_VERSION = '2.89';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -281,7 +281,7 @@
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
      every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45),
-     every puzzle put together 3 (2.84), every train met at the station 3 (2.87).
+     every puzzle put together 3 (2.84), every train met at the station 3 (2.89).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -2328,7 +2328,7 @@
       (ST <= 2 ? '' : taleBtn + puzzleBtn) +
       tr('<button type="button" class="tool" id="btn-rating"><span>Доска героев</span></button>') +
       '<button type="button" class="tool" id="btn-map"><span>' + (LANG === 'he' ? 'מַפָּה' : 'Карта') + '</span></button>' +
-      '<button type="button" class="tool" id="btn-album"><span>' + (LANG === 'he' ? 'אַלְבּוֹם הַמִּפְלַצּוֹנִים' : 'Альбом монстриков') + '</span></button>' +
+      '<button type="button" class="tool" id="btn-diary"><span>' + (LANG === 'he' ? 'יוֹמַן הַהַרְפַּתְקָאוֹת' : 'Дневник приключений') + '</span></button>' +
       tr('<button type="button" class="tool" id="btn-who"><span>Другой игрок</span></button></div>') +
       '<p class="hint" id="idle-note" hidden></p>' +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
@@ -2337,7 +2337,7 @@
     if (taleBtn) $('btn-tales').addEventListener('click', function () { Voice.stop(); renderTales(); });
     $('btn-hero').addEventListener('click', function () { Voice.stop(); renderHero(); });
     $('btn-rating').addEventListener('click', function () { Voice.stop(); renderRating(); });
-    $('btn-album').addEventListener('click', function () { Voice.stop(); renderAlbum(); });
+    $('btn-diary').addEventListener('click', function () { Voice.stop(); renderDiary(); });
     $('btn-map').addEventListener('click', function () { Voice.stop(); renderMap(); });
     $('btn-who').addEventListener('click', function () { Voice.stop(); renderWho(); });
     Array.prototype.forEach.call(panel.querySelectorAll('.level'), function (b) {
@@ -2705,7 +2705,6 @@
     });
     return n ? Math.round(total / n) : 0;
   }
-  /* every monster met on the trails; the ones not met yet are dark shapes */
   /* ---------- the map of the land: one region per level, a mark for every path walked ---------- */
   var REGIONS = {
     ru: ['Цветочная поляна', 'Шумный лес', 'Синие горы', 'Тихое озеро', 'Сказочный замок'],
@@ -2837,39 +2836,10 @@
     panel.scrollTop = 0;
     updateBar(); updateSound();
   }
-  function renderAlbum() {
+  /* the diary of adventures (2.85): the monsters and the potions in one book, see 079_diary.js */
+  function renderDiary() {
     setPhase('rating');
-    var he = LANG === 'he', met = 0, cards = '', i;
-    for (i = 0; i < Monsters.COUNT; i++) {
-      var seen = !!P.met[i], n = P.album[i] || 0;
-      if (seen) met++;
-      cards += '<div class="mcard' + (seen ? '' : ' is-dark') + '"><canvas width="160" height="150" data-m="' + i + '"></canvas>' +
-        '<b>' + (seen ? esc(Monsters.name(i, LANG)) : '?') + '</b>' +
-        (seen ? '<span>' + (he ? 'גֹּרַשׁ ' + n + ' פְּעָמִים' : 'прогнан: ' + n) + '</span>' : '<span>' + (he ? { forest: 'בַּיַּעַר', mountain: 'בֶּהָרִים', cave: 'בַּמְּעָרָה' }
-          : { forest: 'живёт в лесу', mountain: 'живёт в горах', cave: 'живёт в пещере' })[Monsters.def(i).home] + '</span>') + '</div>';
-    }
-    panel.innerHTML = '<section class="intro is-start album">' +
-      '<h1>' + (he ? 'אַלְבּוֹם <span>הַמִּפְלַצּוֹנִים</span>' : 'Альбом <span>монстриков</span>') + '</h1>' +
-      '<p>' + (he ? 'נִפְגְּשׁוּ: ' + met + ' מִתּוֹךְ ' + Monsters.COUNT + '. כֹּל מִפְלַצּוֹן גָּר בְּמָקוֹם מִשֶּׁלּוֹ — בַּיַּעַר, בֶּהָרִים אוֹ בַּמְּעָרָה.'
-        : 'Встречено: ' + met + ' из ' + Monsters.COUNT + '. Каждый монстрик живёт в своём месте — в лесу, в горах или в пещере.') + '</p>' +
-      '<div class="mgrid">' + cards + '</div>' +
-      tr('<button type="button" class="go" id="btn-back">Назад</button>') + '</section>';
-    var pending = Array.prototype.slice.call(panel.querySelectorAll('canvas[data-m]')), tries = 0;
-    (function paintAlbum() {
-      pending = pending.filter(function (c) {
-        if (!c.isConnected) return false;
-        var i = +c.getAttribute('data-m'), g = c.getContext('2d');
-        g.clearRect(0, 0, c.width, c.height);
-        g.save(); g.translate(80, 140); g.scale(2.5, 2.5);
-        var r = MonArt.draw(g, MonArt.key(i), 's', { sil: !P.met[i] });
-        if (r === false) Monsters.draw(g, i, 'stay', 1.1, 0, { silhouette: !P.met[i] });
-        g.restore();
-        return r === 'wait';
-      });
-      /* the pictures may still be arriving or decoding: look again shortly */
-      if (pending.length && tries++ < 60) setTimeout(paintAlbum, 150);
-    })();
-    $('btn-back').addEventListener('click', function () { renderStart(); });
+    Diary.open(panel, { P: P, he: LANG === 'he', little: ST <= 2, key: DB.current, back: function () { renderStart(); } });
     updateBar(); updateSound();
   }
 
@@ -5436,7 +5406,7 @@
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
     Puzzle.lines(LANG).forEach(function (q) { add(S_LOOK, q); });
-    /* the station (2.87): the phrases whole, the time in them is a piece of its own */
+    /* the station (2.89): the phrases whole, the time in them is a piece of its own */
     var stationLines = Station.lines(LANG, stationNames());
     stationLines.whole.forEach(function (q) { add(S_TALE, q); });
     /* the tales about digits (2.74), phrase by phrase, and the questions about digits and letters, each one whole */
@@ -6793,7 +6763,7 @@
     });
   }
   try { window.ZL_puzzle = function () { meetPuzzle(run); }; } catch (e) {}   /* for the automatic checks */
-  /* ---------- the station with a broken clock (2.87), see 079_station.js ----------
+  /* ---------- the station with a broken clock (2.89), see 079_station.js ----------
      From six years on. The child picks nothing: the task goes by the age in the profile and by P.station, which Station.grow() keeps
      (games played, level, the run of easy or hard ones). At 7:40, a rare surprise, the passengers dance to a recording. */
   function stationNames() { return LANG === 'he' ? { hour: HE_HOUR, ord: [] } : { hour: RU_HOUR, ord: RU_ORD }; }

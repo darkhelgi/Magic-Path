@@ -18,13 +18,13 @@ const { chromium } = require('playwright');
   await require('./parent')(p);
   await p.fill('#new-name', lang === 'he' ? 'כפיר' : 'Кфир'); await p.click('#new-player .go'); await p.waitForTimeout(500);
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(800);
-  await p.evaluate(l => { const m = Potion.make; Potion.make = (st, lv, r) => (window.__q = m(st, l || lv, r)); }, +level || 0);
+  await p.evaluate(l => { const m = Potion.make; Potion.make = (st, lv, r) => { window.__lv = lv; return (window.__q = m(st, l || lv, r)); }; }, +level || 0);
   await p.click('#btn-go'); await p.waitForTimeout(1200);
   let id = +(process.env.ID || 4);
   if (!process.env.WALK) await p.evaluate(i => ZL_potion(i), id);
   else {
     const pad = () => p.evaluate(() => { const c = [...document.querySelectorAll('canvas')].find(e => e.id === 'pad'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
-    for (let i = 0; i < 400 && !(await p.$('.po-box')); i++) {
+    for (let i = 0; i < 900 && !(await p.$('.po-box')); i++) {
       const a = await p.$$('.answer:not([disabled]):not([hidden])'), w = await pad();
       if (a.length) await a[i % a.length].click({ timeout: 800 }).catch(() => {});
       else if (w) { await p.mouse.move(w[0] + w[2] * 0.3, w[1] + w[3] * 0.3); await p.mouse.down(); await p.mouse.move(w[0] + w[2] * 0.6, w[1] + w[3] * 0.7, { steps: 4 }); await p.mouse.up(); }
@@ -37,6 +37,7 @@ const { chromium } = require('playwright');
   const shot = n => process.env.PHOTO || n === 'open' || n === 'end' ? p.screenshot({ path: out + '-' + n + '.png' }) : null;
   await shot('open');
   const q = await p.evaluate(() => window.__q);
+  if (await p.evaluate(() => window.__lv) !== 1) bad.push('a new child does not begin with the simple recipes');
   // nothing sticks out of the window, the recipe fits its sheet, the counter's buttons do not cover one another
   const fit = await p.evaluate(() => {
     const win = document.querySelector('.po-win').getBoundingClientRect(), t = document.querySelector('.po-text'), out = [];

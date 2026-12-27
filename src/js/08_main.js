@@ -6687,14 +6687,18 @@
   var PATH_GAMES = [
     { from: 3, test: 'TROPINKA_POTION_P', meet: function (mine) { meetPotion(mine); } }
   ];
-  /* ---------- the potion recipe (2.81) ----------
-     P.potion: g — brewed potions, m — mistakes, got — how many times each of the thirty was brewed, rec — its last recipe (for the diary) */
+  /* ---------- the potion recipe (2.85) ----------
+     P.potion: g — brewed potions, m — mistakes, got — how many times each of the thirty was brewed, rec — its last recipe (for the diary),
+     ok — by the stage of age: how many were brewed at the first try. The age comes from the child's profile and nobody picks the
+     level: whatever the level of the path, the recipes begin with the simple ones, two good potions open the next level */
   function potionRec() {
     var c = P.potion && typeof P.potion === 'object' ? P.potion : (P.potion = {});
-    ['got', 'rec'].forEach(function (k) { if (!c[k] || typeof c[k] !== 'object') c[k] = {}; });
+    ['got', 'rec', 'ok'].forEach(function (k) { if (!c[k] || typeof c[k] !== 'object') c[k] = {}; });
     c.g = c.g | 0; c.m = c.m | 0;
     return c;
   }
+  var POTION_STEP = 2, POTION_LEVELS = 3;
+  function potionLevel() { return Math.min(POTION_LEVELS, 1 + Math.floor((potionRec().ok[ST] | 0) / POTION_STEP)); }
   var lastPotion = -1;
   function pickPotion() {
     var got = potionRec().got, all = [], left;
@@ -6703,7 +6707,7 @@
     return (lastPotion = pickOf(left.length && Math.random() < 0.85 ? left : all));
   }
   function runPotion(id) {
-    var he = LANG === 'he', back = S.phase, q = Potion.make(ST, S.level, Math.random), n = id == null ? pickPotion() : id;
+    var he = LANG === 'he', back = S.phase, st = ST, q = Potion.make(st, potionLevel(), Math.random), n = id == null ? pickPotion() : id;
     setPhase('potion'); Voice.stop();
     var shown = Potion.open({ recipe: q, potion: n, fresh: !potionRec().got[n], lang: LANG, pictures: ST <= 3, reduce: reduceMotion,
       voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); }, sound: function (k) { Sfx[k](); }, listenIcon: ICON_SPEAK,
@@ -6714,6 +6718,7 @@
       var c = potionRec();
       c.m += r.errs;
       if (r.cooked) {
+        if (!r.errs) c.ok[st] = (c.ok[st] | 0) + 1;
         c.g++; c.got[n] = (c.got[n] | 0) + 1; c.rec[n] = Potion.pack(q);
         /* right — brewed at the first try */
         learn('look:potion', !r.errs); tally('look:potion', !r.errs);

@@ -82,14 +82,14 @@ var Potion = (function () {
       for (var i = 0; i < n; i++) { var v; do { v = int(r, 1, top); } while (v === last); last = v; rows.push([ids[i], v]); }
     }
     if (stage <= 3) { plain(level >= 3 ? 3 : 2, Math.min(5, level + 2)); stir = level >= 2 ? -1 : 0; }
-    else if (stage === 4) { plain(level >= 2 ? 3 : 2, 5); stir = level >= 2 ? int(r, 2, 4) : -1; }
+    else if (stage === 4 || level <= 1) { plain(stage > 4 || level >= 2 ? 3 : 2, 5); stir = stage > 4 || level >= 2 ? int(r, 2, 4) : -1; }
     else {
-      /* the older ones work out one of the numbers themselves, and from the second level something is forbidden */
+      /* from the second level the older ones work out one of the numbers themselves, from the third something is forbidden */
       ids = [BASE].concat(ids.filter(function (i) { return i !== BASE; }));
       var m = int(r, 2, 4), more = int(r, 0, 2);
       rows = [[BASE, m], [ids[1], m + more, more], [ids[2], int(r, 1, 5)]];
       if (r() < 0.5) rows = [rows[0], rows[2], rows[1]];
-      if (level >= 2) rows.push([ids[3], 0]);
+      if (level >= 3) rows.push([ids[3], 0]);
       stir = int(r, 2, 4);
     }
     bank = rows.map(function (w) { return w[0]; });

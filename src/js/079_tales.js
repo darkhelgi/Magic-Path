@@ -7,7 +7,8 @@
    a phrase that begins with it opens a new verse: the screen shows one verse at a time. The picture is always the state S0 changed by the
    steps passed so far, so any page can be shown at once, read again or skipped. The painted parts are in art/tales.json.
    TEXT holds the words and what happens at each phrase, WORLD the picture of each tale and what its words of action do.
-   The verses about 1, 2 and 4 are only in Russian so far; a tale without a text in the language of the game is not offered. */
+   The verses are only in Russian so far; a tale without a text in the language of the game is not offered.
+   7, 8, 9 and 0 (2.81) have no songs yet: without a song the tale is read at once. */
 var Tales = (function () {
   var SING = { ru: { ask: 'Споём или почитаем?', sing: 'Споём!', read: 'Почитаем!' } };
   var TEXT = {
@@ -182,6 +183,90 @@ var Tales = (function () {
           [90.87, 95.45, 95.8, 96.15, 96.5, 97, 97.53, 98.16, 99.8, 104.24, 106.59], [110.91, 115.42, 119.72, 124.16, 131.46]],
         end: [28.7, 42.1, 55.4, 72.9, 90.6, 110.7, 147] },
       draw: { ru: ['Обведи цифру Шесть пальчиком.', 'Сначала хвостик, потом кружок.', 'Получилось!', 'Вот она, цифра Шесть.'] }
+    },
+    '7': {
+      ru: [
+        ['За рекою, за холмом,\nГде стоит сосновый дом,\nЦифра Семь жила-была,\nМолоточек берегла.', '\nКрыша сверху, вниз — дорожка,\nКак с горы съезжает ножка!\n', '«Тук-тук-тук! Привет вам всем!\nЭто я, цифра Семь!»'],
+        ['Вдруг — пых-пых! — ползёт на холм\nЁжик с круглым узелком.\n', 'Он ползёт — и вниз опять:\nБух! До верха не достать!', '\n«Бабушка живёт на горке,\nПирожок несу я с коркой!»'],
+        ['«Не пыхти, колючий друг!\nТук-тук-тук! И снова: тук!\n', 'Лесенку построим тут,\nСемь ступенек вверх ведут!»', '\nТук! — одна,', 'и тук! — вторая,\n', 'Третья, крепкая какая!'],
+        ['Ёжик — прыг! — на три поднялся,\nПосмотрел и рассмеялся:\n', '«Выше! Выше! Тук-тук-тук!»\nМолоток стучит вокруг.', '\nВот четвёртая,', 'и пять,\n', 'Шесть! Уже рукой подать!'],
+        ['Только вот беда какая:\nГде ступенечка седьмая?\n', '«Пых-пых-пых! А как же мне\nОказаться в вышине?»', '\nПомоги, мой малышок:\nДо верхушки лишь вершок!\nЦифре Семь — не опоздай, —\nНам ступеньку подавай!'],
+        ['Тук! — готово! Ёжик, в путь!\nСосчитать не позабудь:', '\nРаз,', 'два,', 'три,', 'четыре,', 'пять,\n', 'Шесть', 'и семь!', 'И — обнимать!', '\nСемь ступенек одолел,\nК бабушке своей успел!\n', 'Пять и два — покажем всем:\nВместе будет ровно семь!'],
+        ['С пирожком горячий чай\nПьют они: «Ещё давай!»\n', 'А под горкой — тук-тук-тук! —\nБродит песенка вокруг.', '\nИ поёт на радость всем\nС молоточком цифра Семь:\n', '«Тук-тук-тук! Привет вам всем!\nЭто я, цифра Семь!»', '\nВот и сказочке конец!']
+      ],
+      act: { ru: [
+        ['hello', 'arcs', 'knock'],
+        ['hog', 'slip', 'gran'],
+        ['help', 'plan', 'step 0', 'step 1', 'step 2'],
+        ['climb 2', 'knock', 'step 3', 'step 4', 'step 5'],
+        ['climb 5', 'sad', 'ask 6'],
+        ['cheer', 'climb 0', 'climb 1', 'climb 2', 'climb 3', 'climb 4', 'climb 5', 'climb 6', 'hug', 'hug', 'fingers'],
+        ['tea', 'knock', 'hello', 'sign', 'dance']
+      ] },
+      draw: { ru: ['Обведи цифру Семь пальчиком.', 'Сначала крыша, потом дорожка вниз.', 'Получилось!', 'Вот она, цифра Семь.'] }
+    },
+    '8': {
+      ru: [
+        ['В старой роще, между сосен,\nПоживала цифра Восемь.\n', 'Два колечка — верх и низ —\nДруг за дружечку взялись.', '\nПляшет лето, пляшет осень\nИ поёт, когда попросим:\n', '«Раз, два, три, в пляс вас просим!\nЭто я, цифра Восемь!»'],
+        ['Вдруг — трень-брень! — играет скрипка,\n', 'Паучок плясать спешит.', '\nШлёп! — запутался, ошибка!\nИ клубочком он лежит:\n', '«Восемь лапок у меня!\nВот такая толкотня!»'],
+        ['«Не грусти, танцор, постой!\nМы распутаем с тобой!»', '\nРаз', 'и два! — вперёд шагнули,\n', 'Три,', 'четыре! — повернули!\n', 'Ножка в ножку, лоб о лоб!\nНе упасть бы только… Стоп!'],
+        ['«А другие где четыре?\nСтавь их, друг, чуть-чуть пошире!»', '\nПять', 'и шесть! — назад шагнули,\n', 'Семь! — носочек потянули.\n', 'Трень-брень-брень! Как хорошо!\nНужно лапку нам ещё!'],
+        ['Где восьмая? Вот она —\nПод листочком, чуть видна.', '\nПомоги, мой малышок:\nЛапку выставь на кружок!\nВосемь, восемь, не зевай,\nПаучку помочь давай!'],
+        ['Вот и все они стоят,\nВосемь лапок дружно в ряд!\n', 'Раз,', 'два,', 'три,', 'четыре,', 'пять,\n', 'Шесть,', 'семь,', 'восемь!', 'И плясать!', '\nПять и три поднять попросим:\nПальчиков выходит восемь!\n', 'Трень-брень-брень! Он не упал!\nЛучше всех протанцевал!'],
+        ['Кружат листья: трень-брень-брень!\nПляшет роща целый день:', '\nМышка с зайцем, жук с совой,\nПаучок — само собой!', '\nИ поёт им между сосен\nНаша цифра, цифра Восемь:\n', '«Раз, два, три, в пляс вас просим!\nЭто я, цифра Восемь!»', '\nВот и сказочке конец!']
+      ],
+      act: { ru: [
+        ['hello', 'arcs', 'hello', 'hello'],
+        ['fiddle', 'spider', 'tangle', 'sad'],
+        ['glow', 'leg 0', 'leg 1', 'leg 2', 'leg 3', 'wobble'],
+        ['sad', 'leg 4', 'leg 5', 'leg 6', 'play'],
+        ['leaf', 'ask 7'],
+        ['cheer', 'tap 0', 'tap 1', 'tap 2', 'tap 3', 'tap 4', 'tap 5', 'tap 6', 'tap 7', 'spin', 'fingers', 'play'],
+        ['fall', 'party', 'sing', 'sign', 'dance']
+      ] },
+      draw: { ru: ['Обведи цифру Восемь пальчиком.', 'Сначала верхнее колечко, потом нижнее.', 'Получилось!', 'Вот она, цифра Восемь.'] }
+    },
+    '9': {
+      ru: [
+        ['Кто в лесу с утра не спит?\nКто у печки там шумит?\n', 'Цифра Девять там живёт,\nВсем печенья напечёт.', '\nСверху круг, а хвостик — вниз.\n', 'Песню слушай, улыбнись:\n', '«Есть что печь, есть что делать!\nЭто я, цифра Девять!»'],
+        ['Вдруг — динь-дон! — у двери гости:\n', 'Мышка,', 'белка — рыжий хвостик,\n', 'Ёж,', 'медведь и весь народ:', '\n«Ур-ур-ур! — урчит живот. —\nАх, как пахнет! Дай скорей\nНам печенья для детей!»'],
+        ['«Не толкайтесь! Я бегу!\nВсем сейчас я испеку!»\n', 'Тесто — шлёп! — и покатала,\nКругляшков нарезать стала.', '\nРаз,', 'два,', 'три — готовый ряд,\n', 'Три печенья в нём лежат.'],
+        ['И четыре,', 'пять,', 'и шесть —\n', 'Вот второй рядочек есть!\n', 'Заглянула в двери вдруг\nЦифра Шесть: «И я тут, друг!', '\nУ меня вверху — хвосток,\nУ тебя вверху — кружок!»'],
+        ['Семь', 'и восемь!', 'А в углу\nПусто. Что же? Не пойму!\n', '«Где моё? А мне? А мне?» —\nПлачет мышка в тишине.', '\nПомоги, мой малышок:\nГде девятый кругляшок?\nПоложи его сюда —\nИ пирушка хоть куда!'],
+        ['Пых! — из печки тёплый пар,\nИ печенья — словно жар!', '\nРаз,', 'два,', 'три,', 'четыре,', 'пять,\n', 'Шесть,', 'семь,', 'восемь…', 'Не зевать!\n', 'Девять!', 'Девять на столе!\n', 'Всем по штучке — и тебе!', '\nПодними ладошки две,\nСпрячь мизинчик в рукаве.\n', 'Посчитай их, не спеши:\nДевять! Все тут хороши!'],
+        ['Ест печенье весь народ,\nМышка песенку поёт,\n', 'А за ней и цифра Шесть\nРядом с Девять села есть.', '\nОбнялись они вдвоём\nИ поют, и мы поём:\n', '«Есть что печь, есть что делать!\nЭто я, цифра Девять!»', '\nВот и сказочке конец!']
+      ],
+      act: { ru: [
+        ['smoke', 'hello', 'arcs', '', 'hello'],
+        ['ring', 'guest 0', 'guest 1', 'guest 2', 'guest 3', 'hungry'],
+        ['help', 'board', 'put 0', 'put 1', 'put 2', 'row 0'],
+        ['put 3', 'put 4', 'put 5', 'row 1', 'six', 'both'],
+        ['put 6', 'put 7', 'gap', 'cry', 'ask 8'],
+        ['cheer', 'count 0', 'count 1', 'count 2', 'count 3', 'count 4', 'count 5', 'count 6', 'count 7', '', 'count 8', 'all', 'all', 'fingers', 'all'],
+        ['eat', 'both', 'sing', 'sign', 'dance']
+      ] },
+      draw: { ru: ['Обведи цифру Девять пальчиком.', 'Сначала кружок, потом хвостик вниз.', 'Получилось!', 'Вот она, цифра Девять.'] }
+    },
+    '0': {
+      ru: [
+        ['На поляне, где камыш,\nГде всегда такая тишь,\nЦифра Ноль жила-была,\nКак колечко, вся кругла.', '\nБез углов и без хвоста,\nА в серёдке — пустота!\n', '«Пусто тут! Проверь, изволь!\nЭто я, цифра Ноль!»'],
+        ['Как-то в гости, пить чаёк,\nПрикатилась на часок,\n', 'А на блюде — загляденье! —\nТри румяные печенья.', '\nТри печенья:', 'раз,', 'два,', 'три!\n', 'Сахар сверху, посмотри!'],
+        ['Вдруг бежит сюда мышонок:\n«Я голодный, я ребёнок!»\n', 'Хрум! — и съел.', 'Осталось два!\n', 'Ай да мышка-голова!'],
+        ['Следом прискакал зайчишка:\n«Можно мне? Я тоже мышка!»\n', 'Угостился в тот же час.\n', 'Лишь одно теперь у нас!'],
+        ['Вот последнее печенье.\nКто же съест его в мгновенье?\n', '«Чик-чирик! — синичка ждёт. —\nУгощенье кто даёт?»', '\nПомоги, мой малышок:\nПтичка здесь, у самых ног!'],
+        ['Вот и блюдо опустело,\nПтичка крошки даже съела!', '\nИщем тут', 'и ищем там:\n', 'Ни печенья по углам!\n', 'Сколько их теперь? Позволь!\n', 'Ничего! Печений — ноль!', '\nСпрячь все пальчики в кулак:\nНоль показывают так!'],
+        ['Цифра Ноль не плачет, нет:\n«Все наелись! Вот секрет:\n', 'Пусто в блюде — сыт дружок,\nМожно прыгать хоть часок!»', '\nИ катается кольцом,\nИ поёт нам под окном:\n', '«Пусто тут! Проверь, изволь!\nЭто я, цифра Ноль!»', '\nВот и сказочке конец!']
+      ],
+      act: { ru: [
+        ['hello', 'arcs', 'hello'],
+        ['table', 'plate', '', 'count 0', 'count 1', 'count 2', 'all'],
+        ['guest 0', 'eat 0', 'left', 'joy 0'],
+        ['guest 1', 'eat 1', 'left'],
+        ['left', 'guest 2', 'ask 2'],
+        ['cheer', 'look 0', 'look 1', 'none', '', 'none', 'fingers'],
+        ['hello', 'dance', 'roll', 'sign', 'dance']
+      ] },
+      draw: { ru: ['Обведи цифру Ноль пальчиком.', 'Веди по кругу, пока колечко не закроется.', 'Получилось!', 'Вот она, цифра Ноль.'] }
     }
   };
   /* ---------- the pictures. Every tale has: wide and tall — where things stand on a lying and a standing screen (x, y of the point a thing
@@ -573,6 +658,275 @@ var Tales = (function () {
         else if (a === 'run') k.move(b, 'hop');
         else if (a === 'party' || a === 'dance') { if (a === 'party') k.sound('good'); k.each(k.all('.tl-party'), 'hop', 150); }
       }
+    },
+    /* a hedgehog cannot climb up to his grandmother: the digit nails seven steps with its hammer, the child brings the last one.
+       steps: x and y of the ground under the first one, how far to the right and up each next one is, how high a step is */
+    '7': {
+      wide: { w: 1600, h: 900, hero: [230, 868, 620], steps: [656, 872, 74, 71, 46], hill: [1398, 892, 566], house: [1424, 390, 212], gran: [1302, 394, 186], hog: 158, foot: [512, 874], low: [1015, 872], top: [1194, 390], seat: [1140, 390], tea: [1222, 406, 104], ham: [420, 880, 90], loose: [532, 890], sign: [690, 330] },
+      tall: { w: 900, h: 1300, hero: [232, 800, 620], steps: [185, 1212, 57, 53, 37], hill: [722, 1290, 500], house: [748, 848, 178], gran: [652, 851, 158], hog: 128, foot: [78, 1216], low: [440, 1262], top: [562, 848], seat: [518, 848], tea: [586, 862, 88], ham: [72, 838, 84], loose: [300, 1288], sign: [735, 400] },
+      bg: 'hill7', who: 'seven', done: 'step', arcs: ['M20 44L366 44', 'M366 44L150 585'],
+      start: function () { return { hog: '', mood: 'sad', gran: false, steps: ['', '', '', '', '', '', ''], ham: -1, tea: false }; },
+      change: function (st, a, i) {
+        var j;
+        st.ham = a === 'step' ? i : -1;
+        if (a === 'hog') { st.hog = 'low'; st.hero = 'hero'; }
+        else if (a === 'gran') st.gran = true;
+        else if (a === 'plan') { st.hog = 'foot'; st.mood = 'glad'; }
+        else if (a === 'step') st.steps[i] = 'on';
+        else if (a === 'climb') { st.hog = i; st.mood = 'glad'; if (st.steps[6] !== 'on' && i === 5) st.steps[6] = 'loose'; }
+        else if (a === 'sad') st.mood = 'sad';
+        else if (a === 'cheer') { for (j = 0; j < 7; j++) st.steps[j] = 'on'; st.hog = 'foot'; st.mood = 'glad'; st.hero = 'hero'; }
+        else if (a === 'hug') st.hog = 'top';
+        else if (a === 'tea') { st.tea = true; st.hog = 'seat'; st.hero = 'hero'; }
+      },
+      step: function (L, i) { var s = L.steps; return [s[0] + i * s[2], s[1] - (i + 1) * s[3]]; },
+      behind: function (L, pic) {
+        return '<g class="tl-hill" transform="translate(' + L.hill[0] + ' ' + L.hill[1] + ')">' + pic('knoll', L.hill[2]) + '</g><g class="tl-roof" transform="translate(' + L.house[0] + ' ' + L.house[1] + ')">' + pic('house', L.house[2]) + '</g>';
+      },
+      front: function (L, pic) {
+        var W = this, s = L.steps, h = s[4];
+        function at(q, body, cls) { return '<g class="' + cls + '" transform="translate(' + q[0] + ' ' + q[1] + ')"><g class="tl-in">' + body + '</g></g>'; }
+        /* the top of a step is where one stands on it, so its picture hangs down from there */
+        function plank() { return '<g transform="translate(0 ' + h + ')">' + pic('step', h) + '</g>'; }
+        return [0, 1, 2, 3, 4, 5, 6].map(function (j) { var q = W.step(L, j); return '<path class="tl-post" d="M' + (q[0] - 20) + ' ' + (q[1] + h - 6) + 'V' + (s[1] + 4) + 'M' + (q[0] + 20) + ' ' + (q[1] + h - 6) + 'V' + (s[1] + 4) + '"/>'; }).join('') +
+          '<g class="tl-ghost" data-i="6" transform="translate(' + W.step(L, 6).join(' ') + ')">' + plank() + '</g>' +
+          [0, 1, 2, 3, 4, 5, 6].map(function (j) { return '<g class="tl-thing tl-drag tl-step" data-i="' + j + '"><g class="tl-in">' + plank() + '</g></g>'; }).join('') +
+          at(L.gran, pic('gran', L.gran[2]), 'tl-thing tl-party tl-gran') + at(L.tea, pic('tea', L.tea[2]), 'tl-thing tl-tea') +
+          '<g class="tl-thing tl-party tl-walk"><g class="tl-in"><g transform="scale(-1 1)">' + pic('hogS', L.hog, 'is-sad') + pic('hog', L.hog, 'is-glad') + '</g><g class="tl-sack" transform="translate(' + -L.hog * 0.36 + ' ' + -L.hog * 0.14 + ') rotate(-12)">' + pic('bundle', L.hog * 0.42) + '</g></g></g>' +
+          '<g class="tl-thing tl-ham"><g class="tl-in">' + pic('hammer', L.ham[2]) + '</g></g>';
+      },
+      from: function (L) { return [L.loose[0], L.loose[1] - L.steps[4], 1]; },
+      show: function (k, st, asking, at) {
+        var L = k.L, W = this, c = k.win.classList, hog = k.one('.tl-walk'), posts = k.all('.tl-post'), ham = k.one('.tl-ham'), q = typeof st.hog === 'number' ? W.step(L, st.hog) : st.hog ? L[st.hog] : [L.low[0] - 60, L.h + 170];
+        c.toggle('is-gran', st.gran); c.toggle('is-tea', st.tea);
+        hog.setAttribute('class', 'tl-thing tl-party tl-walk is-' + st.mood + (st.hog === '' ? ' is-away' : '')); k.place(hog, q[0], q[1], 1, at);
+        k.all('.tl-step').forEach(function (el, j) {
+          var s = st.steps[j], p = s === 'on' ? W.step(L, j) : W.from(L);
+          el.setAttribute('class', 'tl-thing tl-drag tl-step' + (s ? '' : ' is-away') + (asking === j ? ' is-ask' : ''));
+          posts[j].classList.toggle('is-on', s === 'on'); k.place(el, p[0], p[1], 1, at || s === 'loose');
+        });
+        q = st.ham < 0 ? L.ham : W.step(L, st.ham); k.place(ham, q[0] + (st.ham < 0 ? 0 : L.steps[2] * 0.7), q[1], 1, at);
+      },
+      react: function (k, a, i) {
+        var hog = k.one('.tl-walk'), ham = k.one('.tl-ham');
+        function knock(n) { for (var j = 0; j < n; j++) k.later(function () { k.move(ham, 'knock'); k.later(function () { k.sound('drop'); }, 170); }, 420 * j); }
+        if (a === 'hog') { k.sound('drop'); k.each([hog, hog], 'hop', 700); }
+        else if (a === 'slip') { k.move(hog, 'slip'); k.later(function () { k.sound('nope'); }, 1250); }
+        else if (a === 'gran') { k.sound('drop'); k.move(k.one('.tl-gran'), 'sway'); }
+        else if (a === 'knock' || a === 'plan') { knock(3); k.move(k.hero, 'sway'); }
+        else if (a === 'step') { if (i === 6) k.sound('magic'); k.later(function () { knock(i === 6 ? 2 : 1); k.move(k.all('.tl-step')[i], 'shake'); }, 620); }
+        else if (a === 'climb') { k.sound('drop'); k.move(hog, 'hop'); }
+        else if (a === 'sad') k.move(hog, 'shake');
+        else if (a === 'hug') { k.sound('good'); k.each([hog, k.one('.tl-gran')], 'hop', 120); }
+        else if (a === 'tea') { k.sound('magic'); k.move(k.one('.tl-tea'), 'hop'); }
+        else if (a === 'dance') { k.each(k.all('.tl-party'), 'hop', 160); knock(3); }
+      }
+    },
+    /* a spider who has tied his own legs into a knot is put on eight spots of light, one leg after another; the last leg is under a leaf.
+       The body and the legs are moved by the clock (glide), because every leg is a line from the body to its shoe */
+    '8': {
+      wide: { w: 1600, h: 900, hero: [235, 868, 640], body: [1035, 690, 250], low: 852, ground: 868, feet: [-330, -240, -150, -62, 62, 150, 240, 330], shoe: 50, leaf: [1500, 890, 150], hidden: [1476, 876], yarn: 190, hopper: [592, 872, 270], sign: [720, 330],
+        guests: [['mouse8', 640, 650, 165], ['hareF', 1435, 640, 210], ['beetle', 1545, 700, 170], ['owl', 1270, 350, 200]], air: [[620, 250], [840, 130], [1080, 210], [1290, 110], [1470, 260], [980, 380], [1530, 480]] },
+      tall: { w: 900, h: 1300, hero: [245, 800, 620], body: [440, 1075, 220], low: 1232, ground: 1246, feet: [-345, -250, -156, -64, 64, 156, 250, 345], shoe: 48, leaf: [812, 1130, 130], hidden: [800, 1122], yarn: 170, hopper: [640, 806, 250], sign: [745, 330],
+        guests: [['mouse8', 110, 1010, 150], ['hareF', 800, 940, 190], ['beetle', 690, 950, 150], ['owl', 480, 260, 170]], air: [[90, 120], [330, 110], [560, 420], [820, 560], [610, 90], [860, 170], [500, 640]] },
+      bg: 'grove8', who: 'eight', done: 'leg', arcs: ['M194 284C64 284 64 16 194 16C324 16 324 284 194 284', 'M194 284C16 284 16 580 194 580C372 580 372 284 194 284'],
+      start: function () { return { hopper: false, body: '', legs: ['', '', '', '', '', '', '', ''], spots: false, leaf: false, party: false }; },
+      change: function (st, a, i) {
+        var j;
+        function all(v) { for (j = 0; j < 8; j++) st.legs[j] = v; }
+        if (a === 'fiddle') { st.hopper = true; st.hero = 'hero'; }
+        else if (a === 'spider') { st.body = 'glad'; all('on'); }
+        else if (a === 'tangle') { st.body = 'sad'; all('knot'); }
+        else if (a === 'glow') st.spots = true;
+        else if (a === 'sad') st.body = 'sad';
+        else if (a === 'leg') { st.legs[i] = 'on'; if (i > 5) st.body = 'glad'; }
+        else if (a === 'leaf') { st.leaf = true; st.legs[7] = 'leaf'; st.body = 'sad'; }
+        else if (a === 'cheer') { all('on'); st.body = 'glad'; st.leaf = false; st.hero = 'hero'; }
+        else if (a === 'fall') { st.spots = false; st.hero = 'hero'; }
+        else if (a === 'party') st.party = true;
+      },
+      behind: function (L) {
+        return '<g class="tl-spots">' + L.feet.map(function (x) { return '<ellipse cx="' + (L.body[0] + x) + '" cy="' + (L.ground - 6) + '" rx="42" ry="13"/>'; }).join('') + '</g>';
+      },
+      front: function (L, pic) {
+        var b = L.body[2], f = L.leaf;
+        function at(q, body, cls) { return '<g class="' + cls + '" transform="translate(' + q[0] + ' ' + q[1] + ')"><g class="tl-in">' + body + '</g></g>'; }
+        function shoe(j) { return j < 4 ? '<g transform="scale(-1 1)">' + pic('shoe8', L.shoe) + '</g>' : pic('shoe8', L.shoe); }
+        return at(L.hopper, pic('hopper', L.hopper[2]), 'tl-thing tl-party tl-guest8 is-fiddle') +
+          L.guests.map(function (g) { return at([g[1], g[2]], g[0] === 'hareF' ? pic('hare', g[3]) : pic(g[0], g[3]), 'tl-thing tl-party tl-guest8'); }).join('') +
+          '<g class="tl-spider">' + L.feet.map(function () { return '<path class="tl-limb is-edge"/><path class="tl-limb"/>'; }).join('') +
+          '<g class="tl-ghost" data-i="7" transform="translate(' + (L.body[0] + L.feet[7]) + ' ' + L.ground + ')">' + shoe(7) + '</g>' +
+          '<g class="tl-thing tl-party tl-round"><g class="tl-in">' + pic('spiS', b, 'is-sad') + pic('spi', b, 'is-glad') + '</g></g>' +
+          L.feet.map(function (x, j) { return '<g class="tl-thing tl-drag tl-foot8" data-i="' + j + '"><g class="tl-in"><rect x="-60" y="-80" width="120" height="100" fill="transparent"/>' + shoe(j) + '</g></g>'; }).join('') +
+          '<g class="tl-yarn"><g class="tl-in">' + pic('yarn', L.yarn) + '</g></g></g>' +
+          '<g class="tl-maple" transform="translate(' + f[0] + ' ' + f[1] + ') rotate(24 0 ' + -f[2] / 2 + ')">' + pic('maple', f[2]) + '</g>' +
+          '<g class="tl-air8">' + L.air.map(function (q, j) { return '<g transform="translate(' + q[0] + ' ' + q[1] + ') scale(.34)"><g style="animation-delay:-' + j * 0.9 + 's">' + pic('maple', 200) + '</g></g>'; }).join('') + '</g>';
+      },
+      from: function (L) { return [L.hidden[0], L.hidden[1], 1]; },
+      /* where the body and the eight shoes are: x, y of the body, then x, y of every shoe */
+      draw: function (k, p) {
+        var L = k.L, h = L.body[2], limbs = k.all('.tl-limb'), feet = k.all('.tl-foot8'), j;
+        k.spot = p;
+        k.place(k.one('.tl-round'), p[0], p[1], 1, true); k.place(k.one('.tl-yarn'), p[0], L.ground + 8, k.knot || 1, true);
+        for (j = 0; j < 8; j++) {
+          var s = j < 4 ? -1 : 1, n = j < 4 ? 3 - j : j - 4, x = p[2 + j * 2], y = p[3 + j * 2], hx = p[0] + s * h * (0.12 + n * 0.1), hy = p[1] - h * (0.12 + n * 0.09), fx = x - s * L.shoe * 0.36, fy = y - L.shoe * 0.8;
+          var d = 'M' + hx.toFixed(1) + ' ' + hy.toFixed(1) + 'Q' + (hx + (fx - hx) * 0.86).toFixed(1) + ' ' + (Math.min(hy, fy) - n * h * 0.13).toFixed(1) + ' ' + fx.toFixed(1) + ' ' + fy.toFixed(1);
+          limbs[j * 2].setAttribute('d', d); limbs[j * 2 + 1].setAttribute('d', d); k.place(feet[j], x, y, 1, true);
+        }
+      },
+      glide: function (k, to, ms) {
+        var W = this, from = k.spot, t0 = Date.now(), my = k.gliding = (k.gliding || 0) + 1;
+        if (!from || from.length !== to.length || !ms || k.win.classList.contains('is-still')) { W.draw(k, to); return; }
+        (function tick() {
+          if (my !== k.gliding) return;
+          var t = Math.min(1, (Date.now() - t0) / ms), e = 1 - Math.pow(1 - t, 3);
+          W.draw(k, to.map(function (v, i) { return from[i] + (v - from[i]) * e; }));
+          if (t < 1) k.later(tick, 16);
+        })();
+      },
+      held: function (k, x, y) { var p = k.spot.slice(); p[16] = x; p[17] = y; k.gliding = (k.gliding || 0) + 1; this.draw(k, p); },
+      show: function (k, st, asking, at) {
+        var L = k.L, W = this, c = k.win.classList, up = st.legs.some(function (s) { return s === 'on'; }), x = L.body[0], n = st.legs.filter(function (s) { return s === 'knot'; }).length, p = [x + (st.body ? 0 : L.w), up ? L.body[1] : L.low];
+        c.toggle('is-hopper', st.hopper); c.toggle('is-spots', st.spots); c.toggle('is-leaf', st.leaf); c.toggle('is-party', st.party); c.toggle('is-knot', n > 0);
+        k.one('.tl-round').setAttribute('class', 'tl-thing tl-party tl-round is-' + (st.body || 'glad')); k.one('.tl-spider').classList.toggle('is-away', !st.body);
+        k.knot = 0.55 + n * 0.056; k.home = p;
+        st.legs.forEach(function (s, j) {
+          if (s === 'knot') p.push(x + (j - 3.5) * 16, L.ground - 14); else if (s === 'leaf') p.push(L.hidden[0], L.hidden[1]); else p.push(p[0] + L.feet[j], L.ground);
+        });
+        k.all('.tl-foot8').forEach(function (el, j) { el.setAttribute('class', 'tl-thing tl-drag tl-foot8' + (asking === j ? ' is-ask' : '') + (st.legs[j] === 'knot' ? ' is-knot' : '')); });
+        W.glide(k, p, at ? 0 : 700);
+      },
+      react: function (k, a, i) {
+        var W = this, hop = k.one('.is-fiddle');
+        function lift(list, up, ms) { var p = k.home.slice(); list.forEach(function (n) { p[n] -= up; }); W.glide(k, p, ms); k.later(function () { W.glide(k, k.home, ms * 1.3); }, ms + 10); }
+        if (a === 'fiddle' || a === 'play') { k.sound(a === 'play' ? 'good' : 'drop'); k.each([hop, hop], 'sway', 1500); if (a === 'play') lift([1], 24, 200); }
+        else if (a === 'spider') k.later(function () { lift([1, 3, 7, 11, 15], 30, 170); }, 720);
+        else if (a === 'glow') { k.sound('magic'); k.move(k.hero, 'hop'); }
+        else if (a === 'tangle') { k.sound('nope'); k.move(k.one('.tl-yarn'), 'shake'); }
+        else if (a === 'sad') k.move(k.one('.tl-round'), 'shake');
+        else if (a === 'leg') k.sound(i === 7 ? 'magic' : 'drop');
+        else if (a === 'wobble') { k.sound('drop'); [70, -60, 40, -20].forEach(function (d, j) { k.later(function () { var p = k.home.slice(); p[0] += d; W.glide(k, p, 260); }, j * 270); }); k.later(function () { W.glide(k, k.home, 300); }, 1100); }
+        else if (a === 'leaf') k.move(k.one('.tl-round'), 'shake');
+        else if (a === 'tap') { k.sound('drop'); lift([3 + i * 2], 44, 150); }
+        else if (a === 'spin' || a === 'dance') { k.sound(a === 'spin' ? 'good' : 'drop'); lift([1, 3, 7, 11, 15], 46, 200); k.later(function () { lift([1, 5, 9, 13, 17], 46, 200); }, 560); if (a === 'dance') k.each(k.all('.tl-guest8'), 'hop', 140); }
+        else if (a === 'party') { k.sound('good'); k.each(k.all('.tl-guest8'), 'hop', 150); }
+      }
+    },
+    /* biscuits are put on a board three in a row; the mouse is left without one until the child brings the ninth */
+    '9': {
+      wide: { w: 1600, h: 900, hero: [225, 868, 640], board: [982, 884, 400], cook: 104, oven: [1404, 872, 420], loose: [1306, 890], six: [668, 640, 350], sign: [1400, 230],
+        guests: [[556, 878, 190], [676, 880, 176], [890, 492, 158], [1082, 492, 250]], hands: [[516, 846], [634, 842], [858, 440], [1050, 392], [700, 486]] },
+      tall: { w: 900, h: 1300, hero: [245, 800, 620], board: [450, 1290, 390], cook: 101, oven: [715, 800, 330], loose: [740, 936], six: [560, 850, 250], sign: [745, 330],
+        guests: [[118, 1060, 168], [116, 1284, 168], [776, 1090, 150], [786, 1288, 200]], hands: [[84, 1030], [82, 1248], [748, 1044], [758, 1208], [582, 744]] },
+      bg: 'oak9', who: 'nine', done: 'put', arcs: ['M318 176C318 16 62 16 62 176C62 340 318 340 318 176', 'M320 176C326 400 290 560 84 566'],
+      start: function () { return { guests: 0, mood: 'glad', board: false, cook: ['', '', '', '', '', '', '', '', ''], hot: false, six: false, steam: false }; },
+      change: function (st, a, i) {
+        var j;
+        if (a === 'smoke') st.steam = true;
+        else if (a === 'guest') st.guests = Math.max(st.guests, i + 1);
+        else if (a === 'board') st.board = true;
+        else if (a === 'put') { st.cook[i] = 'on'; if (i > 6) st.mood = 'glad'; }
+        else if (a === 'six') st.six = true;
+        else if (a === 'gap') st.cook[8] = 'loose';
+        else if (a === 'cry') st.mood = 'sad';
+        else if (a === 'cheer') { for (j = 0; j < 9; j++) st.cook[j] = 'on'; st.mood = 'glad'; st.hot = true; st.steam = true; st.hero = 'hero'; }
+        else if (a === 'eat') { for (j = 0; j < 5; j++) st.cook[j] = 'hand'; st.steam = false; st.hero = 'hero'; }
+      },
+      spot: function (L, i) { var b = L.board, d = b[2] * 0.285; return [b[0] + (i % 3 - 1) * d, b[1] - b[2] / 2 + (Math.floor(i / 3) - 1) * d + L.cook / 2]; },
+      behind: function (L, pic) {
+        var o = L.oven, x = o[0], y = o[1] - o[2];
+        return '<g class="tl-oven" transform="translate(' + o[0] + ' ' + o[1] + ')">' + pic('oven', o[2]) + '</g><g class="tl-steam">' + [0, 1, 2].map(function (j) { return '<circle cx="' + (x + (j - 1) * 14) + '" cy="' + y + '" r="' + (20 + j * 5) + '" style="animation-delay:-' + j * 1.1 + 's"/>'; }).join('') + '</g>';
+      },
+      front: function (L, pic) {
+        var W = this, g = L.guests, b = L.board, q = W.spot(L, 8);
+        function at(p, body, cls, more) { return '<g class="' + cls + '"' + (more || '') + ' transform="translate(' + p[0] + ' ' + p[1] + ')"><g class="tl-in">' + body + '</g></g>'; }
+        return at(L.six, pic('six', L.six[2]), 'tl-thing tl-party tl-friend') +
+          at(g[2], pic('hog', g[2][2]), 'tl-thing tl-party tl-guest9', ' data-g="2"') + at(g[3], pic('bear', g[3][2]), 'tl-thing tl-party tl-guest9', ' data-g="3"') +
+          at(b, pic('board', b[2]), 'tl-thing tl-board') +
+          at(g[1], pic('squir', g[1][2]), 'tl-thing tl-party tl-guest9', ' data-g="1"') + at(g[0], pic('mouseS', g[0][2], 'is-sad') + pic('mouse', g[0][2], 'is-glad'), 'tl-thing tl-party tl-guest9 is-mouse', ' data-g="0"') +
+          '<g class="tl-ghost" data-i="8" transform="translate(' + q.join(' ') + ')">' + pic('cookie', L.cook) + '</g>' +
+          [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (j) { return '<g class="tl-thing tl-drag tl-cook" data-i="' + j + '"><g class="tl-in">' + pic('cookie', L.cook) + '</g></g>'; }).join('');
+      },
+      from: function (L) { return [L.loose[0], L.loose[1], 1]; },
+      show: function (k, st, asking, at) {
+        var L = k.L, W = this, c = k.win.classList;
+        c.toggle('is-steam', st.steam); c.toggle('is-board', st.board); c.toggle('is-six', st.six); c.toggle('is-hot', st.hot);
+        k.all('.tl-guest9').forEach(function (el) { var g = +el.getAttribute('data-g'); el.classList.toggle('is-away', g >= st.guests); el.classList.toggle('is-sad', st.mood === 'sad'); el.classList.toggle('is-glad', st.mood !== 'sad'); });
+        k.all('.tl-cook').forEach(function (el, j) {
+          var s = st.cook[j], q = s === 'on' ? W.spot(L, j) : s === 'hand' ? L.hands[j] : W.from(L);
+          el.setAttribute('class', 'tl-thing tl-drag tl-cook' + (s ? '' : ' is-away') + (asking === j ? ' is-ask' : ''));
+          k.place(el, q[0], q[1], s === 'hand' ? 0.62 : 1, at || s === 'loose' || !s);
+        });
+      },
+      react: function (k, a, i) {
+        var g = k.all('.tl-guest9'), who = function (n) { return k.one('.tl-guest9[data-g="' + n + '"]'); }, ck = k.all('.tl-cook'), six = k.one('.tl-friend');
+        if (a === 'ring') { k.sound('good'); k.move(k.hero, 'sway'); }
+        else if (a === 'guest') { k.sound('drop'); k.move(who(i), 'hop'); }
+        else if (a === 'hungry') k.each(g, 'shake', 120);
+        else if (a === 'board') { k.sound('nope'); k.move(k.one('.tl-board'), 'hop'); }
+        else if (a === 'put') k.sound(i === 8 ? 'magic' : 'drop');
+        else if (a === 'row') k.each([ck[i * 3], ck[i * 3 + 1], ck[i * 3 + 2]], 'hop', 160);
+        else if (a === 'six') { k.sound('magic'); k.move(six, 'hop'); }
+        else if (a === 'both') k.each([six, k.hero], 'sway', 700);
+        else if (a === 'cry') { k.sound('nope'); k.move(who(0), 'shake'); }
+        else if (a === 'count') { k.sound('drop'); k.move(ck[i], 'hop'); }
+        else if (a === 'all') k.each(ck, 'hop', 90);
+        else if (a === 'eat') { k.sound('good'); k.each(g, 'hop', 150); }
+        else if (a === 'dance') k.each(k.all('.tl-party'), 'hop', 150);
+      }
+    },
+    /* three biscuits on a plate go one after another: two, one, none; the last one the child gives to the bird */
+    '0': {
+      wide: { w: 1600, h: 900, hero: [240, 868, 620], table: [1010, 880, 340], plate: [1010, 640, 118, 1.5], cook: 92, gap: 96, guests: [[1330, 880, 230], [1490, 884, 280], [606, 884, 170]], mouth: [[1290, 745], [1440, 715], [700, 806]], sign: [700, 330] },
+      tall: { w: 900, h: 1300, hero: [240, 800, 620], table: [430, 1240, 330], plate: [430, 1004, 116, 1.5], cook: 92, gap: 96, guests: [[760, 1040, 200], [785, 1290, 235], [590, 850, 160]], mouth: [[725, 925], [745, 1148], [682, 776]], sign: [745, 330] },
+      bg: 'reeds0', who: 'zero', done: 'feed', arcs: ['M194 14C14 14 14 581 194 581C374 581 374 14 194 14'],
+      start: function () { return { table: false, plate: false, cook: ['', '', ''], guests: 0 }; },
+      change: function (st, a, i) {
+        if (a === 'table') { st.table = true; st.hero = 'hero'; }
+        else if (a === 'plate') { st.plate = true; st.cook = ['on', 'on', 'on']; }
+        else if (a === 'guest') st.guests = i + 1;
+        else if (a === 'eat') st.cook[i] = 'eaten';
+        else if (a === 'feed' || a === 'cheer') { st.cook = ['eaten', 'eaten', 'eaten']; st.hero = 'hero'; }
+      },
+      behind: function () { return ''; },
+      front: function (L, pic) {
+        var t = L.table, p = L.plate, g = L.guests;
+        function at(q, body, cls, more) { return '<g class="' + cls + '"' + (more || '') + ' transform="translate(' + q[0] + ' ' + q[1] + ')"><g class="tl-in">' + body + '</g></g>'; }
+        /* the biscuits lie, so they are seen from the side */
+        function flat() { return '<g transform="scale(1 .66)">' + pic('cookie', L.cook) + '</g>'; }
+        return at(t, pic('table', t[2]), 'tl-thing tl-table') + at(p, '<g transform="scale(' + p[3] + ' 1)">' + pic('plate', p[2]) + '</g>', 'tl-thing tl-plate') +
+          at(g[0], pic('mouse8', g[0][2]), 'tl-thing tl-party tl-guest0') + at(g[1], pic('hare', g[1][2]), 'tl-thing tl-party tl-guest0') + at(g[2], '<g transform="scale(-1 1)">' + pic('bird', g[2][2]) + '</g>', 'tl-thing tl-party tl-guest0') +
+          '<g class="tl-ghost" data-i="2" transform="translate(' + L.mouth[2][0] + ' ' + L.mouth[2][1] + ')">' + flat() + '</g>' +
+          [0, 1, 2].map(function (j) { return '<g class="tl-thing tl-drag tl-bis" data-i="' + j + '"><g class="tl-in">' + flat() + '</g></g>'; }).join('');
+      },
+      /* the first two go from the sides, the last one is in the middle */
+      spot: function (L, i) { return [L.plate[0] + [1, -1, 0][i] * L.gap, L.plate[1] - L.plate[2] * 0.28]; },
+      from: function (L) { var q = this.spot(L, 2); return [q[0], q[1], 1]; },
+      show: function (k, st, asking, at) {
+        var L = k.L, W = this, c = k.win.classList;
+        c.toggle('is-table', st.table); c.toggle('is-plate', st.plate);
+        k.all('.tl-guest0').forEach(function (el, j) { el.classList.toggle('is-away', j >= st.guests); });
+        k.all('.tl-bis').forEach(function (el, j) {
+          var s = st.cook[j], q = s === 'eaten' ? L.mouth[j] : W.spot(L, j);
+          el.setAttribute('class', 'tl-thing tl-drag tl-bis' + (s ? '' : ' is-away') + (s === 'eaten' ? ' is-eaten' : '') + (asking === j ? ' is-ask' : ''));
+          k.place(el, q[0], q[1], s === 'eaten' ? 0.3 : 1, at || !s);
+        });
+      },
+      react: function (k, a, i) {
+        var g = k.all('.tl-guest0'), ck = k.all('.tl-bis'), plate = k.one('.tl-plate');
+        if (a === 'table') { k.sound('drop'); k.move(k.hero, 'roll'); }
+        else if (a === 'plate') { k.sound('magic'); k.each(ck, 'hop', 110); }
+        else if (a === 'count') { k.sound('drop'); k.move([].filter.call(ck, function (el, j) { return j === [1, 2, 0][i]; })[0], 'hop'); }
+        else if (a === 'all') k.each([ck[1], ck[2], ck[0]], 'hop', 120);
+        else if (a === 'guest') { k.sound('drop'); k.move(g[i], 'hop'); }
+        else if (a === 'eat' || a === 'feed') { k.sound(a === 'feed' ? 'magic' : 'drop'); k.later(function () { k.move(g[a === 'feed' ? 2 : i], 'hop'); }, 650); }
+        else if (a === 'left') k.each([ck[1], ck[2]], 'hop', 200);
+        else if (a === 'joy') k.move(g[i], 'hop');
+        else if (a === 'look') { k.sound('drop'); k.move(i ? k.one('.tl-table') : plate, 'shake'); k.each(g, 'hop', 140); }
+        else if (a === 'none') { k.sound('nope'); k.move(plate, 'shake'); }
+        else if (a === 'roll') { k.sound('good'); k.move(k.hero, 'roll'); }
+        else if (a === 'dance') k.each(g, 'hop', 170);
+      }
     }
   };
   var NS = 'http://www.w3.org/2000/svg', parts = null;
@@ -652,7 +1006,7 @@ var Tales = (function () {
       /* a short movement on top of where a thing stands */
       function move(el, name) {
         var g = el && el.querySelector('.tl-in'); if (!g || o.reduce) return;
-        g.classList.remove('do-hop', 'do-shake', 'do-sway'); void g.getBoundingClientRect(); g.classList.add('do-' + name);
+        g.classList.remove('do-hop', 'do-shake', 'do-sway', 'do-knock', 'do-slip', 'do-roll'); void g.getBoundingClientRect(); g.classList.add('do-' + name);
       }
       function each(list, name, gap) { Array.prototype.forEach.call(list, function (el, i) { later(function () { move(el, name); }, i * (gap || 0)); }); }
       function act(word) {
@@ -765,6 +1119,7 @@ var Tales = (function () {
         if (!drag || e.pointerId !== drag.id || asking < 0) return;
         var p = at(e), f = W.from(L);
         place(k.one('.tl-drag[data-i="' + asking + '"]'), f[0] + p.x - drag.p.x, f[1] + p.y - drag.p.y, Math.max(0.85, f[2]), true);
+        if (W.held) W.held(k, f[0] + p.x - drag.p.x, f[1] + p.y - drag.p.y);
       });
       function drop(e) { if (drag && e.pointerId === drag.id) given(); }
       stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
@@ -880,7 +1235,8 @@ var Tales = (function () {
   }
   /* the languages in which the child gets tales: the Hebrew one is written and recorded, but waits until there are more of them (2.77) */
   var SHOWN = { ru: true };
-  function written(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }); }
+  /* nothing comes after everything else: 1 to 9, then 0 */
+  function written(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }).sort(function (a, b) { return (+a || 10) - (+b || 10); }); }
   function list(lang) { return SHOWN[lang] ? written(lang) : []; }
   /* the cover for the album: the place of the tale and its hero */
   function cover(d) {

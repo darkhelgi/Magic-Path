@@ -129,76 +129,68 @@ var Station = (function () {
     return { beat: function () { return beatOf(Math.max(0, ac.currentTime - t0)); }, stop: function () { g.gain.value = 0; all.forEach(function (o) { try { o.stop(); } catch (e) {} }); } };
   }
 
-  /* ---------- drawing ---------- */
-  var WIDE = { w: 1000, h: 560, cx: 272, cy: 212, R: 192, board: [540, 14, 430], btn: [755, 262], rail: 492, dance: [500, 545] };
-  var TALL = { w: 640, h: 1000, cx: 320, cy: 432, R: 226, board: [105, 10, 430], btn: [320, 716], rail: 912, dance: [320, 980] };
+  /* ---------- drawing ----------
+     The pictures are Oleg's (Nano Banana sheets S-1 … S-4 cut by cut_station.py): src/art/station.json holds for every part
+     src and box [x, y, w, h] in units of the game around its joint; for the cars "holes" (the windows), for the clock "face" (the radius of the pale face). */
+  var ART = null;
+  function art() { if (!ART) { var n = document.getElementById('art-station'); ART = n ? JSON.parse(n.textContent) : {}; } return ART; }
+  /* every picture stands once in <defs>, the scene only refers to it */
+  function defs() { var a = art(); return '<defs>' + Object.keys(a).map(function (n) { var b = a[n].box; return '<image id="st-p-' + n + '" href="' + a[n].src + '" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>'; }).join('') + '</defs>'; }
+  function pic(n, attr) { return '<use href="#st-p-' + n + '"' + (attr ? ' ' + attr : '') + '/>'; }
+  /* cx, cy: the middle of the clock; R: its size (the hands and the numbers go by it); house: [middle, scale]; posts: [x, x, foot] hold the board; train: where the engine stops */
+  var WIDE = { w: 1000, h: 560, cx: 272, cy: 212, R: 183, board: [540, 14, 430], btn: [755, 268], rail: 492, train: 385, dance: [560, 526], house: [755, 1], posts: [622, 832, 250] };
+  var TALL = { w: 640, h: 1000, cx: 320, cy: 432, R: 218, board: [105, 10, 430], btn: [320, 736], rail: 912, train: 18, dance: [320, 946], house: [320, 1.25], posts: [190, 436, 330] };
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function f(n) { return n.toFixed(1); }
+  /* how much the painted clock is enlarged for its face to hold the numbers of size R */
+  function clockK(R) { return R * 0.945 / art().clock.face; }
   /* big numbers for the hours, and round them a ring of small ones for the minutes, ten by ten (Oleg, 27.12) */
   function dialSvg(R) {
-    var s = '', i, a, r;
+    var s = '', i, a, r, k = clockK(R);
     for (i = 0; i < 60; i++) {
-      a = i * Math.PI / 30; r = i % 5 ? 0.905 : 0.88;
-      s += '<line x1="' + f(R * r * Math.sin(a)) + '" y1="' + f(-R * r * Math.cos(a)) + '" x2="' + f(R * 0.93 * Math.sin(a)) + '" y2="' + f(-R * 0.93 * Math.cos(a)) + '" stroke="#5a4636" stroke-width="' + (i % 5 ? 2 : 5) + '"/>';
+      a = i * Math.PI / 30; r = i % 5 ? 0.895 : 0.87;
+      s += '<line x1="' + f(R * r * Math.sin(a)) + '" y1="' + f(-R * r * Math.cos(a)) + '" x2="' + f(R * 0.92 * Math.sin(a)) + '" y2="' + f(-R * 0.92 * Math.cos(a)) + '" stroke="#5a4636" stroke-width="' + (i % 5 ? 2 : 5) + '"/>';
     }
     for (i = 1; i <= 12; i++) { a = i * Math.PI / 6; s += '<text x="' + f(R * 0.575 * Math.sin(a)) + '" y="' + f(-R * 0.575 * Math.cos(a)) + '" font-size="' + f(R * 0.185) + '">' + i + '</text>'; }
-    for (i = 0; i < 6; i++) { a = i * Math.PI / 3; s += '<text class="st-min" x="' + f(R * 0.795 * Math.sin(a)) + '" y="' + f(-R * 0.795 * Math.cos(a)) + '" font-size="' + f(R * 0.105) + '">' + (i ? i * 10 : '00') + '</text>'; }
-    return '<circle r="' + (R + 6) + '" fill="#6e4422"/><circle r="' + R + '" fill="#b07a45"/><circle r="' + f(R * 0.94) + '" fill="#fffaf0"/><g class="st-num">' + s + '</g>';
+    for (i = 0; i < 6; i++) { a = i * Math.PI / 3; s += '<text class="st-min" x="' + f(R * 0.785 * Math.sin(a)) + '" y="' + f(-R * 0.785 * Math.cos(a)) + '" font-size="' + f(R * 0.105) + '">' + (i ? i * 10 : '00') + '</text>'; }
+    return pic('clock', 'transform="scale(' + k.toFixed(3) + ')"') + '<circle class="st-ring" r="' + f(k * 199) + '"/><g class="st-num">' + s + '</g>';
   }
   function handSvg(R, long) {
-    var l = R * (long ? 0.64 : 0.4), w = R * (long ? 0.032 : 0.05);
-    var tail = long ? R * 0.14 : 0;
-    return '<path d="M' + f(-w * 1.2) + ' ' + f(tail) + 'L' + f(-w) + ' ' + f(-l) + 'Q0 ' + f(-l - w * 2.4) + ' ' + f(w) + ' ' + f(-l) + 'L' + f(w * 1.2) + ' ' + f(tail) + 'Z"/>' +
-      '<circle class="st-grip" cy="' + f(-R * (long ? 0.425 : 0.31)) + '" r="' + f(R * 0.062) + '"/>';
+    return pic(long ? 'minute' : 'hour', 'transform="scale(' + (R / 192).toFixed(3) + ')"') + '<circle class="st-grip" cy="' + f(-R * (long ? 0.425 : 0.31)) + '" r="' + f(R * 0.062) + '"/>';
   }
-  /* a pressed-out spring on the top of the broken clock */
-  function springSvg(R) {
-    var d = 'M0 0', i;
-    for (i = 0; i < 5; i++) d += 'q' + (i % 2 ? -18 : 18) + ' -5 ' + (i % 2 ? -3 : 9) + ' -11';
-    return '<g class="st-spring" transform="translate(' + f(R * 0.62) + ' ' + f(-R * 0.76) + ') rotate(38)"><path d="' + d + '" fill="none" stroke="#7b8790" stroke-width="5" stroke-linecap="round"/></g>';
-  }
-  function wheel(x, r) { return '<g transform="translate(' + x + ' ' + -r + ')"><g class="st-wheel"><circle r="' + r + '" fill="#3b2f2a"/><circle r="' + f(r * 0.68) + '" fill="#e9b949"/><path d="M' + f(-r * 0.68) + ' 0H' + f(r * 0.68) + 'M0 ' + f(-r * 0.68) + 'V' + f(r * 0.68) + '" stroke="#3b2f2a" stroke-width="4"/></g></g>'; }
-  /* the train looks to the left; its engine starts at x = 0; two cars with riders */
+  /* a spring that has jumped out of the broken clock, behind its frame */
+  function springSvg(R) { return '<g class="st-spring" transform="translate(' + f(R * 0.7) + ' ' + f(-R * 0.82) + ') rotate(-8)">' + pic('spring') + '</g>'; }
+  function wheel(n, x, r) { return '<g transform="translate(' + x + ' ' + -r + ')"><g class="st-wheel">' + pic(n) + '</g></g>'; }
+  /* the train looks to the left; its engine starts at x = 0; the first four riders sit in the two cars, the fifth one drives */
   function trainSvg(riders) {
-    var s = '<g class="st-steam">' + [0, 1, 2].map(function (i) { return '<circle cx="58" cy="-150" r="15" fill="#fff" style="animation-delay:' + i * -0.5 + 's"/>'; }).join('') + '</g>' +
-      '<path d="M-14 -14L14 -46V-14Z" fill="#8a3a2b"/><rect x="10" y="-92" width="132" height="62" rx="26" fill="#2f8f6b"/><rect x="38" y="-92" width="9" height="62" fill="#ffd34d"/><rect x="92" y="-92" width="9" height="62" fill="#ffd34d"/>' +
-      '<path d="M46 -92V-124H40L36 -138H80L76 -124H70V-92Z" fill="#3b2f2a"/><path d="M98 -92a13 13 0 0 1 26 0Z" fill="#ffd34d"/><circle cx="14" cy="-66" r="10" fill="#fff3b0" stroke="#b98a2b" stroke-width="3"/>' +
-      '<rect x="134" y="-136" width="72" height="106" rx="8" fill="#d9483b"/><rect x="126" y="-146" width="88" height="14" rx="7" fill="#8a2f25"/><rect x="148" y="-122" width="44" height="40" rx="6" fill="#cfeaf0"/>' +
-      '<rect x="4" y="-34" width="206" height="12" rx="4" fill="#3b2f2a"/>' + wheel(38, 17) + wheel(84, 17) + wheel(170, 24);
-    ['#f0a63a', '#5b8fd6'].forEach(function (c, i) {
-      var x = 232 + i * 236;
-      s += '<rect x="' + (x - 24) + '" y="-32" width="26" height="8" fill="#3b2f2a"/><rect x="' + x + '" y="-126" width="212" height="98" rx="12" fill="' + c + '"/><rect x="' + (x - 6) + '" y="-138" width="224" height="16" rx="8" fill="#7a4a1e"/>';
-      [0, 1].forEach(function (j) {
-        var w = x + 18 + j * 68, r = riders && riders[i * 2 + j];
-        s += '<rect x="' + w + '" y="-112" width="56" height="52" rx="8" fill="#e9f7fb"/>' + (r ? '<image href="' + r + '" x="' + (w + 5) + '" y="-108" width="46" height="46"/>' : '');
-      });
-      s += '<rect x="' + (x + 154) + '" y="-112" width="44" height="80" rx="6" fill="#fff" opacity=".5"/><circle cx="' + (x + 162) + '" cy="-70" r="4" fill="#7a4a1e"/><rect x="' + (x + 4) + '" y="-34" width="204" height="10" rx="4" fill="#3b2f2a"/>' + wheel(x + 44, 18) + wheel(x + 168, 18);
-    });
+    var a = art();
+    function car(n, x, who) {
+      return '<g transform="translate(' + x + ' 0)">' + a[n].holes.map(function (h, i) {
+        return '<rect x="' + (h[0] - 3) + '" y="' + (h[1] - 3) + '" width="' + (h[2] + 6) + '" height="' + (h[3] + 6) + '" rx="8" fill="#fdeec4"/>' +
+          (who[i] ? '<image href="' + who[i] + '" x="' + f(h[0] + h[2] / 2 - 23) + '" y="' + f(h[1] + h[3] - 45) + '" width="46" height="46"/>' : '');
+      }).join('') + pic(n) + '</g>';
+    }
+    riders = riders || [];
+    return '<g class="st-steam">' + [0, 1, 2].map(function (i) { return '<g transform="translate(58 -152)"><g class="st-puff" style="animation-delay:' + i * -0.5 + 's">' + pic('steam') + '</g></g>'; }).join('') + '</g>' +
+      car('car2', 468, riders.slice(2, 4)) + car('car1', 232, riders.slice(0, 2)) + car('engine', 0, riders.slice(4)) +
+      wheel('wheel', 38, 18) + wheel('wheel', 84, 18) + wheel('bigwheel', 170, 24) + [232, 468].map(function (x) { return wheel('wheel', x + 44, 18) + wheel('wheel', x + 168, 18); }).join('');
+  }
+  /* a strip 1000 wide laid along the whole scene, every second one mirrored */
+  function strip(n, y) {
+    for (var s = '', i = -2; i < 3; i++) s += pic(n, 'transform="translate(' + (1000 * i + (i % 2 ? 1000.5 : -0.5)) + ' ' + y + ') scale(' + (i % 2 ? -1.001 : 1.001) + ' 1)"');
     return s;
   }
-  /* passengers; each stands on (0, 0) and is about 150 high; arms and legs turn around their joints */
-  var PEOPLE = [
-    { skin: '#f2c9a0', hair: '#5a3a22', top: '#fff', vest: '#2d4a73', legs: '#2b2b35', hat: 1, play: 'fiddle' },
-    { skin: '#e8b48a', hair: '#7a3d1a', top: '#d9483b', skirt: '#d9483b', scarf: '#ffd34d' },
-    { skin: '#c98d5f', hair: '#2a1c14', top: '#fff', vest: '#7a4a1e', legs: '#3d4a36', hat: 1 },
-    { skin: '#f4d3b3', hair: '#c9852f', top: '#2f8f6b', skirt: '#2f8f6b', braids: 1, k: 0.82 },
-    { skin: '#f2c9a0', hair: '#bdbdbd', top: '#fff', vest: '#6b2f4f', legs: '#2b2b35', hat: 1, beard: 1 }
-  ];
-  function personSvg(p) {
-    function arm(s) { return '<g class="st-arm" data-s="' + s + '" transform="translate(' + s * 19 + ' -92)"><path d="M0 0V34" stroke="' + p.top + '" stroke-width="12" stroke-linecap="round"/><circle cy="40" r="7" fill="' + p.skin + '"/></g>'; }
-    function leg(s) { return '<g class="st-leg" data-s="' + s + '" transform="translate(' + s * 9 + ' -44)"><path d="M0 0V34" stroke="' + (p.legs || '#f4e3cf') + '" stroke-width="12" stroke-linecap="round"/><path d="M-6 42Q-6 33 2 33Q12 35 12 42Z" fill="#3b2418"/></g>'; }
-    return '<g class="st-man"><g class="st-k" transform="scale(' + (p.k || 1) + ')">' + leg(-1) + leg(1) + (p.braids ? '<path d="M-13 -122Q-24 -104 -20 -88M13 -122Q24 -104 20 -88" stroke="' + p.hair + '" stroke-width="8" fill="none" stroke-linecap="round"/>' : '') +
-      (p.skirt ? '<path d="M-15 -98H15L32 -30Q0 -20 -32 -30Z" fill="' + p.skirt + '"/><path d="M-30 -38Q0 -28 30 -38" stroke="#ffd34d" stroke-width="4" fill="none"/>' : '<rect x="-18" y="-100" width="36" height="60" rx="12" fill="' + p.top + '"/><path d="M-18 -90Q-18 -100 -8 -100L-3 -44H-18ZM18 -90Q18 -100 8 -100L3 -44H18Z" fill="' + p.vest + '"/>') +
-      arm(-1) + arm(1) + '<circle cy="-120" r="19" fill="' + p.skin + '"/>' +
-      (p.scarf ? '<path d="M-20 -116Q-22 -142 0 -142Q22 -142 20 -116Q12 -132 0 -132Q-12 -132 -20 -116Z" fill="' + p.scarf + '"/>' : '<path d="M-19 -120Q-19 -141 0 -141Q19 -141 19 -120Q10 -130 0 -130Q-10 -130 -19 -120Z" fill="' + p.hair + '"/>') +
-      (p.beard ? '<path d="M-15 -114Q0 -106 15 -114Q12 -94 0 -92Q-12 -94 -15 -114Z" fill="' + p.hair + '"/>' : '') +
-      '<circle cx="-7" cy="-121" r="2.4" fill="#2e2a26"/><circle cx="7" cy="-121" r="2.4" fill="#2e2a26"/><path d="M-6 -112Q0 -106 6 -112" stroke="#a2412f" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
-      (p.hat ? '<path d="M-22 -133Q-18 -150 0 -150Q18 -150 22 -133Z" fill="#2b2b35"/><rect x="-22" y="-136" width="44" height="6" rx="3" fill="#15151c"/>' : '') +
-      (p.play ? '<g transform="translate(16 -100) rotate(-28)"><ellipse cx="12" rx="15" ry="9" fill="#a4561f"/><rect x="25" y="-2" width="24" height="4" fill="#3b2418"/></g><path class="st-bow" d="M4 -128L52 -92" stroke="#e8d9b5" stroke-width="3"/>' : '') + '</g></g>';
+  /* the frame of the board is painted for two lines; for one line its middle is left out */
+  function frameSvg(rows) {
+    function cut(y, h, from) { return '<svg x="-4" y="' + y + '" width="438" height="' + h + '" viewBox="-4 ' + from + ' 438 ' + h + '">' + pic('board') + '</svg>'; }
+    return rows > 1 ? pic('board') : cut(-3, 48, -3) + cut(44, 48, 118);
   }
+  /* passengers; each stands on (0, 0) and has two poses: 1 — a jump with a kick, 2 — the landing with open arms */
+  var PEOPLE = ['fiddler', 'woman', 'man', 'girl', 'grandfather'];
+  function personSvg(n) { return '<g class="st-man"><g transform="scale(.94)">' + pic(n + 1, 'class="st-a"') + pic(n + 2, 'class="st-b"') + '</g></g>'; }
 
   /* ---------- the window ----------
-     o: { puzzle, lang, names {hour, ord}, riders [pictures], backdrop(w, h) -> canvas, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
+     o: { puzzle, lang, names {hour, ord}, riders [five pictures, the last one drives], backdrop(w, h) -> canvas, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
           voice(text or list), sound(name: tick, drop, whistle, fanfare), dance() -> { beat(), stop() } or null, reward(res) -> { html, say, paint(card) } }
      -> a promise of { done, miss (how many times the time was wrong), closed } */
   function open(o) {
@@ -226,11 +218,11 @@ var Station = (function () {
       }
       function boardSvg() {
         var rows = [[tx.train, digits(q.late ? q.from : q.t)]].concat(q.late ? [[tx.late, o.lang === 'he' ? tx.min + '\u200e +' + q.late : '+' + q.late + ' ' + tx.min]] : []), he = o.lang === 'he', w = L.board[2];
-        return '<g transform="translate(' + L.board[0] + ' ' + L.board[1] + ')"><rect width="' + w + '" height="' + (rows.length * 74 + 14) + '" rx="16" fill="#20303a" stroke="#ffd34d" stroke-width="5"/>' +
+        return '<g transform="translate(' + L.board[0] + ' ' + L.board[1] + ')">' + frameSvg(rows.length) +
           rows.map(function (r, i) {
-            var y = 45 + i * 74, long = i && r[1].length > 6;
-            return '<text class="st-row" x="' + (he ? w - 22 : 22) + '" y="' + y + '" text-anchor="' + (he ? 'end' : 'start') + '" font-size="34">' + r[0] + '</text>' +
-              '<text class="st-time" x="' + (he ? 22 : w - 22) + '" y="' + y + '" text-anchor="' + (he ? 'start' : 'end') + '" font-size="' + (i ? (long ? 38 : 42) : 58) + '">' + r[1] + '</text>';
+            var y = 45 + i * 72, long = i && r[1].length > 6;
+            return '<text class="st-row" x="' + (he ? w - 34 : 34) + '" y="' + y + '" text-anchor="' + (he ? 'end' : 'start') + '" font-size="32">' + r[0] + '</text>' +
+              '<text class="st-time" x="' + (he ? 34 : w - 34) + '" y="' + y + '" text-anchor="' + (he ? 'start' : 'end') + '" font-size="' + (i ? (long ? 36 : 40) : 56) + '">' + r[1] + '</text>';
           }).join('') + '</g>';
       }
       function draw() {
@@ -238,17 +230,16 @@ var Station = (function () {
         if (want === L) { placeSide(); return; }
         if (L) scenery();
         L = want; drag = turn = null;
-        var foot = L.rail + 24, ties = '';
-        for (var x = -1016; x < L.w + 1000; x += 44) ties += '<rect x="' + x + '" y="' + (L.rail + 1) + '" width="24" height="9" fill="#7a4a1e"/>';
-        field.innerHTML = '<svg class="sc-svg st-svg" viewBox="0 0 ' + L.w + ' ' + L.h + '" direction="ltr">' +
-          '<rect x="-2000" y="' + (L.rail - 4) + '" width="5000" height="40" fill="#b8a58a"/>' + ties + '<rect x="-2000" y="' + (L.rail - 3) + '" width="5000" height="6" fill="#59636b"/>' +
-          '<g class="st-train" transform="translate(' + (L === WIDE ? 180 : 20) + ' ' + (L.rail - 3) + ')"><g class="st-go">' + trainSvg(o.riders) + '</g></g>' +
-          '<rect x="-2000" y="' + foot + '" width="5000" height="600" fill="#d8c3a0"/><rect x="-2000" y="' + foot + '" width="5000" height="9" fill="#f6e7c8"/>' +
-          boardSvg() +
-          '<rect x="' + (L.cx - 13) + '" y="' + (L.cy + L.R) + '" width="26" height="' + (foot + 14 - L.cy - L.R) + '" fill="#6e4422"/><rect x="' + (L.cx - 42) + '" y="' + (foot + 6) + '" width="84" height="16" rx="6" fill="#4d2f17"/>' +
+        var foot = L.rail + 24, boards = '<g fill="#8a5a30" stroke="#4d2f17" stroke-width="2.5">' + [0, 1].map(function (i) { return '<rect x="' + L.posts[i] + '" y="' + (L.board[1] + 60) + '" width="14" height="' + (L.posts[2] - L.board[1] - 60) + '"/>'; }).join('') + '</g>';
+        field.innerHTML = '<svg class="sc-svg st-svg" viewBox="0 0 ' + L.w + ' ' + L.h + '" preserveAspectRatio="xMidYMax" direction="ltr">' + defs() + boards +
+          '<g transform="translate(' + (L.house[0] - 235 * L.house[1]) + ' ' + (L.rail + 4) + ') scale(' + L.house[1] + ')">' + pic('house') + '</g>' +
+          strip('rails', L.rail + 7) +
+          '<g class="st-train" transform="translate(' + L.train + ' ' + (L.rail - 2) + ') scale(.88)"><g class="st-go">' + trainSvg(o.riders) + '</g></g>' +
+          strip('platform', foot + 4) + boardSvg() +
+          '<g transform="translate(' + L.cx + ' ' + (foot + 9) + ') scale(' + (L === WIDE ? 1 : 1.4) + ') translate(0 -207)">' + pic('post') + '</g>' +
           '<g class="st-clock" transform="translate(' + L.cx + ' ' + L.cy + ')" tabindex="0" role="slider" aria-label="' + esc(tx.dial) + '">' + springSvg(L.R) + dialSvg(L.R) +
           '<g class="st-ghost"><g class="st-h">' + handSvg(L.R) + '</g><g class="st-m">' + handSvg(L.R, true) + '</g></g>' +
-          '<g class="st-hand st-h">' + handSvg(L.R) + '</g><g class="st-hand st-m">' + handSvg(L.R, true) + '</g><circle r="' + f(L.R * 0.07) + '" fill="#2e2a26"/><circle r="' + f(L.R * 0.03) + '" fill="#d9483b"/></g>' +
+          '<g class="st-hand st-h">' + handSvg(L.R) + '</g><g class="st-hand st-m">' + handSvg(L.R, true) + '</g></g>' +
           '<g class="st-people" transform="translate(' + L.dance.join(' ') + ')"></g></svg>';
         svg = field.firstChild;
         els = { clock: svg.querySelector('.st-clock'), h: svg.querySelector('.st-hand.st-h'), m: svg.querySelector('.st-hand.st-m'), people: svg.querySelector('.st-people') };
@@ -353,10 +344,10 @@ var Station = (function () {
 
       /* ---------- 7:40: the passengers dance ---------- */
       function people() {
-        var step = L === WIDE ? 150 : 118;
+        var step = L === WIDE ? 146 : 116;
         els.people.innerHTML = PEOPLE.map(function (p, i) { return '<g class="st-place" data-i="' + i + '" transform="translate(' + (i - 2) * step + ' 0)">' + personSvg(p) + '</g>'; }).join('');
         els.men = [].map.call(els.people.querySelectorAll('.st-place'), function (g, i) {
-          return { x: (i - 2) * step, g: g, man: g.firstChild, arms: g.querySelectorAll('.st-arm'), legs: g.querySelectorAll('.st-leg'), bow: g.querySelector('.st-bow'), p: PEOPLE[i] };
+          return { x: (i - 2) * step, g: g, man: g.firstChild, play: PEOPLE[i] === 'fiddler' };
         });
       }
       function party() {
@@ -370,17 +361,15 @@ var Station = (function () {
           t0 = t0 || n;
           var b = own ? beatOf((n - t0) / 1000) : dance.beat(), still = o.reduce || b >= len, come = Math.min(1, (n - t0) / 900);
           els.men.forEach(function (d, i) {
-            var side = Math.sin(b * Math.PI / 8) * 34, hop = still ? 0 : Math.abs(Math.sin(b * Math.PI)) * 13, kick = still ? 0 : Math.sin(b * Math.PI), turnd = Math.floor(b / 8) % 2 && !d.p.play ? Math.cos(b * Math.PI / 2) : 1;
-            if (still) { side = 0; turnd = 1; }
-            d.g.setAttribute('transform', 'translate(' + f(d.x + side) + ' ' + f(-hop - (1 - come) * 40) + ')');
+            /* a jump on every beat: up — the pose with the kick, now to the right, now to the left; down — the open arms; every other eight they also turn round */
+            var beat = Math.floor(b), up = Math.sin((b - beat) * Math.PI), side = Math.sin(b * Math.PI / 8) * 34, face = d.play || beat % 2 === i % 2 ? 1 : -1;
+            var turned = Math.floor(b / 8) % 2 && !d.play ? Math.cos(b * Math.PI / 2) : 1, kick = d.play ? beat % 2 : up > 0.45;
+            if (still) { up = side = kick = 0; face = turned = 1; }
+            turned = face * (Math.abs(turned) < 0.15 ? 0.15 : turned);
+            d.g.setAttribute('transform', 'translate(' + f(d.x + side) + ' ' + f(-up * (d.play ? 6 : 15) - (1 - come) * 40) + ')');
             d.g.setAttribute('opacity', f(come));
-            d.man.setAttribute('transform', 'rotate(' + f(still ? 0 : Math.sin(b * Math.PI + i) * 4) + ') scale(' + (Math.abs(turnd) < 0.15 ? 0.15 : turnd).toFixed(2) + ' 1)');
-            [].forEach.call(d.legs, function (l) { var s = +l.getAttribute('data-s'); l.setAttribute('transform', 'translate(' + s * 9 + ' -44) rotate(' + f(-s * Math.max(0, s * kick) * 42) + ')'); });
-            [].forEach.call(d.arms, function (a) {
-              var s = +a.getAttribute('data-s'), up = d.p.play ? (s > 0 ? -118 : -66 + kick * 14) : still ? -s * 150 : -s * (138 + kick * s * 14);
-              a.setAttribute('transform', 'translate(' + s * 19 + ' -92) rotate(' + f(up) + ')');
-            });
-            if (d.bow) d.bow.setAttribute('transform', 'translate(' + f(still ? 0 : Math.sin(b * Math.PI * 2) * 9) + ' ' + f(still ? 0 : Math.sin(b * Math.PI * 2) * 7) + ')');
+            d.man.setAttribute('class', 'st-man' + (kick ? ' is-kick' : ''));
+            d.man.setAttribute('transform', 'rotate(' + f(still ? 0 : Math.sin(b * Math.PI + i) * 3) + ') scale(' + turned.toFixed(2) + ' ' + (still ? 1 : 0.97 + up * 0.03).toFixed(3) + ')');
           });
           if (!still || come < 1) raf = requestAnimationFrame(frame);
         }

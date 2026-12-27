@@ -18,7 +18,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   const ok = (c, m) => { if (!c) bad.push(m); };
   await p.addInitScript(([l]) => {
-    window.TROPINKA_SCALES_P = 0; window.TROPINKA_BALLOONS_P = 0; window.__said = [];
+    window.TROPINKA_SCALES_P = window.TROPINKA_POTION_P = 0; window.TROPINKA_BALLOONS_P = 0; window.__said = [];
     try { localStorage.setItem('zl-lang', l); localStorage.setItem('zl-myvoice', 'off'); } catch (e) {}
     const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 60); };
   }, [lang]);
@@ -59,7 +59,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   };
   ok(!await p.$('[data-tale]') && !!await p.$('#btn-tales') === (lang === 'ru'), 'the button of tales on the levels screen');
   await T('void ZL_tale("' + digit + '")');
-  /* both hands with all their fingers are inside the picture, with room for the swaying (2.95: the left hand of Nine was cut by the edge) */
+  /* both hands with all their fingers are inside the picture, with room for the swaying (2.99: the left hand of Nine was cut by the edge) */
   await p.waitForSelector('.tl-hero image');
   const room = await p.evaluate(async () => {
     const f = document.querySelector('.tl-field').getBoundingClientRect(), h = document.querySelector('.tl-hero'), m = h.getScreenCTM(), out = [];

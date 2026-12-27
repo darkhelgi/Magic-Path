@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.88** (песни к сказкам 7, 8, 9 и 0). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.89** (станция со сломанными часами). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -38,6 +38,7 @@ src/
   js/079_diary.js    дневник приключений: книга с закладками «Монстрики» и «Зелья» (зелья появятся вместе с window.Potion)
   js/079_scales.js   мини-игра «Сундук с весами»: задания по возрасту и окошко с весами
   js/079_puzzle.js   пазлы для 3–4 лет: когда добавлять части, как резать картинку, окошко (картинки собирает tools/puzzle_art.py)
+  js/079_station.js  мини-игра «Станция»: стрелки часов на нужное время, поезда, танец в 7:40 (песня song/740.mp3)
   js/081_ratename.js имена для общего рейтинга: два списка слов на двух языках (новые слова только в конец)
   js/079_saves.js    запись детей и её запасная копия, что делать, если браузер не сохраняет
   js/082_app.js      игра внутри приложения для Android: «Назад», голос устройства, сохранение в файл
@@ -48,7 +49,7 @@ src/
   css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/splash.webp   заставка первой страницы (метка @@IMAGE путь@@); раскладка в css/95_splash.css
   song/*.mp3        песни-сказки про цифры 1–6 и колыбельная sleep.mp3 (метка @@SOUND путь@@)
-  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, сказки (tales.json), колыбельная (lullaby.json)
+  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, станция и поезд (station.json), сказки (tales.json), колыбельная (lullaby.json)
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 tools/puzzle_art.py картинки для пазлов из живописи игры → src/art/puzzles.json (нужен Pillow)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
@@ -95,6 +96,7 @@ node tests/saves.js dist/index.html ru                       # сохранен�
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
 node tests/puzzle.js dist/index.html ru 3 shots/puzzle         # пазлы: правила роста, пять пазлов подряд пальцем и касаниями (ru или he, возраст 3–4; дальше ширина, высота, число частей)
+node tests/station_path.js dist/index.html ru 7 shots/station  # станция со сломанными часами на тропинке, рост уровня и 7:40 (ru или he, возраст 7 или 8; дальше ширина, высота)
 node tests/answers.js dist/index.html 1280 800 ru 3 shots/answers  # размер цифр и букв на кнопках ответов (ширина, высота, язык, возраст)
 node tests/find.js dist/index.html ru 3 shots/find             # находка на тропинке: в 3–4 года картинки, с 5 лет слова (ru или he)
 node tests/fullnote.js dist/index.html ru 3 shots/fullnote     # подсказка браузера о полном экране не закрывает задания (ru или he)

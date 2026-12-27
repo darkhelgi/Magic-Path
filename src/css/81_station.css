@@ -1,0 +1,39 @@
+/* the station with a broken clock; the window itself is the one of the scales (80_scales.css), only higher on an upright screen */
+@media (orientation: portrait) { .st-box .sc-win { height: min(94vh, 1240px); } }
+.st-num text { text-anchor: middle; dominant-baseline: central; font-weight: 700; fill: #2e2a26; }
+.st-num .st-min { fill: #c23a2d; }
+.st-clock { cursor: grab; outline: none; }
+.st-ring { fill: none; }
+.st-clock:focus-visible > .st-ring { stroke: #fff; stroke-width: 6; }
+.st-hand .st-grip { fill: #ffd34d; stroke: currentColor; stroke-width: 5; }
+.st-hand.st-h { color: #2e2a26; }
+.st-hand.st-m { color: #d9483b; }
+.st-hand.is-held { cursor: grabbing; }
+.st-hand.is-held .st-grip { fill: #fff; }
+.st-ghost { opacity: 0; transition: opacity .4s; }
+.st-ghost .st-grip { display: none; }
+.is-ghost .st-ghost { opacity: .4; }
+.is-done .st-grip, .is-done .st-spring { display: none; }
+.st-clock.is-no .st-num { animation: st-no .5s; }
+@keyframes st-no { 25% { transform: rotate(-3deg); } 60% { transform: rotate(3deg); } }
+.st-row, .st-time { dominant-baseline: central; }
+.st-row { fill: #cfe3ea; font-weight: 600; }
+.st-time { fill: #ffd34d; font-weight: 800; }
+.st-go { transform: translateX(1900px); transition: transform 2.8s cubic-bezier(.15, .6, .3, 1); }
+.is-there .st-go { transform: none; }
+.st-wheel { transition: transform 2.8s cubic-bezier(.15, .6, .3, 1); transform: rotate(1500deg); }
+.is-there .st-wheel { transform: none; }
+.st-puff { opacity: 0; }
+.is-there .st-puff { animation: st-steam 1.6s ease-out infinite; }
+@keyframes st-steam { 0% { opacity: .9; transform: none; } 100% { opacity: 0; transform: translate(46px, -62px) scale(1.7); } }
+.st-man .st-a, .st-man.is-kick .st-b { display: none; }
+.st-man.is-kick .st-a { display: inline; }
+.st-side { position: absolute; transform: translate(-50%, -50%); }
+.st-ready { font-size: clamp(1.2rem, 3.6vh, 1.9rem); padding: .5em 1.4em; white-space: nowrap; }
+.st-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em 1.1em; width: max-content; max-width: min(46%, 440px); padding: .5em 1em .7em; border-radius: 22px; background: rgba(255, 255, 255, .95); font-size: 1.1rem; }
+/* upright: a narrow strip between the clock and the train */
+.st-end.is-tall { transform: translate(-50%, -100%); width: 92%; max-width: 560px; flex-wrap: nowrap; padding: .35em .8em .55em; }
+.st-end.is-tall .go { font-size: 1.15rem; padding: .45em 1.2em; flex: none; }
+/* a low screen: the prize stays small, the passengers dance under it */
+@media (max-height: 520px) { .st-end .bl-prize canvas { height: 20vh; width: auto; } .st-end { font-size: .9rem; padding: .3em .7em; } .st-end .go { font-size: 1.05rem; padding: .3em 1.2em; } }
+@media (prefers-reduced-motion: reduce) { .st-go, .st-wheel { transition: none; } .is-there .st-puff, .st-clock.is-no .st-num { animation: none; } }

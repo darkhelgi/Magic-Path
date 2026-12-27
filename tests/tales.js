@@ -58,7 +58,23 @@ const fs = require('fs'), os = require('os'), path = require('path');
     await shot('pick'); await p.click('[data-way="' + w + '"]');
   };
   ok(!await p.$('[data-tale]') && !!await p.$('#btn-tales') === (lang === 'ru'), 'the button of tales on the levels screen');
-  await T('void ZL_tale("' + digit + '")'); await way(sing ? 'sing' : 'read');
+  await T('void ZL_tale("' + digit + '")');
+  /* both hands with all their fingers are inside the picture, with room for the swaying (2.99: the left hand of Nine was cut by the edge) */
+  await p.waitForSelector('.tl-hero image');
+  const room = await p.evaluate(async () => {
+    const f = document.querySelector('.tl-field').getBoundingClientRect(), h = document.querySelector('.tl-hero'), m = h.getScreenCTM(), out = [];
+    for (const i of h.querySelectorAll('image')) {
+      const im = new Image(); im.src = i.getAttribute('href'); await im.decode();
+      const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.width; c.height = im.height; x.drawImage(im, 0, 0);
+      const q = x.getImageData(0, 0, c.width, c.height).data; let l = c.width, r = 0;
+      for (let k = 3; k < q.length; k += 4) if (q[k] > 40) { const u = ((k - 3) / 4) % c.width; if (u < l) l = u; if (u > r) r = u; }
+      const at = u => m.e + m.a * (+i.getAttribute('x') + u / c.width * +i.getAttribute('width'));
+      out.push((at(l) - f.left) / f.width, (f.right - at(r)) / f.width);
+    }
+    return out;
+  });
+  ok(room.length === 4 && Math.min(...room) > 0.025, 'a hand at the edge: ' + room.map(v => v.toFixed(3)));
+  await way(sing ? 'sing' : 'read');
   if (sing) {
     await p.waitForFunction(() => window.__t('Song.time() > 1'), null, { timeout: 15000 });
     await T(`(function () { var from = Song.time(), t0 = Date.now(), on = true; Song.stop(); Song.stop = function () { on = false; };

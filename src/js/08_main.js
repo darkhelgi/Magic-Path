@@ -2322,8 +2322,17 @@
     paintSoon(cv, h, focus);
   }
   function paintSoon(cv, h, focus) {
-    var tries = 0;
-    (function again() { Hero.paint(cv, h, focus); if (++tries < 14 && cv.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
+    var tries = 0, due = 0;
+    /* a layer of the hero has just loaded: paint again at once, one time for a handful of layers */
+    function loaded() {
+      if (!cv.isConnected) { document.removeEventListener('hero-pic', loaded); return; }
+      if (!due) due = setTimeout(function () { due = 0; Hero.paint(cv, h, focus); }, 40);
+    }
+    document.addEventListener('hero-pic', loaded);
+    (function again() {
+      Hero.paint(cv, h, focus);
+      if (++tries < 14 && cv.isConnected) setTimeout(again, tries < 4 ? 250 : 700); else document.removeEventListener('hero-pic', loaded);
+    })();
   }
   /* any child's hero in that child's own clothes: without rigEq the painter takes the clothes of the one who plays now */
   function dressed(d) {

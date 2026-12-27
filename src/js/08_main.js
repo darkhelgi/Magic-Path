@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.3';
+  var GAME_VERSION = '3.4';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -283,7 +283,7 @@
      every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45),
      every puzzle put together 3 (2.84), every train met at the station 3 (2.89), every potion brewed 3 (2.95).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
-  /* 3.3: the names go along the path, from a guest of the forest to the keeper of the path (they were animals and things).
+  /* 3.4: the names go along the path, from a guest of the forest to the keeper of the path (they were animals and things).
      Icon, Russian for a boy and for a girl, Hebrew for a boy and for a girl. The number of ranks stays 20: the server checks it. */
   var RANK_NAMES = [
     ['🌱', 'Гость леса', 'Гостья леса', 'אוֹרֵחַ הַיַּעַר', 'אוֹרַחַת הַיַּעַר'],

@@ -1,4 +1,4 @@
-// The 20 ranks (3.3): every name in the form of the child, a boy or a girl, on the end of a path, on the board of heroes, in the common
+// The 20 ranks (3.4): every name in the form of the child, a boy or a girl, on the end of a path, on the board of heroes, in the common
 // rating and on the parents' page; the longest names stay inside their cards on five screens.
 // node tests/ranks.js dist/index.html ru|he [shots/ranks]
 const { chromium } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path');

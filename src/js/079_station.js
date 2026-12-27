@@ -89,20 +89,25 @@ var Station = (function () {
     };
   }
 
-  /* ---------- the dance: our own tune in the manner of a freylekhs; "note length" in sixteenths, 2/4 ----------
-     The tune "7:40" itself is an old folk one; its notes can take the place of TUNE as they are. */
+  /* ---------- the dance: the old folk tune "7:40" (a klezmer dance known since the 19th century) in our own simple arrangement, without words ----------
+     Only the melody was written down, by measuring the pitch in a recording that Oleg made; the chords and the way of playing are ours.
+     notes: "note length" in sixteenths, a bar of 2/4 between the strokes; chords: one for a bar or "first/second beat"; bpm: for every eight bars, faster and faster */
   var TUNE = {
-    notes: 'E4 2 G#4 2 B4 2 G#4 2|A4 2 G#4 1 F4 1 E4 4|E4 2 G#4 2 B4 2 C5 2|B4 6 - 2|D5 2 C5 2 B4 2 A4 2|C5 2 B4 2 A4 2 G#4 2|A4 1 G#4 1 F4 2 G#4 1 F4 1 E4 2|E4 4 - 4|' +
-      'A4 2 C5 2 E5 2 C5 2|E5 4 E5 4|F5 2 E5 2 D5 2 C5 2|D5 6 - 2|D5 2 F5 2 D5 2 B4 2|C5 2 E5 2 C5 2 A4 2|B4 2 A4 1 G#4 1 F4 2 G#4 2|E4 4 - 4',
-    chords: 'E E E E Dm Am Dm E Am Am Dm Dm Dm Am E E', bpm: [104, 126, 148], rounds: 3
+    notes: 'E4 2 A4 2 E4 2 A4 2|E4 2 A4 2 C5 4|G4 2 C5 2 G4 2 C5 2|G4 2 C5 2 E5 4|C5 2 E5 2 D5 4|B4 2 D5 2 C5 4|A4 2 C5 2 B4 4|E5 1 D5 1 C5 1 B4 1 A4 4|' +
+      'E4 2 A4 2 E4 2 A4 2|E4 2 A4 2 C5 4|G4 2 C5 2 G4 2 C5 2|G4 2 C5 2 E5 4|C5 2 E5 2 D5 4|B4 2 D5 2 C5 4|B4 2 A#4 2 A4 4|G4 4 - 2 E5 2|' +
+      'F5 2 G5 2 F5 2 E5 2|D5 2 C5 4 E5 2|F5 2 G5 2 F5 2 E5 2|D5 2 C5 4 E5 2|F5 2 G5 2 A5 2 G5 2|F5 2 E5 2 D5 2 A4 2|F5 2 E5 2 D5 4|- 6 E5 2|' +
+      'F5 2 G5 2 F5 2 E5 2|D5 2 C5 2 G4 2 E5 2|D5 2 C5 6|- 2 G4 2 G4 2 C5 2|C5 2 A#4 2 C5 2 A#4 2|A4 8|- 4 E5 1 D5 1 C5 1 B4 1|A4 4 - 4',
+    chords: 'Am Am C C/Am Am/Dm E/Am Am/E E/Am Am Am C C/Am Am/Dm E/Am E/Am G G C G C A A/Dm Dm Dm/G G G/C F C Gm Am Am/E Am',
+    bpm: [76, 90, 104, 112, 120, 126, 132, 138], rounds: 2
   };
-  var CHORD = { E: [40, 56, 59, 64], Am: [45, 57, 60, 64], Dm: [38, 57, 62, 65] }, STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  var CHORD = { E: [40, 56, 59, 62], Am: [45, 57, 60, 64], Dm: [38, 57, 62, 65], C: [48, 55, 60, 64], G: [43, 55, 59, 65], F: [41, 57, 60, 65], A: [45, 55, 61, 64], Gm: [43, 55, 58, 62] }, STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   function midi(s) { return 12 * (+s.slice(-1) + 1) + STEP[s[0]] + (s[1] === '#' ? 1 : 0); }
   function hz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
-  /* the length of the dance in beats and the moment (s) of a beat; every round is faster */
+  /* the length of the tune in beats and the moment (s) of a beat */
   function beats() { return TUNE.notes.split('|').length * 2; }
-  function timeOf(b) { for (var i = 0, t = 0, n = beats(); i < TUNE.rounds; i++) { if (b <= n || i === TUNE.rounds - 1) return t + b * 60 / TUNE.bpm[i]; t += n * 60 / TUNE.bpm[i]; b -= n; } return t; }
-  function beatOf(s) { for (var i = 0, b = 0, n = beats(), d; i < TUNE.rounds; i++) { d = n * 60 / TUNE.bpm[i]; if (s <= d) return b + s * TUNE.bpm[i] / 60; s -= d; b += n; } return b; }
+  var PART = 16; /* beats of one speed */
+  function timeOf(b) { for (var i = 0, t = 0; ; i++) { var v = 60 / TUNE.bpm[i]; if (b <= PART || i === TUNE.bpm.length - 1) return t + b * v; t += PART * v; b -= PART; } }
+  function beatOf(s) { for (var i = 0, b = 0; ; i++) { var d = PART * 60 / TUNE.bpm[i]; if (s <= d || i === TUNE.bpm.length - 1) return b + s * TUNE.bpm[i] / 60; s -= d; b += PART; } }
   /* -> { beat(): where the dance is now, stop() } */
   function music(ac, out) {
     var g = ac.createGain(), t0 = ac.currentTime + 0.1, n = beats(), all = [];
@@ -114,13 +119,13 @@ var Station = (function () {
       o.connect(a); a.connect(g); o.start(t); o.stop(t + d + 0.02); all.push(o);
     }
     for (var k = 0; k < TUNE.rounds; k++) {
-      var s = 60 / TUNE.bpm[k], b = k * n;
+      var b = k * n;
       TUNE.notes.split('|').forEach(function (bar, i) {
-        var p = bar.split(' '), x = b + i * 2;
+        var p = bar.split(' '), x = b + i * 2, s = 60 / TUNE.bpm[Math.floor(x / PART)];
         for (var j = 0; j < p.length; j += 2) { if (p[j] !== '-') { note(hz(midi(p[j]) + 12), t0 + timeOf(x), p[j + 1] / 4 * s * 0.92, 'square', 0.05); note(hz(midi(p[j])), t0 + timeOf(x), p[j + 1] / 4 * s * 0.92, 'triangle', 0.12); } x += p[j + 1] / 4; }
-        var c = CHORD[TUNE.chords.split(' ')[i]];
+        var two = TUNE.chords.split(' ')[i].split('/');
         [0, 1].forEach(function (q) {
-          var y = b + i * 2 + q;
+          var y = b + i * 2 + q, c = CHORD[two[q] || two[0]];
           note(hz(c[0] + (q ? 7 : 0)), t0 + timeOf(y), 0.42 * s, 'triangle', 0.22);
           c.slice(1).forEach(function (m) { note(hz(m), t0 + timeOf(y + 0.5), 0.26 * s, 'sawtooth', 0.02); });
         });
@@ -411,6 +416,6 @@ var Station = (function () {
       scenery(); draw(); say(tx.ask); wake();
     });
   }
-  return { make: make, at: at, open: open, music: music, words: words, texts: texts, digits: digits };
+  return { make: make, at: at, open: open, music: music, tune: TUNE, words: words, texts: texts, digits: digits };
 })();
 if (typeof module !== 'undefined') module.exports = Station;

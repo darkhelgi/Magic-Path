@@ -432,7 +432,7 @@ var Tales = (function () {
     '5': {
       wide: { w: 1600, h: 900, hero: [262, 868, 640], hive: [650, 884, 210], glove: [1150, 890, 500], air: [[620, 380], [835, 270], [1050, 340], [1265, 250], [1470, 370]], bee: 176, ground: [1500, 872], sign: [700, 330], moon: [1330, 150] },
       tall: { w: 900, h: 1300, hero: [262, 800, 620], hive: [700, 812, 190], glove: [400, 1275, 420], air: [[600, 250], [790, 180], [640, 440], [820, 400], [740, 610]], bee: 158, ground: [790, 1250], sign: [735, 400], moon: [470, 120] },
-      bg: 'meadow', who: 'five', done: 'tuck', arcs: ['M52 40L34 250C160 196 376 236 372 404C366 588 130 640 22 540', 'M52 34L366 34'],
+      bg: 'meadow', who: 'five', done: 'tuck', arcs: ['M99 40L94 268C190 190 326 262 320 406C312 572 124 612 58 462', 'M99 72L350 72'],
       /* where the fingers of the glove end (parts of its picture) and how they lean: from the thumb to the little one */
       tips: [[0.081, 0.335, -29], [0.268, 0.078, -16], [0.515, 0.021, 0], [0.732, 0.083, 9], [0.919, 0.2, 24]],
       start: function () { return { bees: ['', '', '', '', ''], hive: false, glove: false, moon: false }; },
@@ -500,7 +500,7 @@ var Tales = (function () {
         guests: [['beetle', 585, 884, 262], ['fly', 900, 345, 180], ['fly', 1465, 330, 170], ['beetle', 1540, 888, 170]], bow: [930, 700, 590] },
       tall: { w: 900, h: 1300, hero: [235, 800, 620], stool: [665, 800, 210], basket: [660, 806, 236], bug: [452, 1150, 340], feet: [1264, 180, 86], legs: [236, 333, 430, 527, 624, 721], sign: [745, 330],
         guests: [['beetle', 640, 806, 250], ['fly', 480, 215, 165], ['fly', 800, 745, 150], ['beetle', 842, 1272, 160]], bow: [560, 640, 480] },
-      bg: 'wet6', who: 'six', done: 'shoe', arcs: ['M256 72C130 120 52 250 50 422', 'M50 422C52 612 336 612 338 422C336 240 52 240 50 422'],
+      bg: 'wet6', who: 'six', done: 'shoe', arcs: ['M322 92C190 80 62 236 66 420', 'M66 420C66 595 328 595 328 420C328 245 66 245 66 420'],
       start: function () { return { bug: '', shoes: ['', '', '', '', '', ''], basket: false, bow: false, party: false }; },
       change: function (st, a, i) {
         if (a === 'bug') { st.bug = 'sad'; st.hero = 'hero'; }

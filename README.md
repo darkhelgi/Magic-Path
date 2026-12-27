@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.78** (сказка-песня про цифру Пять: пять пчёлок и перчатка). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.79** (цифры Пять и Шесть перерисованы в стиле цифр 1–3). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

@@ -22,10 +22,13 @@ const fs = require('fs');
   }, lang);
   await p.addInitScript(s => { window.__smart = s; }, +(smart || 0));
   /* SCALES=1: the chest on the scales stands on every path */
-  if (process.env.SCALES) await p.addInitScript(v => { window.TROPINKA_SCALES_P = v; window.TROPINKA_BALLOONS_P = 0; }, +process.env.SCALES);
+  if (process.env.SCALES) await p.addInitScript(v => { window.TROPINKA_SCALES_P = v; window.TROPINKA_POTION_P = 0; window.TROPINKA_BALLOONS_P = 0; }, +process.env.SCALES);
+  /* POTION=1: the potion recipe stands on every path */
+  if (process.env.POTION) await p.addInitScript(v => { window.TROPINKA_POTION_P = v; window.TROPINKA_SCALES_P = window.TROPINKA_BALLOONS_P = 0; }, +process.env.POTION);
   await p.goto(/^(https?|file):/.test(file) ? file : 'file://' + require('path').resolve(file));
   await p.waitForTimeout(2000);
   if (lang === 'he' && !(await p.evaluate(() => document.getElementById('lang-label').textContent === 'Русский'))) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
+  await p.evaluate(() => { const m = Potion.make; Potion.make = (a, b, c) => (window.__q = m(a, b, c)); });
   await require('./parent')(p);
   await p.fill('#new-name', lang === 'he' ? 'מיה' : 'Мия');
   await p.click('#new-player .go');
@@ -62,6 +65,14 @@ const fs = require('fs');
         const set = fit(v('.sc-shelf .sc-item'), w(v('[data-pan="left"] .sc-item')) - w(v('[data-pan="right"] .sc-item')));
         const e = set && set.length ? set[0] : document.querySelector('[data-pan="right"] .sc-item:not(.is-lock)');
         if (e) e.classList.add('bot-next');
+      }
+      /* the potion recipe (2.81): the next thing of the recipe, then the button; now and then it is brewed too early */
+      document.querySelectorAll('.po-add.bot-next, .po-cook.bot-next').forEach(e => e.classList.remove('bot-next'));
+      if (document.querySelector('.po-box:not(.is-busy)') && window.__q) {
+        const q = window.__q, has = t => { const e = document.querySelector('[data-t="' + t + '"] .po-less'); return e.hidden ? 0 : +e.querySelector('b').textContent; };
+        const miss = q.rows.filter(w => has(w[0]) < w[1]).map(w => w[0]).concat(q.stir && has('stir') < Math.max(1, q.stir) ? ['stir'] : []);
+        document.querySelector(miss.length && Math.random() > 0.04 ? '[data-t="' + miss[0] + '"] .po-add' : '.po-cook').classList.add('bot-next');
+        window.__potions = window.__potions || 0;
       }
       const pri = ['.tl-next', '.sc-next', '.bot-next', '.bl-next', '.balloon', '.fword', '.sbox.has-sel .sbin', '.sitem:not(.is-in)', '.answer:not(.is-gone)', '.prize', '#btn-easier', '#btn-bonus', '.road', '.go'];
       let cands = [];

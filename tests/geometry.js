@@ -54,6 +54,8 @@ const Geo = require('../src/js/079_geometry.js');
   /* a new question takes no answer for half a second */
   const ask = async (sub, test) => { const key = await T(`(function () { for (var i = 0, t; i < 4000; i++) { t = lookTask('${sub}'); if (${test || 'true'}) { S.phase = 'play'; S.task = t; showTask(); return t.key; } } return null; })()`); await p.waitForFunction(() => !document.querySelector('.is-soon')); return key; };
   const spot = (x, y) => p.evaluate(([x, y]) => { const s = document.querySelector('#gbox svg'), q = s.createSVGPoint(); q.x = x; q.y = y; const r = q.matrixTransform(s.getScreenCTM()); return [r.x, r.y]; }, [x, y]);
+  /* a part that stirs after a tap or slides back is drawn a few points off its place: it is measured when it lies still */
+  const still = () => p.waitForFunction(() => !document.querySelector('.gpiece.is-stir, .gpiece.is-back'));
   /* where the first part still lying outside has to go: from the figure's own parts, by colour and place in the drawing */
   const pieces = () => p.evaluate(() => [...document.querySelectorAll('.gpiece')].filter(g => !g.classList.contains('is-in')).map(g => { const r = g.querySelector('path').getBoundingClientRect(); return { i: +g.dataset.i, x: r.x, y: r.y, w: r.width, h: r.height }; }));
   const goals = () => T(`(function () { var B = S.task.build, o = document.querySelector('.gout').getBoundingClientRect(), xs = [], ys = [];
@@ -100,8 +102,18 @@ const Geo = require('../src/js/079_geometry.js');
   await stage(1, 3); await ask('build', "t.key === 'build:house-3'"); let r;
   for (const q of await pieces()) { const from = await grip(q.i), g = (await goals())[q.i]; await p.mouse.click(from[0], from[1]); await p.waitForTimeout(90); await p.mouse.click(from[0] + g.x - q.x, from[1] + g.y - q.y); }
   ok(!(await p.$('.gpiece.is-in')) && (r = await phase()).phase === 'play' && !r.wrong, 'a tap put a part in');
+  await still();
   /* let go a good way off, as small hands do; then the same with a finger, on a tablet and on a phone */
   await buildAll('mouse', [25, 25]); r = await phase(); ok(r.right === 1, 'not built when let go nearby ' + JSON.stringify(r));
+  /* a child who taps a part and at once carries it: the stirring does not get in the way */
+  await stage(1, 3); await ask('build', "t.key === 'build:house-3'");
+  const all = await pieces(), to = await goals(), at = [];
+  for (const q of all) at.push(await grip(q.i));
+  for (const [n, q] of all.entries()) {
+    await p.mouse.click(at[n][0], at[n][1]); await p.waitForTimeout(100);
+    await drag(at[n], to[q.i].x - q.x + 25, to[q.i].y - q.y + 25);
+    ok((await p.$$('.gpiece.is-in')).length === n + 1, 'a part carried right after a tap did not go in');
+  }
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   for (const [w, h] of [[1280, 800], [800, 1280], [390, 844]]) for (const [st, level, key] of [[1, 3, 'house-3'], [4, 2, 'hex-4']]) {
     await p.setViewportSize({ width: w, height: h }); await stage(st, level); await ask('build', `t.key === 'build:${key}'`);

@@ -134,8 +134,8 @@ var Station = (function () {
      src and box [x, y, w, h] in units of the game around its joint; for the cars "holes" (the windows), for the clock "face" (the radius of the pale face). */
   var ART = null;
   function art() { if (!ART) { var n = document.getElementById('art-station'); ART = n ? JSON.parse(n.textContent) : {}; } return ART; }
-  /* every picture stands once in <defs>, the scene only refers to it */
-  function defs() { var a = art(); return '<defs>' + Object.keys(a).map(function (n) { var b = a[n].box; return '<image id="st-p-' + n + '" href="' + a[n].src + '" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>'; }).join('') + '</defs>'; }
+  /* every picture stands once in <defs>, the scene only refers to it; of the later trains only the one that comes is needed */
+  function defs(train) { var a = art(); return '<defs>' + Object.keys(a).filter(function (n) { return a[n].box && (!/^\w-/.test(n) || n.slice(0, 2) === train); }).map(function (n) { var b = a[n].box; return '<image id="st-p-' + n + '" href="' + a[n].src + '" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>'; }).join('') + '</defs>'; }
   function pic(n, attr) { return '<use href="#st-p-' + n + '"' + (attr ? ' ' + attr : '') + '/>'; }
   /* cx, cy: the middle of the clock; R: its size (the hands and the numbers go by it); house: [middle, scale]; posts: [x, x, foot] hold the board; train: where the engine stops */
   var WIDE = { w: 1000, h: 560, cx: 272, cy: 212, R: 183, board: [540, 14, 430], btn: [755, 268], rail: 492, train: 385, dance: [560, 526], house: [755, 1], posts: [622, 832, 250] };
@@ -161,19 +161,39 @@ var Station = (function () {
   /* a spring that has jumped out of the broken clock, behind its frame */
   function springSvg(R) { return '<g class="st-spring" transform="translate(' + f(R * 0.7) + ' ' + f(-R * 0.82) + ') rotate(-8)">' + pic('spring') + '</g>'; }
   function wheel(n, x, r) { return '<g transform="translate(' + x + ' ' + -r + ')"><g class="st-wheel">' + pic(n) + '</g></g>'; }
-  /* the train looks to the left; its engine starts at x = 0; the first four riders sit in the two cars, the fifth one drives */
-  function trainSvg(riders) {
+  /* the trains: the beginning of the names of their parts -> wheels of the engine [x, radius] and the top of the chimney; '' is the old red one, it always comes at 7:40 */
+  var TRAINS = {
+    '': { wheels: [[38, 18], [84, 18], [170, 24]], steam: [58, -152] },
+    'x-': { wheels: [[34, 18], [74, 18], [140, 18], [180, 18]] },
+    'f-': { wheels: [[38, 18], [84, 18], [170, 24]], steam: [60, -154] },
+    'c-': { wheels: [[38, 18], [84, 18], [170, 24]], steam: [59, -152] }
+  }, lastTrain = null;
+  /* any train that is drawn, but not the same twice running */
+  function pickTrain(egg) {
+    var all = Object.keys(TRAINS).filter(function (n) { return art()[n + 'engine']; }), other = all.filter(function (n) { return n !== lastTrain; });
+    return lastTrain = egg ? '' : pick(other.length ? other : all, Math.random);
+  }
+  /* the pictures in the windows: win1–9 travellers, 10–13 the dancers, 14–15 drivers, 16 an empty seat; four for the cars and the driver */
+  function pickRiders(egg) {
     var a = art();
+    if (!a.win1) return null;
+    var who = egg ? [10, 11, 12, 13] : [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return [Math.random(), n]; }).sort(function (p, q) { return p[0] - q[0]; }).slice(0, 4).map(function (p) { return p[1]; });
+    return who.concat(pick([14, 15], Math.random)).map(function (n) { return a['win' + n].src; });
+  }
+  /* the train looks to the left; its engine starts at x = 0; the first four riders sit in the two cars, the fifth one drives; full: the pictures fill the windows */
+  function trainSvg(train, riders, full) {
+    var a = art(), t = TRAINS[train];
     function car(n, x, who) {
+      n = train + n;
       return '<g transform="translate(' + x + ' 0)">' + a[n].holes.map(function (h, i) {
         return '<rect x="' + (h[0] - 3) + '" y="' + (h[1] - 3) + '" width="' + (h[2] + 6) + '" height="' + (h[3] + 6) + '" rx="8" fill="#fdeec4"/>' +
-          (who[i] ? '<image href="' + who[i] + '" x="' + f(h[0] + h[2] / 2 - 23) + '" y="' + f(h[1] + h[3] - 45) + '" width="46" height="46"/>' : '');
+          (who[i] && full ? '<image class="st-seat" href="' + who[i] + '" x="' + f(h[0] - 3) + '" y="' + f(h[1] - 3) + '" width="' + f(h[2] + 6) + '" height="' + f(h[3] + 6) + '" preserveAspectRatio="xMidYMid slice"/>' : who[i] ? '<image href="' + who[i] + '" x="' + f(h[0] + h[2] / 2 - 23) + '" y="' + f(h[1] + h[3] - 45) + '" width="46" height="46"/>' : '');
       }).join('') + pic(n) + '</g>';
     }
     riders = riders || [];
-    return '<g class="st-steam">' + [0, 1, 2].map(function (i) { return '<g transform="translate(58 -152)"><g class="st-puff" style="animation-delay:' + i * -0.5 + 's">' + pic('steam') + '</g></g>'; }).join('') + '</g>' +
+    return '<g class="st-steam">' + (t.steam ? [0, 1, 2] : []).map(function (i) { return '<g transform="translate(' + t.steam.join(' ') + ')"><g class="st-puff" style="animation-delay:' + i * -0.5 + 's">' + pic(train + 'steam') + '</g></g>'; }).join('') + '</g>' +
       car('car2', 468, riders.slice(2, 4)) + car('car1', 232, riders.slice(0, 2)) + car('engine', 0, riders.slice(4)) +
-      wheel('wheel', 38, 18) + wheel('wheel', 84, 18) + wheel('bigwheel', 170, 24) + [232, 468].map(function (x) { return wheel('wheel', x + 44, 18) + wheel('wheel', x + 168, 18); }).join('');
+      t.wheels.concat([[276, 18], [400, 18], [512, 18], [636, 18]]).map(function (w) { return wheel(train + (w[1] > 20 ? 'bigwheel' : 'wheel'), w[0], w[1]); }).join('');
   }
   /* a strip 1000 wide laid along the whole scene, every second one mirrored */
   function strip(n, y) {
@@ -190,7 +210,7 @@ var Station = (function () {
   function personSvg(n) { return '<g class="st-man"><g transform="scale(.94)">' + pic(n + 1, 'class="st-a"') + pic(n + 2, 'class="st-b"') + '</g></g>'; }
 
   /* ---------- the window ----------
-     o: { puzzle, lang, names {hour, ord}, riders [five pictures, the last one drives], backdrop(w, h) -> canvas, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
+     o: { puzzle, lang, names {hour, ord}, riders [five pictures for the windows while art has none, the last one drives], backdrop(w, h) -> canvas, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
           voice(text or list), sound(name: tick, drop, whistle, fanfare), dance() -> { beat(), stop() } or null, reward(res) -> { html, say, paint(card) } }
      -> a promise of { done, miss (how many times the time was wrong), closed } */
   function open(o) {
@@ -202,6 +222,7 @@ var Station = (function () {
         '<button type="button" class="sc-close" aria-label="' + esc(o.closeLabel) + '">×</button></div><div class="sc-field"></div></div>';
       document.body.appendChild(box);
       var field = box.querySelector('.sc-field'), L = null, svg = null, els = {}, side = null, now = q.start, turn = null, drag = null;
+      var train = pickTrain(q.t === EGG), riders = pickRiders(q.t === EGG);
       var miss = 0, done = false, gone = false, ghost = false, idle = null, timers = [], raf = 0, dance = null;
       function later(fn, ms) { var t = setTimeout(function () { if (!gone) fn(); }, ms); timers.push(t); return t; }
       function say(t) { if (o.voice && t) o.voice(t); }
@@ -231,10 +252,10 @@ var Station = (function () {
         if (L) scenery();
         L = want; drag = turn = null;
         var foot = L.rail + 24, boards = '<g fill="#8a5a30" stroke="#4d2f17" stroke-width="2.5">' + [0, 1].map(function (i) { return '<rect x="' + L.posts[i] + '" y="' + (L.board[1] + 60) + '" width="14" height="' + (L.posts[2] - L.board[1] - 60) + '"/>'; }).join('') + '</g>';
-        field.innerHTML = '<svg class="sc-svg st-svg" viewBox="0 0 ' + L.w + ' ' + L.h + '" preserveAspectRatio="xMidYMax" direction="ltr">' + defs() + boards +
+        field.innerHTML = '<svg class="sc-svg st-svg" viewBox="0 0 ' + L.w + ' ' + L.h + '" preserveAspectRatio="xMidYMax" direction="ltr">' + defs(train) + boards +
           '<g transform="translate(' + (L.house[0] - 235 * L.house[1]) + ' ' + (L.rail + 4) + ') scale(' + L.house[1] + ')">' + pic('house') + '</g>' +
           strip('rails', L.rail + 7) +
-          '<g class="st-train" transform="translate(' + L.train + ' ' + (L.rail - 2) + ') scale(.88)"><g class="st-go">' + trainSvg(o.riders) + '</g></g>' +
+          '<g class="st-train" transform="translate(' + L.train + ' ' + (L.rail - 2) + ') scale(.88)"><g class="st-go">' + trainSvg(train, riders || o.riders, !!riders) + '</g></g>' +
           strip('platform', foot + 4) + boardSvg() +
           '<g transform="translate(' + L.cx + ' ' + (foot + 9) + ') scale(' + (L === WIDE ? 1 : 1.4) + ') translate(0 -207)">' + pic('post') + '</g>' +
           '<g class="st-clock" transform="translate(' + L.cx + ' ' + L.cy + ')" tabindex="0" role="slider" aria-label="' + esc(tx.dial) + '">' + springSvg(L.R) + dialSvg(L.R) +
@@ -344,6 +365,8 @@ var Station = (function () {
 
       /* ---------- 7:40: the passengers dance ---------- */
       function people() {
+        /* they have got off: their seats are empty */
+        if (riders) [].forEach.call(svg.querySelectorAll('.st-seat'), function (g, i) { if (i < 4) g.setAttribute('href', art().win16.src); });
         var step = L === WIDE ? 146 : 116;
         els.people.innerHTML = PEOPLE.map(function (p, i) { return '<g class="st-place" data-i="' + i + '" transform="translate(' + (i - 2) * step + ' 0)">' + personSvg(p) + '</g>'; }).join('');
         els.men = [].map.call(els.people.querySelectorAll('.st-place'), function (g, i) {

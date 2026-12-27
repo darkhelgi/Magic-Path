@@ -8,7 +8,7 @@
    steps passed so far, so any page can be shown at once, read again or skipped. The painted parts are in art/tales.json.
    TEXT holds the words and what happens at each phrase, WORLD the picture of each tale and what its words of action do.
    The verses are only in Russian so far; a tale without a text in the language of the game is not offered.
-   7, 8, 9 and 0 (2.81) have no songs yet: without a song the tale is read at once. */
+   7, 8, 9 and 0 (2.83) have no songs yet: without a song the tale is read at once. */
 var Tales = (function () {
   var SING = { ru: { ask: 'Споём или почитаем?', sing: 'Споём!', read: 'Почитаем!' } };
   var TEXT = {

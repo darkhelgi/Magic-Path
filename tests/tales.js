@@ -2,7 +2,7 @@
 // then opens the album of tales, where only this one (and the lullaby in Russian) is open; then on the path: a missed digit returns
 // without a tale, a new tale comes by itself on its path, the next one waits two or three paths, and none comes from five years on.
 // Age 5 to 8: the album has every tale open from the start.
-// DIGIT=1, 2, 4 to 9 or 0: another tale (they are only in Russian). 7, 8, 9 and 0 have no songs yet and are read at once.
+// DIGIT=1, 2, 4 to 9 or 0: another tale (they are only in Russian).
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
 // [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height]
 const { chromium } = require('playwright');

@@ -60,7 +60,7 @@ const PICS = {
     <g filter="url(#sh)">${img(po.fire1, 40, 158, 160, 80)}${img(po.pot, 24, 84, 192, 130)}</g><g filter="url(#sh)">${img(po.b4, 34, 8, 78, 100, 'transform="rotate(-12 73 58)"')}${img(po.b14, 128, 8, 78, 100, 'transform="rotate(12 167 58)"')}</g>`
 };
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage(), old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {}, res = {};
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage({ locale: 'ru-RU' }), old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {}, res = {};
   for (const [k, v] of Object.entries(PICS)) {
     if (!v || process.env.ONLY && process.env.ONLY !== k) { if (old[k]) res[k] = old[k]; continue; } /* без станции паровоз остаётся прежним */
     await p.setContent(`<body style="margin:0"><svg id="a" xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 240 240"><defs>${soft}</defs>${v}</svg>`);

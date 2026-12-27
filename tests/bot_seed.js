@@ -3,7 +3,7 @@ const fs = require('fs');
 (async () => {
   const [file, w, h, lang, secs, out, smart, age] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info'] });
-  const ctx = await b.newContext({ viewport: { width: +w, height: +h } });
+  const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: +w, height: +h } });
   const p = await ctx.newPage();
   const errs = [], said = [], cyr = new Set(), seen = new Set();
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));

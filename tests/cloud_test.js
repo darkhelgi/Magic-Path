@@ -4,7 +4,7 @@ const log = (...a) => console.log(...a);
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   async function dev(seed, lang, w = 1280, h = 800) {
-    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: w, height: h } });
     const p = await ctx.newPage(); p.errs = [];
     p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') p.errs.push('console: ' + m.text()); });
     await p.addInitScript(u => { window.TROPINKA_CLOUD_URL = u; window.TROPINKA_CLOUD_KEY = 'test'; }, MOCK);
@@ -68,7 +68,7 @@ const log = (...a) => console.log(...a);
   await H.screenshot({ path: OUT + '-H-world.png' });
   log('H cyrillic visible:', await H.evaluate(() => Array.from(document.querySelectorAll('#panel *')).filter(e => e.children.length === 0 && /[А-Яа-яЁё]/.test(e.textContent)).map(e => e.textContent.slice(0, 40)).slice(0, 10)));
   // offline: point at a dead port
-  const O = await b.newContext(); const op = await O.newPage();
+  const O = await b.newContext({ locale: 'ru-RU' }); const op = await O.newPage();
   await op.addInitScript(() => { window.TROPINKA_CLOUD_URL = 'http://localhost:1'; });
   await op.goto(/^(https?|file):/.test(F) ? F : 'file://' + require('path').resolve(F)); await op.waitForTimeout(1500);
   await op.evaluate(s => ZLS.setItem('zl-players', JSON.stringify(s)), A0); await op.reload(); await op.waitForTimeout(2000);

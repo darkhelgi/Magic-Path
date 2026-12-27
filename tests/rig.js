@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 (async () => {
   const [file, outfit, gender, out] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: 1400, height: 700 } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1400, height: 700 } });
   const errs = [];
   p.on('pageerror', e => errs.push(String(e)));
   await p.goto(/^(https?|file):/.test(file) ? file : 'file://' + require('path').resolve(file));

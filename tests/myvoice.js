@@ -11,7 +11,7 @@ const fs = require('fs'), path = require('path');
   const url = f => 'file://' + path.resolve(dist, f);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined,
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, permissions: ['microphone'] });
+  const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 900 }, acceptDownloads: true, permissions: ['microphone'] });
   const errs = [], res = {};
   /* ---------- part 1: the recorder page ---------- */
   const r = await ctx.newPage();

@@ -83,6 +83,7 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 ```
 node tests/splash.js dist/index.html ru shots/splash          # заставка первой страницы: форма не закрывает детей и пещеру (ru или he)
 node tests/pause.js dist/index.html ru 3                      # новое задание полсекунды не принимает ответа
+node tests/lang.js dist/index.html                            # язык нового игрока по браузеру, выбранный кнопкой язык остаётся
 node tests/exit.js dist/index.html ru shots/exit              # окно выхода и возврат на заглавный экран
 node tests/tasks.js src/js                                   # генерация заданий, без браузера
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
@@ -100,6 +101,7 @@ node tests/drill.js dist/index.html he 7 shots/drill      # трудная бу�
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
 node tests/potion.js dist/index.html ru 7 shots/potion         # рецепт зелья (ru или he, возраст 5–8, потом уровень, ширина, высота, drag); WALK=1 доходит до домика по тропинке
 node tests/home.js dist/index.html ru shots/home              # первая страница: карта, полка, мини-игры на семи размерах экрана (ru или he)
+node tests/hold.js dist/index.html ru shots/hold              # кнопка «Родителям»: удержание мышью, пальцем и клавишей на шести экранах (ru или he)
 node tests/board.js dist/index.html ru shots/board            # доска героев: все дети нарисованы и каждый в своей одежде (ru или he)
 node tests/puzzle.js dist/index.html ru 3 shots/puzzle         # пазлы: правила роста, пять пазлов подряд пальцем и касаниями (ru или he, возраст 3–4; дальше ширина, высота, число частей)
 node tests/station_path.js dist/index.html ru 7 shots/station  # станция со сломанными часами на тропинке, рост уровня и 7:40 (ru или he, возраст 7 или 8; дальше ширина, высота)
@@ -117,6 +119,9 @@ node tests/android.js <файл .apk>                             # само п�
 
 Первого игрока игра создаёт только после аккаунта родителя. Тесты делают его строкой `await require('./parent')(p);`
 перед вводом имени: аккаунт остаётся в браузере теста, на сервер ничего не уходит.
+
+Без выбранного языка игра открывается на языке браузера, поэтому тесты открывают страницу с `locale: 'ru-RU'`,
+а иврит включают сами.
 
 Вместо пути к файлу ботам можно дать адрес, например `http://localhost:8000/`.
 

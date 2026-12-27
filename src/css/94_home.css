@@ -4,9 +4,9 @@
 #app[data-phase="start"] { position: relative; isolation: isolate; overflow: hidden; background: #16382f; }
 #app[data-phase="start"] .start-back { display: block; position: absolute; z-index: -1; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); opacity: .42; filter: blur(12px); pointer-events: none; }
 #app[data-phase="start"] .bar { background: none; }
-#app[data-phase="start"] .bar .tool { min-width: 48px; min-height: 48px; justify-content: center; border-color: rgba(251, 243, 220, .4); background: rgba(14, 42, 36, .8); }
+#app[data-phase="start"] .bar .tool { min-width: 48px; min-height: 48px; justify-content: center; border-color: rgba(251, 243, 220, .4); background-color: rgba(14, 42, 36, .8); } /* only the colour: the golden strip of .is-holding must stay */
 #app[data-phase="start"] .bar .tool:not(#btn-lang):not(.is-armed):not(.is-holding) span { display: none; }
-#app[data-phase="start"] .bar .tool.is-armed, #app[data-phase="start"] .bar .tool.is-holding { z-index: 1; background: #0e2a24; }
+#app[data-phase="start"] .bar .tool.is-armed, #app[data-phase="start"] .bar .tool.is-holding { z-index: 1; background-color: #0e2a24; }
 /* its row runs over the map; only the strip about saving takes the taps */
 #app[data-phase="start"] .scene { grid-row: 2; grid-column: 1; z-index: 2; background: none; pointer-events: none; }
 #app[data-phase="start"] .scene canvas { visibility: hidden; }

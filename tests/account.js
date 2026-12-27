@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   const dump = async () => (await fetch(url + '/__dump', { headers: { apikey: 'test' } })).json();
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   async function dev(seed) {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
+    const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
     p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
     await p.addInitScript(u => { window.TROPINKA_CLOUD_URL = u; window.TROPINKA_CLOUD_KEY = 'test'; Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); }, url);
     await p.goto('file://' + path.resolve(file)); await p.waitForSelector('#acc-new');

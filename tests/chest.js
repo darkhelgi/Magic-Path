@@ -53,6 +53,11 @@ const fs = require('fs'), os = require('os'), path = require('path');
   ok(await T(`clean(JSON.parse(JSON.stringify(Object.assign({}, P, { chest: { w: 1 } }))), LANG).chest.w === 1`), 'chest is saved');
   await T(`P.rig.owned = P.rig.owned.concat(rigLeft().map(function (q) { return q.id; })), 0`);
   r = await walk(0); ok(!r.found && r.got === 3, 'everything found: wands instead of an empty chest: ' + JSON.stringify(r));
+  /* a find on the path: 5% without help, with a helper in the hand more, never above 10% */
+  for (const [id, all] of [['', 0], ['sword', 0], ['lantern', 7], ['torch', 7], ['crystal', 7], ['compass', 8], ['map', 8], ['magnifier', 10], ['spyglass', 10]]) {
+    const h = await T(`(Hero.Paint.rigEq().prop = '${id}', { all: Math.round((LUCK_CHANCE + luckBonus()) * 100), line: helpLine(), name: '${id}' ? rigName('${id}') : '' })`);
+    ok(h.all === (all || 5) && (all ? h.line.includes(`5% → ${all}%`) && h.line.includes(h.name) : !/%/.test(h.line)), 'chance of a find with ' + id + ': ' + JSON.stringify(h));
+  }
   /* every hat and thing alone: a picture of its own for a boy and a girl, no hero in it */
   for (const g of ['boy', 'girl']) {
     await T(`P.hero.gender = '${g}', P.rig.owned = RIG_START.slice(), 0`);

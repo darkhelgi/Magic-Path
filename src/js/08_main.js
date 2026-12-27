@@ -6,13 +6,13 @@
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  var MISS_FLICKER = 5, MISS_LOSE = 7, FIND_RUN = 6, LUCK_RUN = 5, LUCK_CHANCE = 0.18;
+  var MISS_FLICKER = 5, MISS_LOSE = 7, FIND_RUN = 6, LUCK_RUN = 5, LUCK_CHANCE = 0.05;
   var CLEAN_FOR_MOUNT = 3, CLEAN_SLIPS = 2, CLEAN_FOR_RARE = 5;
   var MOUNT_GAP = 3, COACH_CHANCE = 0.12;
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.99';
+  var GAME_VERSION = '3.0';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -3872,11 +3872,12 @@
   }
 
   /* ---------- things that help find things on the trail ---------- */
-  var FINDERS = { magnifier: 0.08, compass: 0.06, treasuremap: 0.06, glasses: 0.03, round: 0.03 };
-  var LIGHT_HELP = 0.04, HELP_CAP = 0.2;
+  /* a find is 5% without help and never more than 10% with it (Oleg, 27.12.2026) */
+  var FINDERS = { magnifier: 0.05, compass: 0.03, treasuremap: 0.03, glasses: 0.02, round: 0.02 };
+  var LIGHT_HELP = 0.02, HELP_CAP = 0.05;
   /* the painted hero carries one thing in the hand: a magnifier, a compass, a map or a light helps to find things */
-  var PROP_HELP = { magnifier: 0.08, spyglass: 0.08, compass: 0.06, map: 0.06, lantern: 0.04, torch: 0.04, crystal: 0.04 };
-  function helperName(id) { var it = Hero.byId(id); return it ? tr(it.name) : (rigName(id) || id); }
+  var PROP_HELP = { magnifier: 0.05, spyglass: 0.05, compass: 0.03, map: 0.03, lantern: 0.02, torch: 0.02, crystal: 0.02 };
+  function helperName(id) { var it = Hero.byId(id); return (Hero.Paint.rigOn && rigName(id)) || (it ? tr(it.name) : id); }
   function helpers() {
     if (Hero.Paint.rigOn && P && P.rig) {
       var pr = Hero.Paint.rigEq().prop;

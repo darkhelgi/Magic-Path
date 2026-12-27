@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.92** (все страницы в одном стиле: старая бумага на фоне нарисованного леса). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.93** (в сундуке не всегда вещь, предметы и шапки нарисованы отдельно от героя). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

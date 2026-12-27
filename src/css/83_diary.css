@@ -80,6 +80,10 @@
   .diary .dpage.is-list { border-radius: 0 0 8px 8px; background-image: linear-gradient(rgba(96, 58, 24, .3), rgba(96, 58, 24, .06) 5%, transparent 12%); }
   .dphoto { height: min(44cqh, 78cqw); }
 }
+/* a long recipe needs the room of the strokes on a phone, the number is written anyway */
+@media (orientation: portrait) and (max-width: 599px), (orientation: landscape) and (max-height: 520px) {
+  .drecipe ~ .dtally { display: none; }
+}
 /* a phone: the picture stands beside the words */
 @media (orientation: portrait) and (max-width: 599px) {
   #app:has(.diary) #panel { padding: 6px 8px 14px; }

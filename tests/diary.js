@@ -33,13 +33,13 @@ const fs = require('fs'), os = require('os'), path = require('path');
     if (window.Potion && window.Potion.COUNT) return;
     const pic = i => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="150" height="200"><path d="M58 14h34v52l38 84q8 38-30 40H50q-38-2-30-40l38-84z" fill="hsl(' + i * 47 + ',65%,55%)" stroke="#4a2c16" stroke-width="6"/><rect x="52" y="4" width="46" height="20" rx="6" fill="#a8763e"/></svg>');
     window.Potion = { COUNT: 30, pic, name: (i, l) => l === 'he' ? 'שִׁקּוּי הָאֹמֶץ' : 'Зелье смелости', about: (i, l) => l === 'he' ? 'מִי שֶׁשּׁוֹתֶה אוֹתוֹ לֹא מְפַחֵד מֵהַחֹשֶׁךְ.' : 'Кто его выпьет, не боится темноты.',
-      recipe: (r, l) => l === 'he' ? r[0] + ' פִּטְרִיּוֹת וְ־' + r[1] + ' גַּרְגְּרִים, וְאָז לְעַרְבֵּב' : r[0] + ' гриба и ' + r[1] + ' ягоды, потом размешать' };
+      recipe: (r, l) => l === 'he' ? r.r.map(w => w[1] + ' פִּטְרִיּוֹת').join(', ') + ', לְעַרְבֵּב' : r.r.map(w => w[1] + ' гриба').join(', ') + ', размешать' };
   });
   /* an empty diary first, then one with finds */
   await T('renderStart()'); await p.click('#btn-diary'); await p.waitForTimeout(700);
   ok(await p.evaluate(() => document.querySelectorAll('.dcell').length) === 15 && !await p.$('.dcell:not(.is-dark)'), 'an empty first page');
   ok(await text('.dtext h2') === '?', 'a name on an empty page'); ok(!!await p.$('.dsmall') === +age < 5, 'the line about the age'); await shot('0-empty');
-  await T('for (var i = 0; i < 50; i += 3) { P.met[i] = 1; if (i) P.album[i] = i % 23; } P.potion = { g: 9, m: 1, got: { 0: 7, 4: 1, 16: 2 }, rec: { 0: [3, 2], 16: [2, 4] } }; save(); renderStart()');
+  await T('for (var i = 0; i < 50; i += 3) { P.met[i] = 1; if (i) P.album[i] = i % 23; } P.potion = { g: 9, m: 1, got: { 0: 7, 4: 1, 16: 2 }, rec: { 0: { r: [[0, 3], [1, 2]], s: -1 }, 16: { r: [[0, 2], [2, 4]], s: 2 } } }; save(); renderStart()');
   const before = await T('JSON.stringify(P)');
   await p.click('#btn-diary'); await p.waitForTimeout(900);
 
@@ -87,6 +87,16 @@ const fs = require('fs'), os = require('os'), path = require('path');
     await p.click('[data-i="4"]'); await p.waitForTimeout(400); ok(!await p.$('.drecipe'), 'a recipe from nowhere'); await fits('no recipe');
     await p.click('.dturn.is-next'); await p.waitForTimeout(400); await same('potions 2', he ? 'מַדָּף 2' : 'Полка 2', 15, 1);
     await p.click('.dtab.is-mon'); await p.waitForTimeout(300); await same('back to the monsters', place[1], 20, met[1]);
+    /* every bottle with a long recipe: the picture is there and all the words fit; then the record is put back */
+    await T('for (var i = 0; i < 30; i++) { P.potion.got[i] = 19; P.potion.rec[i] = { r: [[0, 4], [4, 5], [6, 5]], s: 4 }; }');
+    await p.click('.dtab.is-pot'); await p.click('.dturn.is-prev');
+    for (let k = 0; k < 30; k++) {
+      if (k === 15) await p.click('.dturn.is-next');
+      await p.click('[data-i="' + k + '"]'); await p.waitForFunction(() => document.querySelector('.dphoto img').naturalWidth > 20).catch(() => bad.push('no picture of the potion ' + k));
+      await p.evaluate(() => document.getAnimations().forEach(a => a.finish())); await fits('potion ' + k); if (k === 13) await shot('6-long');
+    }
+    await p.evaluate(b => { window.__b = b; }, before); await T('P.potion = JSON.parse(window.__b).potion');
+    await p.click('.dtab.is-mon'); await p.waitForTimeout(200);
   }
   ok(await T('JSON.stringify(P)') === before, 'the diary changed the record of the child');
   await p.click('#btn-back'); await p.waitForTimeout(400); ok(!!await p.$('#btn-diary') && !await p.$('.diary'), 'the way back'); await shot('5-start');

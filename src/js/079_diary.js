@@ -61,7 +61,7 @@ var Diary = (function () {
       story: function (i) {
         var how = rec[i] && Po.recipe ? Po.recipe(rec[i], lang) : '';
         return '<p>' + esc(Po.about(i, lang)) + '</p>' +
-          (how ? '<p class="drecipe"><b>' + (he ? 'הַמַּתְכּוֹן' : 'Рецепт') + '</b>' + esc(how) + '</p>' : '') +
+          (how ? '<p class="drecipe"><b>' + (he ? 'הַמַּתְכּוֹן' : 'Рецепт') + '</b>' + esc(how).replace(/(\d) /g, '$1&nbsp;') + '</p>' : '') +
           '<p>' + (he ? 'בֻּשַּׁל ' : 'Сварено ') + times(got[i] | 0, he) + '.</p>' + tally(got[i] | 0);
       },
       riddle: function () { return '<p>' + (he ? 'הַשִּׁקּוּי הַזֶּה עוֹד לֹא בֻּשַּׁל.' : 'Это зелье ещё не сварено.') + '</p>'; }

@@ -113,7 +113,7 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   await back(); ok(!await p.see('#parents') && inFront(), 'back closes the parents page');
 
   /* away and back; the system stops the app; leaving */
-  sh('input keyevent 3'); await wait(1500); ok(!inFront(), 'the home button leaves the app'); start(); await wait(1500);
+  sh('input keyevent 3'); const t1 = Date.now(), left = await until(() => !inFront(), 'the home screen', 15000); ok(left, 'the home button leaves the app after ' + (Date.now() - t1) + ' ms'); start(); await wait(1500);
   ok(inFront() && await p.run(() => document.getElementById('app').getAttribute('data-phase')) === 'play', 'the path waits for the child');
   p.close(); const errs = p.errs.slice(); sh('am force-stop ' + APP); start(); p = await page();
   ok(await until(() => p.run(() => { const q = document.getElementById('panel'); return !!q && /K/.test(q.textContent) && !document.getElementById('acc-new'); }), 'the player'), 'the player is there after the app was stopped');

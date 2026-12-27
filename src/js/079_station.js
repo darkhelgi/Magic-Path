@@ -13,7 +13,7 @@ var Station = (function () {
   function mod(n, m) { return ((n % m) + m) % m; }
   function hour(t) { return Math.floor(mod(t, 720) / 60) || 12; }
   function digits(t) { var m = mod(t, 60); return hour(t) + ':' + (m < 10 ? '0' : '') + m; }
-  var EGG = 7 * 60 + 40, EGG_P = 0.1, EGG_AFTER = 3, recent = [];
+  var EGG = 7 * 60 + 40, EGG_P = 0.1, EGG_RARE = 0.05, EGG_AFTER = 3, recent = [];
   /* stage: 4 — 6–7 years, 5 — 8+; below them whole hours only.
      -> { t: the right time in minutes from 12, snap: the step of the long hand, from, late: "the train of `from` is `late` minutes late", start } */
   function puzzle(stage, level, played, r) {
@@ -30,7 +30,7 @@ var Station = (function () {
       if (level < 4 && q.late < 60 && base + q.late > 60) q.from -= base;
       q.t = mod(q.from + q.late, 720);
     }
-    if (five && played >= EGG_AFTER && r() < EGG_P) { q.t = EGG; q.from = null; q.late = 0; }
+    if (stage >= 4 && played >= EGG_AFTER && r() < (five ? EGG_P : EGG_RARE)) { q.snap = 5; q.t = EGG; q.from = null; q.late = 0; }
     return q;
   }
   /* the broken clock stops where both hands are wrong */
@@ -69,7 +69,7 @@ var Station = (function () {
   function texts(q, lang, n) {
     var he = lang === 'he', h = hour(q.t), next = hour(q.t + 60), m = mod(q.t, 60), now = words(q.t, lang, n), was = q.late ? words(q.from, lang, n) : '';
     var short = he ? 'הַמָּחוֹג הַקָּצָר ' + (m ? 'בֵּין ' + h + ' לְ־' + next : 'עַל ' + h) : 'Короткая стрелка ' + (m ? 'между ' + h + ' и ' + next : 'на ' + h);
-    var long = he ? 'הַמָּחוֹג הָאָרֹךְ עַל ' + (m / 5 || 12) : 'Длинная стрелка на ' + (m / 5 || 12);
+    var long = he ? 'הַמָּחוֹג הָאָרֹךְ עַל ' + (m / 5 || 12) + (m ? ', אֵלֶּה ' + m + ' דַּקּוֹת' : '') : 'Длинная стрелка на ' + (m / 5 || 12) + (m ? ', это ' + m + ' минут' : '');
     return he ? {
       title: q.late ? 'הַשָּׁעוֹן הִתְקַלְקֵל, וְהָרַכֶּבֶת מְאַחֶרֶת. בְּאֵיזוֹ שָׁעָה הִיא תַּגִּיעַ?' : 'אוֹי, הַשָּׁעוֹן הִתְקַלְקֵל! כַּוְּנוּ אֶת הַמְּחוֹגִים לַשָּׁעָה ' + digits(q.t) + ', וְהָרַכֶּבֶת תַּגִּיעַ.',
       ask: q.late ? ['הַשָּׁעוֹן הִתְקַלְקֵל!', 'הָרַכֶּבֶת שֶׁל הַשָּׁעָה ' + was + ' מְאַחֶרֶת ' + HE_LATE[q.late] + '.', 'סוֹבְבוּ אֶת הַמְּחוֹגִים לַשָּׁעָה שֶׁבָּהּ הִיא תַּגִּיעַ.']
@@ -134,20 +134,22 @@ var Station = (function () {
   var TALL = { w: 640, h: 1000, cx: 320, cy: 432, R: 226, board: [105, 10, 430], btn: [320, 716], rail: 912, dance: [320, 980] };
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function f(n) { return n.toFixed(1); }
+  /* big numbers for the hours, and round them a ring of small ones for the minutes, ten by ten (Oleg, 27.12) */
   function dialSvg(R) {
     var s = '', i, a, r;
     for (i = 0; i < 60; i++) {
-      a = i * Math.PI / 30; r = i % 5 ? 0.89 : 0.85;
+      a = i * Math.PI / 30; r = i % 5 ? 0.905 : 0.88;
       s += '<line x1="' + f(R * r * Math.sin(a)) + '" y1="' + f(-R * r * Math.cos(a)) + '" x2="' + f(R * 0.93 * Math.sin(a)) + '" y2="' + f(-R * 0.93 * Math.cos(a)) + '" stroke="#5a4636" stroke-width="' + (i % 5 ? 2 : 5) + '"/>';
     }
-    for (i = 1; i <= 12; i++) { a = i * Math.PI / 6; s += '<text x="' + f(R * 0.7 * Math.sin(a)) + '" y="' + f(-R * 0.7 * Math.cos(a)) + '" font-size="' + f(R * 0.19) + '">' + i + '</text>'; }
+    for (i = 1; i <= 12; i++) { a = i * Math.PI / 6; s += '<text x="' + f(R * 0.575 * Math.sin(a)) + '" y="' + f(-R * 0.575 * Math.cos(a)) + '" font-size="' + f(R * 0.185) + '">' + i + '</text>'; }
+    for (i = 0; i < 6; i++) { a = i * Math.PI / 3; s += '<text class="st-min" x="' + f(R * 0.795 * Math.sin(a)) + '" y="' + f(-R * 0.795 * Math.cos(a)) + '" font-size="' + f(R * 0.105) + '">' + (i ? i * 10 : '00') + '</text>'; }
     return '<circle r="' + (R + 6) + '" fill="#6e4422"/><circle r="' + R + '" fill="#b07a45"/><circle r="' + f(R * 0.94) + '" fill="#fffaf0"/><g class="st-num">' + s + '</g>';
   }
   function handSvg(R, long) {
-    var l = R * (long ? 0.82 : 0.52), w = R * (long ? 0.032 : 0.05);
+    var l = R * (long ? 0.64 : 0.4), w = R * (long ? 0.032 : 0.05);
     var tail = long ? R * 0.14 : 0;
     return '<path d="M' + f(-w * 1.2) + ' ' + f(tail) + 'L' + f(-w) + ' ' + f(-l) + 'Q0 ' + f(-l - w * 2.4) + ' ' + f(w) + ' ' + f(-l) + 'L' + f(w * 1.2) + ' ' + f(tail) + 'Z"/>' +
-      '<circle class="st-grip" cy="' + f(-l * 0.86) + '" r="' + f(R * 0.075) + '"/>';
+      '<circle class="st-grip" cy="' + f(-R * (long ? 0.425 : 0.31)) + '" r="' + f(R * 0.062) + '"/>';
   }
   /* a pressed-out spring on the top of the broken clock */
   function springSvg(R) {
@@ -281,7 +283,7 @@ var Station = (function () {
       function polar(e) { var m = els.clock.getScreenCTM().inverse(), x = e.clientX * m.a + m.e, y = e.clientY * m.d + m.f; return { a: Math.atan2(x, -y) * 180 / Math.PI, r: Math.hypot(x, y) / L.R }; }
       function gap(a, b) { return Math.abs(mod(a - b + 180, 360) - 180); }
       /* near the rim it is always the long hand; closer to the middle the one the finger is nearer to */
-      function isShort(p) { return p.r < 0.62 && gap(p.a, now / 2) <= gap(p.a, mod(now, 60) * 6) + 4; }
+      function isShort(p) { var h = gap(p.a, now / 2), m = gap(p.a, mod(now, 60) * 6); return p.r < 0.5 && (Math.abs(h - m) < 14 ? p.r < 0.37 : h < m); }
       field.addEventListener('pointerdown', function (e) {
         if (done || drag || !els.clock.contains(e.target)) return;
         var p = polar(e);

@@ -1,5 +1,6 @@
 /* the station with a broken clock; the window itself is the one of the scales (80_scales.css) */
 .st-num text { text-anchor: middle; dominant-baseline: central; font-weight: 700; fill: #2e2a26; }
+.st-num .st-min { fill: #c23a2d; }
 .st-clock { cursor: grab; outline: none; }
 .st-clock:focus-visible > circle:first-of-type { stroke: #fff; stroke-width: 6; }
 .st-hand path, .st-ghost path { stroke: rgba(255, 255, 255, .7); stroke-width: 1.5; }

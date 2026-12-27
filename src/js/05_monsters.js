@@ -237,6 +237,11 @@ var MonArt = (function () {
     return true;
   }
   function key(i) { return 'm' + (i < 10 ? '0' : '') + i; }
+  /* how far the standing picture reaches from the feet: left, right, up, down; null while the file is on its way */
+  function reach(i) {
+    var m = M && M[key(i)], u = 54 / 330;
+    return m ? [m[0] * u, (m[2] - m[0]) * u, m[1] * u, (m[3] - m[1]) * u] : null;
+  }
   setTimeout(warm, 0);
-  return { draw: draw, warm: warm, key: key };
+  return { draw: draw, warm: warm, key: key, reach: reach };
 })();

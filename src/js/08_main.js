@@ -12,14 +12,14 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.97';
+  var GAME_VERSION = '2.98';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
   /* the site of the game: the privacy policy and the deletion page live there */
   var SITE_URL = 'https://darkhelgi.github.io/Magic-Path/';
   var CONTACT_MAIL = 'magicpath.game@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
-  var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, CHEST_SLIPS = 4, CHEST_WANDS = 0.5, HOLD_MS = 5000;
+  var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, CHEST_SLIPS = 4, CHEST_WANDS = 0.5, HOLD_MS = 5000, HINT_MS = 2500;
   /* level 1 counts up to 10, each next level adds 5; three passed forests open the next level */
   /* Age stages (2.27): 1 — 3 years, 2 — 4 years, 3 — 5 years, 4 — 6–7 years (first grade), 5 — 8+ (for now as stage 4).
      Stages 1–2 count small sums on pictures; stage 2 also meets the first letters. */
@@ -5194,18 +5194,35 @@
     $('parents-body').innerHTML = '';
     if (cameFrom && cameFrom.focus) cameFrom.focus();
   }
-  /* the parents' page opens only after the button is held for five seconds */
+  /* the parents' page opens only after the button is held for five seconds; a press let go too early
+     leaves the words "hold for 5 seconds" on the button for a while (2.98) */
   (function () {
-    var btn = $('btn-parents'), label = $('parents-label'), timer = 0;
+    var btn = $('btn-parents'), label = $('parents-label'), timer = 0, hint = 0;
+    function plain() { clearTimeout(hint); hint = 0; btn.classList.remove('is-holding', 'is-armed'); label.textContent = tr('Родителям'); }
     function start() {
       if (timer) return;
-      btn.classList.add('is-holding'); label.textContent = tr('Держите 5 секунд');
-      timer = setTimeout(function () { stop(); openParents(); }, HOLD_MS);
+      plain(); btn.classList.add('is-holding'); label.textContent = tr('Держите 5 секунд');
+      timer = setTimeout(function () { timer = 0; plain(); deafClick(); openParents(); }, HOLD_MS);
     }
     function stop() {
       if (!timer) return;
       clearTimeout(timer); timer = 0;
-      btn.classList.remove('is-holding'); label.textContent = tr('Родителям');
+      btn.classList.remove('is-holding'); btn.classList.add('is-armed'); hint = setTimeout(plain, HINT_MS);
+    }
+    /* The page opens under a finger (or an Enter key) that is still down. Letting go is a click for the browser, and it
+       lands on whatever lies there now: since 2.90 that was "back to the game", and the page shut at once.
+       So clicks are not heard until the press is over. */
+    function deafClick() {
+      var off = 0;
+      function mute(e) { e.preventDefault(); e.stopPropagation(); }
+      function up() { clearTimeout(off); off = setTimeout(end, 350); }
+      function end() {
+        clearTimeout(off);
+        document.removeEventListener('click', mute, true); document.removeEventListener('pointerdown', end, true);
+        ['pointerup', 'pointercancel', 'keyup'].forEach(function (ev) { document.removeEventListener(ev, up, true); });
+      }
+      document.addEventListener('click', mute, true); document.addEventListener('pointerdown', end, true);
+      ['pointerup', 'pointercancel', 'keyup'].forEach(function (ev) { document.addEventListener(ev, up, true); });
     }
     btn.addEventListener('pointerdown', start);
     ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(function (ev) { btn.addEventListener(ev, stop); });

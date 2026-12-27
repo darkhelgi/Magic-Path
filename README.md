@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.97** (новый игрок сразу видит игру на языке своего браузера). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.98** (кнопка «Родителям» снова открывает страницу, и страница не закрывается сама). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -101,6 +101,7 @@ node tests/drill.js dist/index.html he 7 shots/drill      # трудная бу�
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
 node tests/potion.js dist/index.html ru 7 shots/potion         # рецепт зелья (ru или he, возраст 5–8, потом уровень, ширина, высота, drag); WALK=1 доходит до домика по тропинке
 node tests/home.js dist/index.html ru shots/home              # первая страница: карта, полка, мини-игры на семи размерах экрана (ru или he)
+node tests/hold.js dist/index.html ru shots/hold              # кнопка «Родителям»: удержание мышью, пальцем и клавишей на шести экранах (ru или he)
 node tests/board.js dist/index.html ru shots/board            # доска героев: все дети нарисованы и каждый в своей одежде (ru или he)
 node tests/puzzle.js dist/index.html ru 3 shots/puzzle         # пазлы: правила роста, пять пазлов подряд пальцем и касаниями (ru или he, возраст 3–4; дальше ширина, высота, число частей)
 node tests/station_path.js dist/index.html ru 7 shots/station  # станция со сломанными часами на тропинке, рост уровня и 7:40 (ru или he, возраст 7 или 8; дальше ширина, высота)

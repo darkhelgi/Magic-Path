@@ -1,4 +1,4 @@
-// The diary of adventures (2.84): the monsters by the place where they live, met ones with a name and a story, the others as shapes;
+// The diary of adventures (2.85): the monsters by the place where they live, met ones with a name and a story, the others as shapes;
 // turning the pages by the arrows and by a finger, the tab of potions, everything stays inside the screen without scrolling.
 // Without window.Potion in the game a stand-in takes its place here (POTION=off: checks that the tab is absent then).
 // [POTION=off] [DPR=2] node tests/diary.js dist/index.html ru 6 [shots/diary] [width] [height]

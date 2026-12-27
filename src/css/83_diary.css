@@ -1,4 +1,4 @@
-/* the diary of adventures (2.84): an open notebook lying over the forest; the forest strip gives its place to the book */
+/* the diary of adventures (2.85): an open notebook lying over the forest; the forest strip gives its place to the book */
 #app:has(.diary) .scene, #app:has(.diary) #panel { grid-row: 2 / 4; grid-column: 1; }
 #app:has(.diary) #panel { position: relative; grid-template-rows: minmax(100%, 1fr); padding: 10px 16px 16px; background: rgba(12, 34, 28, .74); }
 .diary { --paper: #f8eccb; --pen: #4a2c16; --thin: rgba(74, 44, 22, .3); width: min(100%, 1180px); align-self: stretch; min-height: 250px; display: grid; grid-template-rows: auto minmax(0, 1fr); }

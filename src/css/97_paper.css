@@ -237,6 +237,8 @@ table.week th, table.week td { border-bottom-color: #e2c78e; }
   #app[data-phase="who"] #panel { margin: -6px 2px 2px; max-height: 100%; padding: 24px 20px 20px; }
   #panel .player { min-width: 94px; padding: 8px 6px; } .kid-face { width: 72px; height: 72px; }
   #app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) #panel { margin: -5px 2px 2px; padding: 20px 20px 16px; border-image-width: 32px; }
+  #app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) { grid-template-rows: auto minmax(130px, 34%) minmax(0, 1fr); }
+  body.is-soft .answer { min-height: 128px; } body:not(.is-soft) .answer { min-height: 104px; }
   :is(.exitbox .ecard2, .findbox .fcard, .bugcard) { padding: 6px 2px; border-width: 24px; border-image-width: 36px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {

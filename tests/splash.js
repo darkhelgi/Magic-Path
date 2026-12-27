@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   const res = { errs: [], failed: [] };
   const sizes = { desk: [1366, 768], wide: [1920, 1080], tablet: [1280, 800], upright: [800, 1280], phone: [390, 844], small: [360, 640], lying: [844, 390] };
   await Promise.all(Object.entries(sizes).map(async ([n, [width, height]]) => {
-    const c = await b.newContext({ viewport: { width, height } }), p = await c.newPage();
+    const c = await b.newContext({ locale: 'ru-RU', viewport: { width, height } }), p = await c.newPage();
     p.on('pageerror', e => res.errs.push(n + ': ' + e));
     const look = async name => {
       const bad = await p.evaluate(() => {

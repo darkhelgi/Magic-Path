@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   const [file, lang, out, width, height, how] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const ctx = await b.newContext({ viewport: { width: +(width || 1280), height: +(height || 800) }, hasTouch: how !== 'mouse' });
+  const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: +(width || 1280), height: +(height || 800) }, hasTouch: how !== 'mouse' });
   const p = await ctx.newPage(), errs = [], bad = []; p.on('pageerror', e => errs.push(String(e)));
   const ok = (c, t) => { if (!c) bad.push(t); };
   await p.addInitScript(() => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); }; });

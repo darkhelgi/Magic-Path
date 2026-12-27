@@ -9,7 +9,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-')), tmp = path.join(dir, 'index.html');
   fs.writeFileSync(tmp, html.replace(mark, () => '  window.__t = function (c) { return eval(c); };\n' + mark));
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: +(width || 1280), height: +(height || 800) }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: +(width || 1280), height: +(height || 800) }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   const ok = (c, m) => { if (!c) bad.push(m); };
   await p.addInitScript(() => { try { localStorage.setItem('zl-lang', 'ru'); localStorage.setItem('zl-myvoice', 'off'); } catch (e) {} });

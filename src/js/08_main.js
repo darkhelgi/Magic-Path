@@ -19,7 +19,7 @@
   /* the site of the game: the privacy policy and the deletion page live there */
   var SITE_URL = 'https://darkhelgi.github.io/Magic-Path/';
   var CONTACT_MAIL = 'magicpath.game@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
-  var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, HOLD_MS = 5000, HINT_MS = 2500;
+  var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, CHEST_SLIPS = 4, CHEST_WANDS = 0.5, HOLD_MS = 5000, HINT_MS = 2500;
   /* level 1 counts up to 10, each next level adds 5; three passed forests open the next level */
   /* Age stages (2.27): 1 — 3 years, 2 — 4 years, 3 — 5 years, 4 — 6–7 years (first grade), 5 — 8+ (for now as stage 4).
      Stages 1–2 count small sums on pictures; stage 2 also meets the first letters. */
@@ -90,7 +90,7 @@
   function fresh() {
     return { phase: 'start', level: 1, opened: 0, done: 0, total: BASE, errors: 0, right: 0, gloom: 0, streak: 0,
       history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, born: Date.now(), signBack: null, found: null, redo: [], drillAt: DRILL_FIRST, drills: 0,
-      miss: 0, run: 0, mount: null };
+      miss: 0, run: 0, mount: null, wands: 0 };
   }
   var S = fresh();
   var run = 0;
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station', 'potion'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station', 'potion', 'chest'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -212,7 +212,7 @@
   if (DB.current && kidsOf().indexOf(DB.players.filter(function (q) { return q.id === DB.current; })[0]) < 0) DB.current = '';
   var P = DB.current ? clean(DB.data[DB.current]) : blank();
   tr.girl = function () { return !!(P && P.hero && P.hero.gender === 'girl'); };
-  function store() { return Saves.write(DB); }
+  function store() { keepLang(); return Saves.write(DB); }
   function save() { if (DB.current) { DB.data[DB.current] = P; store(); } }
   function playerName() {
     for (var i = 0; i < DB.players.length; i++) if (DB.players[i].id === DB.current) return DB.players[i].name;
@@ -3441,7 +3441,7 @@
         }).join('') + '</div></div>';
     });
     if (Hero.Paint.rigOn) {
-      /* the rig's wardrobe as pictures: each tile shows the hero wearing that thing; an empty tile takes it off */
+      /* the rig's wardrobe as pictures: a hat or a thing for the hand by itself (2.96), an outfit on the hero; an empty tile takes it off */
       var RM = Hero.Paint.meta('rg_rig'), RS = rigInit(), EQ = Hero.Paint.rigEq(), mine = function (it) { return !RS || RS.owned.indexOf(it.id) >= 0; };
       var HI = Hero.Paint.meta('rg_h_info');
       var W8i = h.gender !== 'girl' ? Hero.Paint.meta('rg_w8_info') : null, G8i = h.gender === 'girl' ? Hero.Paint.meta('rg_g8_info') : null;
@@ -3490,6 +3490,7 @@
     function repaint() {
       Hero.paint(big, h, 'full');
       Array.prototype.forEach.call(panel.querySelectorAll('canvas.ptile'), function (c) {
+        if (c.hasAttribute('data-thing')) { drawThing(c, { id: c.getAttribute('data-thing'), slot: c.getAttribute('data-slot') }); return; }
         Hero.paint(c, JSON.parse(c.getAttribute('data-h')), c.getAttribute('data-f'));
       });
     }
@@ -3532,8 +3533,11 @@
       }
       if (!b.classList.contains('is-text') && !b.classList.contains('is-swatch')) {
         var c = document.createElement('canvas');
-        c.className = 'ptile'; c.setAttribute('data-h', JSON.stringify(copy)); c.setAttribute('data-f', focus);
-        b.appendChild(c);
+        if (row === 'rigeq' && (rs === 'hat' || rs === 'prop')) {
+          if (rid && thingKey({ id: rid, slot: rs })) { c.setAttribute('data-thing', rid); c.setAttribute('data-slot', rs); }
+          else if (!rid) { b.innerHTML = '<svg class="pnone" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><path d="M13 35 35 13"/></svg>'; c = null; }
+        }
+        if (c) { c.className = 'ptile'; c.setAttribute('data-h', JSON.stringify(copy)); c.setAttribute('data-f', focus); b.appendChild(c); }
       }
       b.addEventListener('click', function () {
         if (row === 'gender') {
@@ -4247,12 +4251,38 @@
     if (R.owned.indexOf(it.id) < 0) R.owned.push(it.id);
     R.eq[it.slot] = it.id; Hero.Paint.useEq(R.eq); save();
   }
-  var READ_WORD = {"p": {"lantern": ["фонарь", "פָּנָס"], "torch": ["факел", "לַפִּיד"], "scroll": ["свиток", "מְגִלָּה"], "magnifier": ["лупа", "זְכוּכִית"], "key": ["ключ", "מַפְתֵּחַ"], "compass": ["компас", "מַצְפֵּן"], "map": ["карта", "מַפָּה"], "wand": ["палочка", "שַׁרְבִיט"], "net": ["сачок", "רֶשֶׁת"], "bottle": ["бутылка", "בַּקְבּוּק"], "umbrella": ["зонтик", "מִטְרִיָּה"], "fishing_rod": ["удочка", "חַכָּה"], "sword": ["меч", "חֶרֶב"], "flower": ["ромашка", "פֶּרַח"], "lollipop": ["леденец", "סֻכָּרִיָּה"], "shield": ["щит", "מָגֵן"], "butterfly_jar": ["бабочка", "פַּרְפַּר"], "spyglass": ["труба", "מִשְׁקֶפֶת"], "bell": ["колокол", "פַּעֲמוֹן"], "feather": ["перо", "נוֹצָה"], "balloon": ["шарик", "בָּלוֹן"], "pinwheel": ["вертушка", "שַׁבְשֶׁבֶת"], "carrot": ["морковка", "גֶּזֶר"], "book": ["книжка", "סֵפֶר"], "teddy": ["мишка", "דֻּבִּי"], "basket": ["корзинка", "סַל"], "watering_can": ["лейка", "מַזְלֵף"], "apple": ["яблоко", "תַּפּוּחַ"], "flute": ["дудочка", "חָלִיל"], "crystal": ["кристалл", "גָּבִישׁ"]}, "hat": {"boy": {"hat_01": ["кепка", "כּוֹבַע"], "hat_02": ["кепка", "כּוֹבַע"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["шляпа", "מִגְבַּעַת"], "hat_07": ["шапка", "כּוֹבַע"], "hat_08": ["ушанка", "כּוֹבַע חֹרֶף"]}, "girl": {"hat_01": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_02": ["берет", "כּוּמְתָּה"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["берет", "כּוּמְתָּה"], "hat_07": ["шляпа", "מִגְבַּעַת"], "hat_08": ["шапка", "כּוֹבַע חֹרֶף"]}}, "o": {"o01": ["исследователь", "חוֹקֵר"], "o02": ["рыцарь", "אַבִּיר"], "o03": ["пират", "פִּירָט"], "o04": ["волшебник", "קוֹסֵם"], "o05": ["зима", "חֹרֶף"], "o06": ["дождик", "גֶּשֶׁם"], "o07": ["спорт", "סְפּוֹרְט"], "o08": ["ковбой", "קָאוּבּוֹי"], "o09": ["космонавт", "אַסְטְרוֹנָאוּט"], "o10": ["лучник", "קַשָּׁת"], "o11": ["пижама", "פִּיגָ׳מָה"], "o12": ["праздник", "חַג"], "o13": ["исследовательница", "חוֹקֶרֶת"], "o14": ["принцесса", "נְסִיכָה"], "o15": ["фея", "פֵּיָה"], "o16": ["волшебница", "קוֹסֶמֶת"], "o17": ["зима", "חֹרֶף"], "o18": ["дождик", "גֶּשֶׁם"], "o19": ["спорт", "סְפּוֹרְט"], "o20": ["лето", "קַיִץ"], "o21": ["космонавт", "אַסְטְרוֹנָאוּטִית"], "o22": ["лучница", "קַשָּׁתִית"], "o23": ["пижама", "פִּיגָ׳מָה"], "o24": ["балерина", "בָּלֶרִינָה"]}};
+  var READ_WORD = {"p": {"lantern": ["фонарь", "פָּנָס"], "torch": ["факел", "לַפִּיד"], "scroll": ["свиток", "מְגִלָּה"], "magnifier": ["лупа", "זְכוּכִית"], "key": ["ключ", "מַפְתֵּחַ"], "compass": ["компас", "מַצְפֵּן"], "map": ["карта", "מַפָּה"], "wand": ["палочка", "שַׁרְבִיט"], "net": ["сачок", "רֶשֶׁת"], "bottle": ["бутылка", "בַּקְבּוּק"], "umbrella": ["зонтик", "מִטְרִיָּה"], "fishing_rod": ["удочка", "חַכָּה"], "sword": ["меч", "חֶרֶב"], "flower": ["ромашка", "פֶּרַח"], "lollipop": ["леденец", "סֻכָּרִיָּה"], "shield": ["щит", "מָגֵן"], "butterfly_jar": ["бабочка", "פַּרְפַּר"], "spyglass": ["труба", "מִשְׁקֶפֶת"], "bell": ["колокол", "פַּעֲמוֹן"], "feather": ["перо", "נוֹצָה"], "balloon": ["шарик", "בָּלוֹן"], "pinwheel": ["вертушка", "שַׁבְשֶׁבֶת"], "carrot": ["морковка", "גֶּזֶר"], "book": ["книжка", "סֵפֶר"], "teddy": ["мишка", "דֻּבִּי"], "basket": ["корзинка", "סַל"], "watering_can": ["лейка", "מַזְלֵף"], "apple": ["яблоко", "תַּפּוּחַ"], "flute": ["дудочка", "חָלִיל"], "crystal": ["кристалл", "גָּבִישׁ"], "drum": ["барабан", "תֹּף"], "guitar": ["гитара", "גִּיטָרָה"], "kite": ["змей", "עֲפִיפוֹן"], "top": ["юла", "סְבִיבוֹן"], "flag": ["флаг", "דֶּגֶל"], "bucket": ["ведро", "דְּלִי"], "shovel": ["лопата", "אֵת"], "brush": ["кисть", "מִכְחוֹל"], "broom": ["метла", "מַטְאֲטֵא"], "hammer": ["молоток", "פַּטִּישׁ"], "mushroom": ["гриб", "פִּטְרִיָּה"], "rose": ["роза", "וֶרֶד"], "leaf": ["лист", "עָלֶה"], "shell": ["ракушка", "צֶדֶף"], "pumpkin": ["тыква", "דְּלַעַת"], "cup": ["кубок", "גָּבִיעַ"], "mirror": ["зеркало", "מַרְאָה"], "clock": ["часы", "שָׁעוֹן"], "gift": ["подарок", "מַתָּנָה"], "icecream": ["мороженое", "גְּלִידָה"]}, "hat": {"boy": {"hat_01": ["кепка", "כּוֹבַע"], "hat_02": ["кепка", "כּוֹבַע"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["шляпа", "מִגְבַּעַת"], "hat_07": ["шапка", "כּוֹבַע"], "hat_08": ["ушанка", "כּוֹבַע חֹרֶף"]}, "girl": {"hat_01": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_02": ["берет", "כּוּמְתָּה"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["берет", "כּוּמְתָּה"], "hat_07": ["шляпа", "מִגְבַּעַת"], "hat_08": ["шапка", "כּוֹבַע חֹרֶף"]}}, "o": {"o01": ["исследователь", "חוֹקֵר"], "o02": ["рыцарь", "אַבִּיר"], "o03": ["пират", "פִּירָט"], "o04": ["волшебник", "קוֹסֵם"], "o05": ["зима", "חֹרֶף"], "o06": ["дождик", "גֶּשֶׁם"], "o07": ["спорт", "סְפּוֹרְט"], "o08": ["ковбой", "קָאוּבּוֹי"], "o09": ["космонавт", "אַסְטְרוֹנָאוּט"], "o10": ["лучник", "קַשָּׁת"], "o11": ["пижама", "פִּיגָ׳מָה"], "o12": ["праздник", "חַג"], "o13": ["исследовательница", "חוֹקֶרֶת"], "o14": ["принцесса", "נְסִיכָה"], "o15": ["фея", "פֵּיָה"], "o16": ["волшебница", "קוֹסֶמֶת"], "o17": ["зима", "חֹרֶף"], "o18": ["дождик", "גֶּשֶׁם"], "o19": ["спорт", "סְפּוֹרְט"], "o20": ["лето", "קַיִץ"], "o21": ["космонавт", "אַסְטְרוֹנָאוּטִית"], "o22": ["лучница", "קַשָּׁתִית"], "o23": ["пижама", "פִּיגָ׳מָה"], "o24": ["балерина", "בָּלֶרִינָה"]}};
   /* the short word a first grader reads for a find: "меч", not "Деревянный меч" */
   function hasWord(o) { var g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl'; return !!(READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id]); }
   function readWord(o) {
     var i = LANG === 'he' ? 1 : 0, g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl', w = READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id];
     return w ? w[i] : tr(o.name);
+  }
+  /* 2.96: a thing is shown by itself, not on a piece of the hero: what the hand holds and the hat alone,
+     only an outfit on the whole hero. True when there was something to draw */
+  function thingKey(it) {
+    var k = it.slot === 'prop' ? 'rg_p_' + it.id : it.slot === 'hat' ? 'r2_' + (P && P.hero && P.hero.gender === 'girl' ? 'girl' : 'boy') + '_item_' + it.id : '';
+    return k && Hero.Paint.meta(k) ? k : '';
+  }
+  function drawThing(pc, it) {
+    var key = thingKey(it), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!key) {
+      var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = '';
+      if (it.slot) { hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id; }
+      Hero.paint(pc, hh, 'full'); return true;
+    }
+    var m = Hero.Paint.meta(key), im = Hero.Paint.pic(key + '_f'), c = pc.getContext('2d');
+    /* sharp on any screen; a canvas whose height follows from its own size keeps that size */
+    if (!pc.closest('.is-pics') && pc.clientWidth) { pc.width = Math.round(pc.clientWidth * dpr); pc.height = Math.round(pc.clientHeight * dpr); }
+    c.clearRect(0, 0, pc.width, pc.height); if (!im) return false;
+    var pad = pc.width * 0.125, k = Math.min((pc.width - pad) / m.w, (pc.height - pad) / m.h);
+    c.imageSmoothingQuality = 'high'; c.drawImage(im, (pc.width - m.w * k) / 2, (pc.height - m.h * k) / 2, m.w * k, m.h * k);
+    return true;
+  }
+  /* the pictures decode a little later on a tablet: drawn again until they are there */
+  function showThing(pc, it) {
+    var tries = 0;
+    (function again() { drawThing(pc, it); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
   }
   /* ages 3–4 cannot read yet (2.61): the narrator names the find and the child taps the same picture among three;
      a miss only takes the wrong picture away, so the find is never lost */
@@ -4281,21 +4311,10 @@
       }).join('') + '</div></div>';
     document.body.appendChild(box); settle(box.querySelector('.fwords'));
     var pc = $('find-pic'), tries = 0;
-    /* a thing for the hand is shown by itself, big; a hat or an outfit on the hero */
-    function drawPic(pc, it) {
-      if (it.slot !== 'prop') {
-        var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id;
-        Hero.paint(pc, hh, it.slot === 'outfit' ? 'full' : 'rg_' + it.slot); return;
-      }
-      var m = Hero.Paint.meta('rg_p_' + it.id), im = m && Hero.Paint.pic('rg_p_' + it.id + '_f'), c = pc.getContext('2d');
-      c.clearRect(0, 0, pc.width, pc.height); if (!im) return;
-      var k = Math.min((pc.width - 30) / m.w, (pc.height - 30) / m.h);
-      c.imageSmoothingQuality = 'high'; c.drawImage(im, (pc.width - m.w * k) / 2, (pc.height - m.h * k) / 2, m.w * k, m.h * k);
-    }
     (function again() {
       if (!pc.isConnected) return;
-      drawPic(pc, it);
-      Array.prototype.forEach.call(box.querySelectorAll('.fword canvas'), function (c, i) { drawPic(c, picks[i]); });
+      drawThing(pc, it);
+      Array.prototype.forEach.call(box.querySelectorAll('.fword canvas'), function (c, i) { drawThing(c, picks[i]); });
       if (++tries < 10) setTimeout(again, tries < 4 ? 250 : 700);
     })();
     function ask() {
@@ -4450,7 +4469,7 @@
     var won = S.phase === 'won', n = Math.min(passedAt(S.level), FORESTS), he = LANG === 'he';
     var prize = '', signs = '', goal = '', hint = '';
     if (won) {
-      /* what the chest gave: the hero wearing it (or riding it), with one word */
+      /* what the chest gave: the thing itself (or the hero on the animal), with one word */
       if (S.mount || S.found) {
         var what = S.mount ? S.mount.name : S.found.name;
         var say = S.mount ? tr('Вот это удача! В сундуке ездовое животное: ') + tr(what) + '!' : tr('В сундуке нашлась новая вещь: ') + tr(what) + '!';
@@ -4459,9 +4478,10 @@
         prize = chip(ico('open') + '<b style="font-size:2rem">' + S.opened + '</b>', tr('Открыт уровень ') + S.opened + (ST <= 2 ? '' : tr(': примеры до ') + levelMax(S.opened)) + '!', 'prize');
       }
       if ((S.found || S.mount) && S.opened) prize += chip(ico('open') + '<b style="font-size:1.6rem">' + S.opened + '</b>', tr('Открыт уровень ') + S.opened + '.');
-    } else {
-      var wands = ''; for (var w = 0; w < WANDS_PER_CHEST; w++) wands += ico('wand');
-      prize = chip(ico('chest') + wands, tr('Зато в сундуке ') + WANDS_PER_CHEST + tr(' палочки-выручалочки. Каждая убирает один неверный ответ.'), 'prize');
+    }
+    if (S.wands) {
+      var wands = ''; for (var w = 0; w < S.wands; w++) wands += ico('wand');
+      prize += chip(ico('chest') + wands, won ? wandsGot(S.wands) : tr('Зато в сундуке ') + S.wands + tr(' палочки-выручалочки. Каждая убирает один неверный ответ.'), 'prize');
     }
     /* a new rank (2.28) */
     if (S.rankUp) prize += chip('<b class="rank-ico">' + S.rankUp.icon + '</b><b>' + tr(S.rankUp.name) + '</b>',
@@ -4530,15 +4550,11 @@
     });
     var pc = $('end-prize');
     if (pc) {
-      var hh = JSON.parse(JSON.stringify(P.hero)), foc = 'full';
-      if (S.mount) hh.mount = S.mount.id;
-      else if (S.found && S.found.slot && Hero.Paint.rigOn) {
-        /* the new thing is shown on the hero standing on the ground, even when the hero rides */
-        hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[S.found.slot] = S.found.id;
-        foc = S.found.slot === 'outfit' ? 'full' : 'rg_' + S.found.slot;
-      }
-      var tries = 0;
-      (function again() { Hero.paint(pc, hh, foc); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
+      if (S.mount || !(S.found && S.found.slot && Hero.Paint.rigOn)) {
+        var hh = JSON.parse(JSON.stringify(P.hero)), tries = 0;
+        if (S.mount) hh.mount = S.mount.id;
+        (function again() { Hero.paint(pc, hh, 'full'); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
+      } else showThing(pc, S.found);
     }
     if (S.found || S.mount) $('btn-hero').addEventListener('click', function () { renderHero(); });
     $('btn-levels').addEventListener('click', toStart);
@@ -4627,6 +4643,7 @@
             '<button type="button" class="tool" id="btn-import-ok"><span>' + (he ? 'כן, לטעון' : 'Да, загрузить') + '</span></button>';
           $('btn-import-ok').addEventListener('click', function () {
             if (!pending) return;
+            keepLang();
             if (!Saves.write(pending)) {
               note.textContent = he ? 'לא נטען: אין מקום בדפדפן. הנתונים הקודמים נשארו.' : 'Не загрузилось: в браузере нет места. Прежние данные остались.';
               return;
@@ -6657,7 +6674,7 @@
     if (got) { P.balloons.items = (P.balloons.items | 0) + 1; save(); }
     return got;
   }
-  /* a new thing for the hero, shown on the hero; null when everything is already found */
+  /* a new thing for the hero; null when everything is already found */
   function thingPrize() {
     var it = award();
     if (!it) return null;
@@ -6667,12 +6684,7 @@
     var name = tr(it.name);
     return { html: '<div class="bl-prize"><canvas width="200" height="250"></canvas><b>' + esc(name) + '</b></div>',
       say: (LANG === 'he' ? 'וְהִנֵּה פְּרָס: ' : 'А вот и подарок: ') + name + '!',
-      paint: function (card) {
-        var pc = card.querySelector('canvas'), hh = JSON.parse(JSON.stringify(P.hero)), foc = 'full';
-        if (rig && it.slot) { hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id; }
-        var tries = 0;
-        (function again() { Hero.paint(pc, hh, foc); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
-      } };
+      paint: function (card) { showThing(card.querySelector('canvas'), it); } };
   }
   function runBalloons(prize, own) {
     var gm = own || balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
@@ -7107,6 +7119,13 @@
     newTask();
   }
 
+  /* 2.96: what waits in the chest at the end of a passed path. With four mistakes or fewer it is always a new thing;
+     with more it is half the time three wands, which take wrong answers away, but never on two paths in a row.
+     Wands also come when every thing is already found. Tests may set window.TROPINKA_WANDS_P */
+  function chestThing() {
+    var p = typeof window.TROPINKA_WANDS_P === 'number' ? window.TROPINKA_WANDS_P : CHEST_WANDS;
+    return S.errors <= CHEST_SLIPS || !!(P.chest && P.chest.w) || Math.random() >= p;
+  }
   function finish(mine) {
     wait(reduceMotion ? 100 : 700).then(function () {
       if (mine !== run) return;
@@ -7118,7 +7137,9 @@
         P.sinceMount++;
         P.clean = S.errors <= CLEAN_SLIPS ? P.clean + 1 : 0;
         P.perfect = S.errors === 0 ? P.perfect + 1 : 0;
-        S.found = award();
+        S.found = chestThing() ? award() : null;
+        S.wands = S.found ? 0 : WANDS_PER_CHEST;
+        P.wands += S.wands; P.chest = { w: S.wands ? 1 : 0 };
         S.mount = awardMount(S.level);
         if (S.mount) { P.clean = 0; if (S.mount.need >= CLEAN_FOR_RARE) P.perfect = 0; }
         if (ST <= 2) {
@@ -7130,7 +7151,7 @@
         } else P.passed[S.level] = (P.passed[S.level] || 0) + 1;
         if (ST > 2 && S.level === P.level && levelReady(S.level) && P.level < LEVELS) S.bossDue = true;
         P.fails[S.level] = 0;
-      } else { P.wands += WANDS_PER_CHEST; P.clean = 0; P.perfect = 0; P.fails[S.level] = (P.fails[S.level] || 0) + 1; }
+      } else { S.wands = WANDS_PER_CHEST; P.wands += S.wands; P.clean = 0; P.perfect = 0; P.fails[S.level] = (P.fails[S.level] || 0) + 1; }
       S.dayPaths = ++today().n;
       var rk = rankOf(xpOf(P));
       /* a player from before 2.28 gets the rank already earned without a celebration */
@@ -7153,7 +7174,7 @@
         Sfx.fanfare();
         endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') + (S.errors ? ' ' + effort('win') : '').replace(/^ $/, '') +
           (S.mount ? tr(' Вот это удача! В сундуке ездовое животное: ') + tr(S.mount.name) + '!'
-            : S.found ? tr(' В сундуке нашлась новая вещь: ') + tr(S.found.name) + '!' : tr(' В сундуке золотая звезда.')) +
+            : S.found ? tr(' В сундуке нашлась новая вещь: ') + tr(S.found.name) + '!' : ' ' + wandsGot(S.wands)) +
           (S.opened ? tr(' Открыт уровень ') + S.opened + (ST <= 2 ? '' : tr(': примеры до ') + levelMax(S.opened)) + '!' : ''));
       } else {
         Sfx.magic();

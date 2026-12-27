@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path');
   const root = path.resolve(__dirname, '..'), out = {};
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   for (const lang of ['ru', 'he']) {
-    const p = await b.newPage();
+    const p = await b.newPage({ locale: 'ru-RU' });
     await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {} }, lang);
     await p.goto('file://' + path.join(root, 'dist', 'index.html'));
     await p.waitForFunction(() => window.__tropinkaVoiceLines && window.Hero && Hero.Paint.meta('rg_rig'), null, { timeout: 60000 });

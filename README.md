@@ -83,6 +83,7 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 ```
 node tests/splash.js dist/index.html ru shots/splash          # заставка первой страницы: форма не закрывает детей и пещеру (ru или he)
 node tests/pause.js dist/index.html ru 3                      # новое задание полсекунды не принимает ответа
+node tests/lang.js dist/index.html                            # язык нового игрока по браузеру, выбранный кнопкой язык остаётся
 node tests/exit.js dist/index.html ru shots/exit              # окно выхода и возврат на заглавный экран
 node tests/tasks.js src/js                                   # генерация заданий, без браузера
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
@@ -118,6 +119,9 @@ node tests/android.js <файл .apk>                             # само п�
 
 Первого игрока игра создаёт только после аккаунта родителя. Тесты делают его строкой `await require('./parent')(p);`
 перед вводом имени: аккаунт остаётся в браузере теста, на сервер ничего не уходит.
+
+Без выбранного языка игра открывается на языке браузера, поэтому тесты открывают страницу с `locale: 'ru-RU'`,
+а иврит включают сами.
 
 Вместо пути к файлу ботам можно дать адрес, например `http://localhost:8000/`.
 

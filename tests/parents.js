@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   const [file, lang, out] = process.argv.slice(2), bad = [], errs = [], ok = (c, m) => { if (!c) bad.push(m); };
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('off in the test')); });
   await p.goto('file://' + require('path').resolve(file)); await p.waitForSelector('#acc-new');
@@ -88,6 +88,7 @@ const { chromium } = require('playwright');
   await p.click('#ptab-settings'); await p.click('.kid-tab[data-kid="a"]'); await p.click('[data-fold="reset"] > summary');
   await p.fill('#reset-answer', '1'); await p.press('#reset-answer', 'Enter');
   ok(Object.keys((await saved()).data.a.tally).length > 0, 'a wrong sum must not reset');
+  await p.waitForTimeout(150); /* onSend() skips a second Enter that comes at once; no person types three digits that fast */
   const m = /(\d+) \+ (\d+)/.exec(await text('#reset-task'));
   await p.fill('#reset-answer', String(+m[1] + +m[2])); await p.press('#reset-answer', 'Enter');
   const d = (await saved()).data;

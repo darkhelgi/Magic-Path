@@ -11,7 +11,7 @@ const { chromium } = require('playwright'), fs = require('fs');
   const names = Object.keys(sizes).filter(n => !process.env.SIZES || process.env.SIZES.split(',').includes(n));
   await Promise.all(names.map(n => run(n, sizes[n]).catch(e => bad.push(n + ': ' + String(e).split('\n')[0]))));
   async function run(n, [width, height]) {
-    const ctx = await b.newContext({ viewport: { width, height }, hasTouch: true }), p = await ctx.newPage(), cdp = await ctx.newCDPSession(p);
+    const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width, height }, hasTouch: true }), p = await ctx.newPage(), cdp = await ctx.newCDPSession(p);
     p.on('pageerror', e => errs.push(n + ': ' + String(e).slice(0, 300)));
     await p.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('off in the test')); });
     await p.goto('http://127.0.0.1:' + web.address().port + '/'); await p.waitForSelector('#acc-mail');

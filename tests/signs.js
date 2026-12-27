@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 (async () => {
   const [file, lang, out] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   const errs = [], bad = [], ages = {}; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.addInitScript(() => {
     window.TROPINKA_BALLOONS_P = 1; window.__said = [];

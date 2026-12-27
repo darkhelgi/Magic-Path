@@ -8,7 +8,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   const code = async (to, kind) => { const l = (await dump()).mails.filter(m => m.to === to).pop(); ok(l && l.kind === kind, 'a letter of the kind ' + kind + ' to ' + to); return l ? l.code : ''; };
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   async function dev() {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); p.setDefaultTimeout(9000);
+    const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); p.setDefaultTimeout(9000);
     p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
     await p.addInitScript(u => { window.TROPINKA_CLOUD_URL = u; window.TROPINKA_CLOUD_KEY = 'test'; Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); }, url);
     await p.goto('file://' + path.resolve(file)); await p.waitForSelector('#acc-new');

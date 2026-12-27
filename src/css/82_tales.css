@@ -238,3 +238,52 @@ button.tcard:focus-visible { outline: 4px solid #ffd34d; outline-offset: 3px; }
 @keyframes ll-pop { from { transform: scale(0); } 45% { transform: scale(1.35); } 70% { transform: scale(.93); } }
 .is-still .ll-zoom, .is-still .ll-fly > g, .is-still .ll-star { animation: none !important; }
 @media (min-width: 641px) { .answers.is-three { grid-template-columns: repeat(3, 1fr); width: 76%; margin-left: auto; margin-right: auto; } }
+/* the tale about 7: seven steps up to the grandmother, a hammer and tea on the hill */
+.tl-walk, .tl-step, .tl-ham, .tl-cook, .tl-bis { transition: transform .8s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
+.tl-walk image, .tl-round image, .is-mouse image { transition: opacity .4s; }
+.tl-walk.is-sad .is-glad, .tl-walk.is-glad .is-sad, .tl-round.is-sad .is-glad, .tl-round.is-glad .is-sad, .tl-guest9.is-sad .is-glad, .tl-guest9.is-glad .is-sad { opacity: 0; }
+.tl-gran, .tl-tea, .tl-post { opacity: 0; pointer-events: none; transition: opacity .6s; }
+.is-gran .tl-gran, .is-tea .tl-tea { opacity: 1; pointer-events: auto; }
+.tl-post { fill: none; stroke: #b9823f; stroke-width: 13; stroke-linecap: round; }
+.tl-post.is-on { opacity: 1; transition-delay: .4s; }
+.tl-sack { transition: opacity .5s; }
+.is-tea .tl-sack { opacity: 0; }
+.do-knock { animation: tl-knock .4s ease-in; }
+@keyframes tl-knock { 45% { transform: translateY(-30px) rotate(26deg); } 75% { transform: rotate(-14deg); } }
+.do-slip { animation: tl-slip 1.9s ease-in-out; }
+@keyframes tl-slip { 18% { transform: translate(14px, -50px); } 26% { transform: translate(14px, -44px); } 50% { transform: translate(26px, -128px) rotate(4deg); } 58% { transform: translate(24px, -120px) rotate(-6deg); } 72% { transform: translate(0, 0) rotate(-8deg) scale(1.08, .86); } 84% { transform: translateY(-14px); } }
+.is-d7 .tl-ghost, .is-d9 .tl-ghost { filter: brightness(0) invert(1) drop-shadow(0 0 5px #7a5a1e) drop-shadow(0 0 12px #7a5a1e); }
+.is-d7 .tl-ghost.is-on, .is-d8 .tl-ghost.is-on, .is-d9 .tl-ghost.is-on, .is-d0 .tl-ghost.is-on { opacity: .85; animation: tl-lamp 1.4s ease-in-out infinite; }
+/* the tale about 8: a spider in shoes, spots of light for his legs, a fiddler and falling leaves */
+.tl-limb { fill: none; stroke: #85789a; stroke-width: 15; stroke-linecap: round; pointer-events: none; }
+.tl-limb.is-edge { stroke: #4c4450; stroke-width: 21; }
+.tl-spider { transition: opacity .3s; }
+.tl-spider.is-away, .tl-foot8.is-knot { opacity: 0; pointer-events: none; }
+.tl-foot8 { transition: opacity .3s; }
+.tl-guest8, .tl-yarn, .tl-maple, .tl-air8, .tl-spots { opacity: 0; pointer-events: none; transition: opacity .6s; }
+.is-hopper .is-fiddle, .is-party .tl-guest8 { opacity: 1; pointer-events: auto; }
+.is-knot .tl-yarn, .is-leaf .tl-maple, .is-d8.is-party .tl-air8 { opacity: 1; }
+.is-spots .tl-spots { opacity: .85; }
+.tl-spots { fill: #fff3b0; stroke: #ffd34d; stroke-width: 5; }
+.tl-air8 g g { animation: tl-leaf 5.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes tl-leaf { 0% { transform: translate(0, -260px) rotate(-30deg); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(190px, 160px) rotate(40deg); } 85% { opacity: 1; } 100% { transform: translate(-40px, 620px) rotate(-20deg); opacity: 0; } }
+/* the tale about 9: the oven, a board of biscuits, pale until they are baked */
+.tl-guest9, .tl-guest0, .tl-friend, .tl-board, .tl-table, .tl-plate { transition: opacity .5s; }
+.tl-friend, .tl-board, .tl-table, .tl-plate { opacity: 0; pointer-events: none; }
+.is-six .tl-friend, .is-board .tl-board, .is-table .tl-table, .is-plate .tl-plate { opacity: 1; pointer-events: auto; }
+.tl-cook image { filter: sepia(.3) saturate(.62) brightness(1.13) hue-rotate(-10deg); transition: filter 1.2s; }
+.is-hot .tl-cook image { filter: none; }
+.tl-steam { fill: #fff; opacity: 0; transition: opacity .8s; pointer-events: none; }
+.is-steam .tl-steam { opacity: .8; }
+.tl-steam circle { animation: tl-puff 3.3s linear infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes tl-puff { 0% { transform: translateY(0) scale(.5); opacity: 0; } 20% { opacity: .9; } 100% { transform: translate(26px, -150px) scale(1.9); opacity: 0; } }
+/* the tale about 0: a table by the reeds, a plate that becomes empty */
+.tl-bis.is-eaten { opacity: 0; pointer-events: none; transition: transform .7s cubic-bezier(.3, .7, .3, 1), opacity .15s .6s; }
+.is-d0 .tl-ghost { filter: brightness(0) invert(1) drop-shadow(0 0 5px #2f5f8a) drop-shadow(0 0 12px #2f5f8a); }
+.is-d8 .tl-ghost { filter: brightness(0) invert(1) drop-shadow(0 0 5px #7a5a1e) drop-shadow(0 0 12px #7a5a1e); }
+.tl-hero .do-roll { transform-origin: 50% 50%; animation: tl-roll 1.5s ease-in-out; }
+@keyframes tl-roll { 35% { transform: translateX(70px) rotate(150deg); } 70% { transform: translateX(40px) rotate(330deg); } 100% { transform: rotate(360deg); } }
+.is-draw .tl-hill, .is-draw .tl-roof, .is-draw .tl-spots, .is-draw .tl-oven, .is-draw .tl-steam { opacity: 0; }
+.tl-hill, .tl-roof, .tl-oven { transition: opacity .4s; }
+.is-still .tl-walk, .is-still .tl-step, .is-still .tl-ham, .is-still .tl-cook, .is-still .tl-bis { transition: none; }
+.is-still .tl-air8 g g, .is-still .tl-steam circle, .is-still .tl-ghost { animation: none !important; }

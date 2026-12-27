@@ -48,6 +48,21 @@ var Station = (function () {
     recent = recent.concat(q.t).slice(-4);
     return begin(q, r);
   }
+  /* The child chooses nothing: the age comes from the profile, the level begins with the simplest and grows by itself (Oleg, 27.12).
+     rec, kept in the profile: { g: games played, st: stage, l: level 1–4, s: run of easy (+) or hard (-) games }.
+     Two trains in a row without a mistake — a level up; two games in a row with three mistakes or more — a level back. */
+  var TOP = 4;
+  function level(rec, stage) { return rec && rec.st === stage && rec.l >= 1 ? Math.min(TOP, rec.l | 0) : 1; }
+  /* after a game; a surprise of 7:40 may be above the child's level, so it only counts as a game */
+  function grow(rec, stage, res) {
+    var l = level(rec, stage), s = rec.st === stage ? rec.s | 0 : 0;
+    if (!res.egg) {
+      if (!res.miss) s = Math.max(0, s) + 1; else if (res.miss >= 3) s = Math.min(0, s) - 1; else s = 0;
+      if (s >= 2) { l = Math.min(TOP, l + 1); s = 0; } else if (s <= -2) { l = Math.max(1, l - 1); s = 0; }
+    }
+    rec.g = (rec.g | 0) + 1; rec.st = stage; rec.l = l; rec.s = s;
+    return rec;
+  }
   /* a task with the given time, "h:mm" */
   function at(v, snap) { var p = v.split(':'); return begin({ t: mod(+p[0] * 60 + +p[1], 720), snap: snap || 5, from: null, late: 0 }, Math.random); }
 
@@ -433,6 +448,6 @@ var Station = (function () {
       scenery(); draw(); say(tx.ask); wake();
     });
   }
-  return { make: make, at: at, open: open, music: music, song: song, tune: TUNE, words: words, texts: texts, digits: digits };
+  return { make: make, level: level, grow: grow, at: at, open: open, music: music, song: song, tune: TUNE, words: words, texts: texts, digits: digits };
 })();
 if (typeof module !== 'undefined') module.exports = Station;

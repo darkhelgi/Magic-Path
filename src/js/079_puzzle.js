@@ -1,4 +1,4 @@
-/* "The puzzle" for the youngest (2.86): a painted picture is cut into three to ten parts, the child drags every part to its place.
+/* "The puzzle" for the youngest (2.84): a painted picture is cut into three to ten parts, the child drags every part to its place.
    A part let go near its place slips in by itself; a part put elsewhere glides back, nothing is lost. Tapping works too:
    a part, then its place. The number of parts grows with the child: Puzzle.note() looks at the last five puzzles.
    Puzzle.next(rec) chooses the puzzle, Puzzle.open(o) shows it, Puzzle.note(rec, res) writes the result down.

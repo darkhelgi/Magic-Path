@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.86';
+  var GAME_VERSION = '2.84';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -281,7 +281,7 @@
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
      every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45),
-     every puzzle put together 3 (2.86).
+     every puzzle put together 3 (2.84).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -2322,7 +2322,7 @@
       tr('<button type="button" class="go" id="btn-go">В путь!</button>') +
       (ST <= 2 ? '<div class="row">' + taleBtn + puzzleBtn + '</div>' : '') +
       tr('<div class="row"><button type="button" class="tool" id="btn-hero"><span>Мой герой</span></button>') +
-      (ST <= 2 ? '' : taleBtn) +
+      (ST <= 2 ? '' : taleBtn + puzzleBtn) +
       tr('<button type="button" class="tool" id="btn-rating"><span>Доска героев</span></button>') +
       '<button type="button" class="tool" id="btn-map"><span>' + (LANG === 'he' ? 'מַפָּה' : 'Карта') + '</span></button>' +
       '<button type="button" class="tool" id="btn-album"><span>' + (LANG === 'he' ? 'אַלְבּוֹם הַמִּפְלַצּוֹנִים' : 'Альбом монстриков') + '</span></button>' +
@@ -2330,7 +2330,7 @@
       '<p class="hint" id="idle-note" hidden></p>' +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
       '</section>';
-    if ($('btn-puzzle')) $('btn-puzzle').addEventListener('click', function () { Sfx.unlock(); Voice.stop(); puzzleTime(); });
+    $('btn-puzzle').addEventListener('click', function () { Sfx.unlock(); Voice.stop(); puzzleTime(); });
     if (taleBtn) $('btn-tales').addEventListener('click', function () { Voice.stop(); renderTales(); });
     $('btn-hero').addEventListener('click', function () { Voice.stop(); renderHero(); });
     $('btn-rating').addEventListener('click', function () { Voice.stop(); renderRating(); });
@@ -4997,7 +4997,7 @@
         '</div>') + '</div></section>';
   }
 
-  /* the puzzles (for the youngest): how many parts now, the time of the last ones, the steps passed */
+  /* the puzzles: how many parts now, the time of the last ones, the steps passed */
   function puzzleHtml(z) {
     var he = LANG === 'he', done = z.t.filter(function (e) { return e[2]; }), five = done.slice(-5), top = Math.max.apply(null, five.map(function (e) { return e[0]; }).concat(1));
     function secs(v) { return Math.round(v) + (he ? ' שנ׳' : ' с'); }
@@ -6730,19 +6730,19 @@
     runScales().then(function () { if (mine === run) newTask(); });
   }
   try { window.ZL_scales = function () { meetScales(run); }; } catch (e) {}   /* for the automatic checks */
-  /* ---------- the bigger games of the path (2.86) ----------
+  /* ---------- the bigger games of the path (2.84) ----------
      Balloons and the scales keep their places; of the paths without the scales every second one has one of these games,
      so about one path in three. from, to — the stages (1 — three years), test — a window variable for the automatic checks. */
   var PATH_GAME = 0.5;
   var PATH_GAMES = [
     { from: 1, to: 2, test: 'TROPINKA_PUZZLE_P', meet: function (mine) { meetPuzzle(mine); } }
   ];
-  /* ---------- the puzzle for the youngest (2.86), see 079_puzzle.js ----------
-     On the path and, five times a day, from the first page. A puzzle on the path may bring a thing for the hero.
+  /* ---------- the puzzle (2.84), see 079_puzzle.js ----------
+     On the path of the youngest and, five times a day, from the first page at any age. From five years on it starts with more parts. A puzzle on the path may bring a thing for the hero.
      P.puzzle is kept by Puzzle.note(): how many parts, the times, the pictures seen. */
-  var PUZZLES_A_DAY = 5, PUZZLE_PRIZE = 0.35;
+  var PUZZLES_A_DAY = 5, PUZZLE_PRIZE = 0.35, PUZZLE_OLDER = 6;
   function runPuzzle(own) {
-    var he = LANG === 'he', back = S.phase, rec = P.puzzle = Puzzle.fix(P.puzzle), z = Puzzle.next(rec), left = own ? PUZZLES_A_DAY - (today().pz | 0) - 1 : 0;
+    var he = LANG === 'he', back = S.phase, rec = P.puzzle = Puzzle.fix(P.puzzle || { n: ST > 2 ? PUZZLE_OLDER : Puzzle.LEAST }), z = Puzzle.next(rec), left = own ? PUZZLES_A_DAY - (today().pz | 0) - 1 : 0;
     var kid = DB.current, noted = false;
     save(); setPhase('puzzle');
     var shown = Puzzle.open({ puzzle: z, lang: LANG, backdrop: Scene.backdrop, reduce: reduceMotion, title: he ? 'הַרְכִּיבוּ אֶת הַתְּמוּנָה!' : 'Собери картинку!',

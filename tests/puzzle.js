@@ -1,6 +1,6 @@
 // The puzzle for the youngest: the rules of growing, the cuts, then a child of three or four puts puzzles together with a finger and with taps.
 // node tests/puzzle.js dist/index.html ru 3 shots/puzzle [width] [height] [parts]
-//   parts: start with so many parts (3–10); WALK=1: the puzzle is met on the path
+//   parts: start with so many parts (3–10; by default 3, from five years on 6); WALK=1: the puzzle is met on the path
 const { chromium } = require('playwright'), assert = require('assert');
 const R = require('../src/js/079_puzzle.js');
 
@@ -92,7 +92,7 @@ Object.keys(R.CUTS).forEach(n => R.CUTS[n].forEach(rows => { assert.equal(rows.r
     if (await p.$('.pz-box') || await p.evaluate(() => document.getElementById('app').dataset.phase) !== 'play') bad.push('the path did not go on');
   } else {
     await shot('start');
-    let n = +(parts || 3), many = parts && +parts >= 10 ? 1 : 5;
+    let n = +(parts || (+age >= 5 ? 6 : 3)), many = parts && +parts >= 10 ? 1 : 5;
     await p.click('#btn-puzzle');
     for (let k = 0; k < many; k++) {
       await solve(n, k === 0 ? 'first' : k % 2 ? 'tap' : 'drag');

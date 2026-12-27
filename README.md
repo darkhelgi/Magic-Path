@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.83** (сказки про Семь, Восемь, Девять и Ноль). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.84** (пазлы). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -36,6 +36,7 @@ src/
   js/079_tales.js    сказки про живые цифры: тексты, шаги страниц, обведение цифры
   js/079_lullaby.js  колыбельная из альбома сказок: слова по секундам песни, картинки куплетов
   js/079_scales.js   мини-игра «Сундук с весами»: задания по возрасту и окошко с весами
+  js/079_puzzle.js   пазлы для 3–4 лет: когда добавлять части, как резать картинку, окошко (картинки собирает tools/puzzle_art.py)
   js/081_ratename.js имена для общего рейтинга: два списка слов на двух языках (новые слова только в конец)
   js/079_saves.js    запись детей и её запасная копия, что делать, если браузер не сохраняет
   js/082_app.js      игра внутри приложения для Android: «Назад», голос устройства, сохранение в файл
@@ -48,6 +49,7 @@ src/
   song/*.mp3        песни-сказки про цифры 1–6 и колыбельная sleep.mp3 (метка @@SOUND путь@@)
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, сказки (tales.json), колыбельная (lullaby.json)
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
+tools/puzzle_art.py картинки для пазлов из живописи игры → src/art/puzzles.json (нужен Pillow)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
 android/            приложение для Android: окно, которое показывает dist/index.html
 windows/            программа для Windows: окно, которое показывает dist/index.html, установщик и автообновление
@@ -91,6 +93,7 @@ node tests/consent.js dist/index.html ru                     # первый эк
 node tests/saves.js dist/index.html ru                       # сохранения: нет места, повреждённая запись, запасная копия (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
+node tests/puzzle.js dist/index.html ru 3 shots/puzzle         # пазлы: правила роста, пять пазлов подряд пальцем и касаниями (ru или he, возраст 3–4; дальше ширина, высота, число частей)
 node tests/answers.js dist/index.html 1280 800 ru 3 shots/answers  # размер цифр и букв на кнопках ответов (ширина, высота, язык, возраст)
 node tests/find.js dist/index.html ru 3 shots/find             # находка на тропинке: в 3–4 года картинки, с 5 лет слова (ru или he)
 node tests/fullnote.js dist/index.html ru 3 shots/fullnote     # подсказка браузера о полном экране не закрывает задания (ru или he)

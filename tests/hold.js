@@ -1,4 +1,4 @@
-// The button "for parents" (2.96): held for five seconds by mouse, finger or Enter it opens the page, and the page STAYS open when the press ends;
+// The button "for parents" (2.98): held for five seconds by mouse, finger or Enter it opens the page, and the page STAYS open when the press ends;
 // the golden strip runs while it is held; a press let go too early leaves "hold for 5 seconds" on the button; the way back takes the next tap.
 // node tests/hold.js dist/index.html ru|he [shots/hold]   (SIZES=phone,desk: only these)   -> JSON; "bad" lists what went wrong
 const { chromium } = require('playwright'), fs = require('fs');

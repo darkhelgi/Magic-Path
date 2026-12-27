@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.96';
+  var GAME_VERSION = '2.98';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station', 'potion'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -281,7 +281,7 @@
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
      every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45),
-     every puzzle put together 3 (2.84), every train met at the station 3 (2.89).
+     every puzzle put together 3 (2.84), every train met at the station 3 (2.89), every potion brewed 3 (2.95).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -305,7 +305,7 @@
   function xpOf(d) {
     var right = 0;
     Object.keys(d.days || {}).forEach(function (k) { right += (d.days[k] && d.days[k].r) | 0; });
-    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0) + 3 * ((d.station && d.station.g) | 0);
+    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0) + 3 * ((d.station && d.station.g) | 0) + 3 * ((d.potion && d.potion.g) | 0);
   }
   function rankOf(xp) { var r = RANKS[0]; RANKS.forEach(function (x) { if (xp >= x.xp) r = x; }); return r; }
   function rankPct(xp) {
@@ -506,6 +506,8 @@
         tone(130.81, 1.14, 0.8, 'triangle', 0.1);
       },
       drop: function () { tone(659.25, 0, 0.12, 'triangle', 0.18); tone(987.77, 0.07, 0.16, 'triangle', 0.16); },
+      plop: function () { tone(330, 0, 0.09, 'sine', 0.2); tone(220, 0.05, 0.12, 'sine', 0.2); },
+      boil: function () { for (var i = 0; i < 16; i++) tone(130 + Math.random() * 190, 0.2 + i * 0.2 + Math.random() * 0.12, 0.09, 'sine', 0.13); },
       nope: function () { tone(220, 0, 0.22, 'sine', 0.22); tone(196, 0.12, 0.26, 'sine', 0.2); },
       tick: function () { tone(1500, 0, 0.04, 'square', 0.04); },
       /* a steam whistle: a short one and a long one */
@@ -2447,7 +2449,8 @@
     { id: 'scales', day: 'sc', name: ['Весы', 'מֹאזְנַיִם'], play: function () { return runScales(true).then(function (r) { return r.opened; }); } },
     { id: 'train', day: 'tr', from: 4, name: ['Паровоз', 'רַכֶּבֶת'],
       play: function () { var n = (P.station || {}).g | 0; return runStation(null, true).then(function () { return ((P.station || {}).g | 0) > n; }); } },
-    { id: 'puzzle', day: 'pz', name: ['Пазлы', 'פָּאזֶלִים'], play: function () { return puzzleTime(); } }
+    { id: 'puzzle', day: 'pz', name: ['Пазлы', 'פָּאזֶלִים'], play: function () { return puzzleTime(); } },
+    { id: 'potion', day: 'po', from: 3, name: ['Зелье', 'שִׁקּוּי'], play: function () { return runPotion().then(function (r) { return r.cooked; }); } }
   ];
   function renderGames() {
     setPhase('rating');
@@ -4970,8 +4973,8 @@
       subject(o[0] === '+' ? 'plus' : 'minus', o[1], Math.round(sum / bands), seen, body + '<p class="hint">' + o[2] + '</p>');
     });
     /* the clock and the shekel coins (2.38) are for the older ones, the chest on the scales (2.45) is a task of its own; the rest of the picture tasks began with the youngest */
-    var older = ['clock', 'station', 'coins', 'scales'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
-    subject('life', ruHe('Часы, монеты, весы', 'שעון, מטבעות, משקל'), lk.pc, lk.seen, lk.body);
+    var older = ['clock', 'station', 'coins', 'scales', 'potion'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
+    subject('life', ruHe('Часы, монеты, весы, рецепты', 'שעון, מטבעות, משקל, מתכונים'), lk.pc, lk.seen, lk.body);
     subject('geometry', ruHe('Геометрия', 'גאומטריה'), lg.pc, lg.seen, lg.body); /* 2.47, goes through all ages */
     if (P.puzzle && ((P.puzzle.g | 0) || (P.puzzle.t || []).length)) { var pz = Puzzle.fix(P.puzzle); subject('puzzle', ruHe('Пазлы', 'פאזלים'), Math.round(100 * (pz.n - Puzzle.LEAST + 1) / (Puzzle.MOST - Puzzle.LEAST + 1)), 1, puzzleHtml(pz), pz.n + ruHe(' ' + ruNoun(pz.n, ['часть', 'части', 'частей']), ' חלקים')); }
     subject('look', ruHe('Цвета, формы, узоры', 'צבעים, צורות ודגמים'), ll.pc, ll.seen, ll.body);
@@ -5175,7 +5178,7 @@
     if (cameFrom && cameFrom.focus) cameFrom.focus();
   }
   /* the parents' page opens only after the button is held for five seconds; a press let go too early
-     leaves the words "hold for 5 seconds" on the button for a while (2.96) */
+     leaves the words "hold for 5 seconds" on the button for a while (2.98) */
   (function () {
     var btn = $('btn-parents'), label = $('parents-label'), timer = 0, hint = 0;
     function plain() { clearTimeout(hint); hint = 0; btn.classList.remove('is-holding', 'is-armed'); label.textContent = tr('Родителям'); }
@@ -5462,6 +5465,8 @@
       ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
+    /* the enchantress of the potion game (2.95): every phrase is recorded whole */
+    Potion.lines(LANG).forEach(function (q) { add(S_TALE, q); });
     Puzzle.lines(LANG).forEach(function (q) { add(S_LOOK, q); });
     /* the station (2.89): the phrases whole, the time in them is a piece of its own */
     var stationLines = Station.lines(LANG, stationNames());
@@ -5872,7 +5877,7 @@
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {
     var to = LANG === 'he' ? 'ru' : 'he', btn = this;
-    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'puzzle' || S.phase === 'station' || S.phase === 'tale';
+    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'puzzle' || S.phase === 'station' || S.phase === 'potion' || S.phase === 'tale';
     if (!mid || Date.now() - langArmed < 3000) { langArmed = 0; setLang(to); return; }
     /* in the middle of a path the switch asks once more: the path starts over */
     langArmed = Date.now();
@@ -5910,7 +5915,7 @@
     /* on a path without the scales and without a tale one of the bigger games may stand, at a step of its own */
     S.flags.gAt = -1;
     if (S.flags.sAt < 0 && S.flags.tAt < 0) {
-      var games = PATH_GAMES.filter(function (g) { return ST >= g.from && ST <= (g.to || 5); }), gm = games[Math.floor(Math.random() * games.length)];
+      var games = PATH_GAMES.filter(function (g) { return ST >= g.from && ST <= (g.to || 5) && window[g.test] !== 0; }), gm = games[Math.floor(Math.random() * games.length)];
       if (gm && Math.random() < (typeof window[gm.test] === 'number' ? window[gm.test] : PATH_GAME)) {
         S.flags.game = gm;
         do { S.flags.gAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.gAt === S.flags.mAt || S.flags.gAt === S.flags.bAt);
@@ -5952,7 +5957,7 @@
     shape: ['формы', 'צוּרוֹת'], dsame: ['такая же цифра', 'אוֹתָהּ סִפְרָה'], dname: ['цифры по названию', 'סְפָרוֹת לְפִי שֵׁם'],
     lsame: ['такая же буква', 'אוֹתָהּ אוֹת'], lname: ['буквы по названию', 'אוֹתִיּוֹת לְפִי שֵׁם'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
     mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
-    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], station: ['поставить стрелки часов', 'לְכַוֵּן אֶת מְחוֹגֵי הַשָּׁעוֹן'],
+    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], station: ['поставить стрелки часов', 'לְכַוֵּן אֶת מְחוֹגֵי הַשָּׁעוֹן'], potion: ['сварить зелье по рецепту', 'לְבַשֵּׁל לְפִי מַתְכּוֹן'],
     geo: ['названия фигур', 'שְׁמוֹת הַצּוּרוֹת'], corners: ['сколько углов', 'כַּמָּה פִּנּוֹת'], sides: ['сколько сторон', 'כַּמָּה צְלָעוֹת'],
     build: ['собрать фигуру из частей', 'הַרְכָּבַת צוּרָה מֵחֲלָקִים'] };
   /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
@@ -6771,7 +6776,8 @@
   var PATH_GAME = 0.5;
   var PATH_GAMES = [
     { from: 1, to: 2, test: 'TROPINKA_PUZZLE_P', meet: function (mine) { meetPuzzle(mine); } },
-    { from: 4, to: 5, test: 'TROPINKA_STATION_P', meet: function (mine) { meetStation(mine); } }
+    { from: 4, to: 5, test: 'TROPINKA_STATION_P', meet: function (mine) { meetStation(mine); } },
+    { from: 3, test: 'TROPINKA_POTION_P', meet: function (mine) { meetPotion(mine); } }
   ];
   /* ---------- the puzzle (2.84), see 079_puzzle.js ----------
      On the path of the youngest and, five times a day, from the page of mini-games at any age. From five years on it starts with more parts. A puzzle on the path may bring a thing for the hero.
@@ -6815,6 +6821,52 @@
     });
   }
   try { window.ZL_puzzle = function () { meetPuzzle(run); }; } catch (e) {}   /* for the automatic checks */
+  /* ---------- the potion recipe (2.95) ----------
+     P.potion: g — brewed potions, m — mistakes, got — how many times each of the thirty was brewed, rec — its last recipe (for the diary),
+     ok — by the stage of age: how many were brewed at the first try. The age comes from the child's profile and nobody picks the
+     level: whatever the level of the path, the recipes begin with the simple ones, two good potions open the next level */
+  function potionRec() {
+    var c = P.potion && typeof P.potion === 'object' ? P.potion : (P.potion = {});
+    ['got', 'rec', 'ok'].forEach(function (k) { if (!c[k] || typeof c[k] !== 'object') c[k] = {}; });
+    c.g = c.g | 0; c.m = c.m | 0;
+    return c;
+  }
+  var POTION_STEP = 2, POTION_LEVELS = 3;
+  function potionLevel() { return Math.min(POTION_LEVELS, 1 + Math.floor((potionRec().ok[ST] | 0) / POTION_STEP)); }
+  var lastPotion = -1;
+  function pickPotion() {
+    var got = potionRec().got, all = [], left;
+    for (var i = 0; i < Potion.COUNT; i++) if (i !== lastPotion) all.push(i);
+    left = all.filter(function (i) { return !got[i]; });
+    return (lastPotion = pickOf(left.length && Math.random() < 0.85 ? left : all));
+  }
+  function runPotion(id) {
+    var he = LANG === 'he', back = S.phase, st = ST, q = Potion.make(st, potionLevel(), Math.random), n = id == null ? pickPotion() : id;
+    setPhase('potion'); Voice.stop();
+    var shown = Potion.open({ recipe: q, potion: n, fresh: !potionRec().got[n], lang: LANG, pictures: ST <= 3, reduce: reduceMotion,
+      voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); }, sound: function (k) { Sfx[k](); }, listenIcon: ICON_SPEAK,
+      closeLabel: he ? 'סְגִירָה' : 'Закрыть', listenLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', nextLabel: he ? 'הָלְאָה' : 'Дальше' });
+    settle(document.querySelector('.po-box'));
+    return shown.then(function (r) {
+      Voice.stop();
+      var c = potionRec();
+      c.m += r.errs;
+      if (r.cooked) {
+        if (!r.errs) c.ok[st] = (c.ok[st] | 0) + 1;
+        c.g++; c.got[n] = (c.got[n] | 0) + 1; c.rec[n] = Potion.pack(q);
+        /* right — brewed at the first try */
+        learn('look:potion', !r.errs); tally('look:potion', !r.errs);
+      }
+      save();
+      if (S.phase === 'potion') setPhase(back);
+      return r;
+    });
+  }
+  function meetPotion(mine) {
+    if (mine !== run) return;
+    runPotion().then(function () { if (mine === run) newTask(); });
+  }
+  try { window.ZL_potion = function (id) { var mine = run; runPotion(id).then(function () { if (mine === run) newTask(); }); }; } catch (e) {}   /* for the automatic checks */
   /* ---------- the station with a broken clock (2.89), see 079_station.js ----------
      From six years on. The child picks nothing: the task goes by the age in the profile and by P.station, which Station.grow() keeps
      (games played, level, the run of easy or hard ones). At 7:40, a rare surprise, the passengers dance to a recording. */
@@ -7135,7 +7187,7 @@
         if (pr && pr.then) asked = pr.then(done, function () { asked = null; }); else done();
       } catch (e) {}
     }
-    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'puzzle', 'station', 'tale'].indexOf(S.phase) < 0) enter(); }
+    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'puzzle', 'station', 'potion', 'tale'].indexOf(S.phase) < 0) enter(); }
     /* resolves when the browser's note no longer covers the page; at once when there is none */
     function quiet() {
       return Promise.race([Promise.resolve(asked), wait(1500)]).then(function () { return wait(Math.max(0, noteTill - Date.now())); });

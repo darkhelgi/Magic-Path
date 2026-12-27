@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 (async () => {
   const [file, lang, age, out] = process.argv.slice(2), carry = process.env.CARRY === '1', secs = +(process.env.SECS || 240);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.addInitScript(() => {
     try { localStorage.setItem('zl-myvoice', 'off'); } catch (e) {} /* the recorded voice does not pass through speechSynthesis */

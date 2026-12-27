@@ -15,7 +15,7 @@ const { chromium } = require('playwright'), fs = require('fs'), os = require('os
   const sizes = { tablet: [1280, 800], upright: [800, 1280], phone: [390, 844], small: [360, 640], lying: [844, 390], desk: [1366, 768], wide: [1920, 1080] };
   await Promise.all(Object.entries(sizes).filter(([n]) => !process.env.SIZES || process.env.SIZES.split(',').includes(n)).map(([n, wh]) => run(n, wh).catch(e => bad.push(n + ': ' + String(e).split('\n')[0]))));
   async function run(n, [width, height]) {
-    const p = await (await b.newContext({ viewport: { width, height } })).newPage(), T = c => p.evaluate(c => window.__t(c), c);
+    const p = await (await b.newContext({ locale: 'ru-RU', viewport: { width, height } })).newPage(), T = c => p.evaluate(c => window.__t(c), c);
     const ok = (c, m) => { if (!c) bad.push(n + ': ' + m); }, shot = async k => { if (out) await p.screenshot({ path: out + '-' + lang + '-' + n + '-' + k + '.png' }); };
     p.on('pageerror', e => errs.push(n + ': ' + String(e).slice(0, 300)));
     await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {} Element.prototype.requestFullscreen = () => Promise.reject(new Error('off in the test'));

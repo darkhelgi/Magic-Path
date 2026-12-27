@@ -10,7 +10,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chest-')), tmp = path.join(dir, 'index.html');
   fs.writeFileSync(tmp, html.replace(mark, () => '  window.__t = function (c) { return eval(c); };\n' + mark));
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   const ok = (c, m) => { if (!c) bad.push(m); };
   await p.addInitScript(() => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); }; });

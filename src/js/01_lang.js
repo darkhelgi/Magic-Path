@@ -1,9 +1,20 @@
 
 /* Two languages, one game. The Russian text in the code is the source; tr() gives its Hebrew
    counterpart when the game is switched to Hebrew. */
+/* The language the player chose with the button stays. A new player gets the language of the browser (2.97): Russian for a
+   Russian one, Hebrew for every other. Up to 2.96 every game began in Russian and nothing was written down, so a family
+   that is already on this device without a written language plays in Russian and goes on so. */
 var LANG = (function () {
-  try { return ZLS.getItem('zl-lang') === 'he' ? 'he' : 'ru'; } catch (e) { return 'ru'; }
+  var l = null, old = false;
+  try {
+    l = ZLS.getItem('zl-lang');
+    old = ['zl-players', 'zl-players-2', 'zl-save'].some(function (k) { return /"(id|stars)":/.test(ZLS.getItem(k) || ''); });
+  } catch (e) {}
+  if (l === 'he' || l === 'ru') return l;
+  return old || /^ru([-_]|$)/i.test(navigator.language || '') ? 'ru' : 'he';
 })();
+/* from the first saved player on, the language no longer follows the browser */
+function keepLang() { try { if (!ZLS.getItem('zl-lang')) ZLS.setItem('zl-lang', LANG); } catch (e) {} }
 var HE = {
 /* ranks and experience (2.28) */
 "Росток": "נֶבֶט",

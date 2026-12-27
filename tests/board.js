@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
   html = Buffer.from(html.replace(mark, () => '  window.__t = function (c) { return eval(c); };\n' + mark));
   const web = http.createServer((q, r) => { if (q.url !== '/') { r.writeHead(404); return r.end(); } r.setHeader('Content-Type', 'text/html; charset=utf-8'); r.end(html); });
   await new Promise(r => web.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage({ viewport: { width: 1280, height: 800 } }), T = c => p.evaluate(c => window.__t(c), c);
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } }), T = c => p.evaluate(c => window.__t(c), c);
   p.on('pageerror', e => errs.push(String(e).slice(0, 300))); const ok = (c, m) => { if (!c) bad.push(m); };
   await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {} if (window.speechSynthesis) window.speechSynthesis.speak = u => setTimeout(() => { u.onend && u.onend({}); }, 10); }, lang);
   await p.goto('http://127.0.0.1:' + web.address().port + '/'); await p.waitForSelector('#acc-mail');

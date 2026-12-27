@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.90** (первая страница ребёнка: карта с уровнями и полка с картинками). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.92** (все страницы в одном стиле: старая бумага на фоне нарисованного леса). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -46,12 +46,13 @@ src/
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
   privacy/          политика конфиденциальности на трёх языках: одни и те же файлы идут в игру и на privacy.html
   privacy.html, delete-account.html  страницы для взрослых рядом с игрой
-  css/              шрифты, основной стиль, стили возраста, званий и шариков; первая страница с картой в 94_home.css
+  css/              шрифты, основной стиль, стили возраста, званий и шариков; первая страница с картой в 94_home.css; общий вид всех страниц («Бумага») в 97_paper.css, он стоит последним
   art/splash.webp   заставка первой страницы (метка @@IMAGE путь@@); раскладка в css/95_splash.css
   song/*.mp3        песни-сказки про цифры 1–6 и колыбельная sleep.mp3 (метка @@SOUND путь@@)
   art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, станция и поезд (station.json), значки первой страницы (start.json), карта уровней (map.webp), сказки (tales.json), колыбельная (lullaby.json)
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 tools/start_art.js  значки первой страницы и мини-игр из живописи игры → src/art/start.json
+tools/paper_art.py  лист бумаги и фон страниц → src/art/paper.webp, world.webp (нужны numpy и Pillow)
 tools/puzzle_art.py картинки для пазлов из живописи игры → src/art/puzzles.json (нужен Pillow)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
 android/            приложение для Android: окно, которое показывает dist/index.html

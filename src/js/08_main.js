@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.90';
+  var GAME_VERSION = '2.92';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2222,7 +2222,7 @@
       var d = clean(DB.data[q.id]);
       return '<button type="button" class="player" data-id="' + q.id + tr('" aria-label="Играет ') + esc(q.name) +
         tr(', уровень ') + d.level + tr(', пройдено троп ') + d.stars + '">' +
-        '<b>' + esc(q.name) + tr('</b><span>уровень ') + d.level + '</span>' + (ageOf(q) ? '<span class="kid-age">' + ageWords(ageOf(q)) + '</span>' : '') + '<i>' + rankOf(xpOf(d)).icon + ' ★ ' + d.stars + '</i></button>';
+        '<canvas class="kid-face" aria-hidden="true"></canvas><b>' + esc(q.name) + '</b>' + (ageOf(q) ? '<span class="kid-age">' + ageWords(ageOf(q)) + '</span>' : '') + '<i>' + STAR_PIC + d.stars + '</i></button>';
     }).join('');
     panel.innerHTML =
       '<section class="intro is-start">' +
@@ -2239,6 +2239,8 @@
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
       '</section>';
     Array.prototype.forEach.call(panel.querySelectorAll('.player'), function (b) {
+      var h = dressed(clean(DB.data[b.getAttribute('data-id')])); h.mount = '';
+      paintSoon(b.querySelector('canvas'), h, 'rg_head');
       b.addEventListener('click', function () {
         Sfx.unlock();
         usePlayer(b.getAttribute('data-id'));
@@ -2321,7 +2323,7 @@
   }
   function paintSoon(cv, h, focus) {
     var tries = 0;
-    (function again() { Hero.paint(cv, h, focus); if (++tries < 8 && cv.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
+    (function again() { Hero.paint(cv, h, focus); if (++tries < 14 && cv.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
   }
   /* any child's hero in that child's own clothes: without rigEq the painter takes the clothes of the one who plays now */
   function dressed(d) {
@@ -2329,6 +2331,14 @@
     h.rigEq = d.rig && d.rig.eq || RIG_NEW;
     return h;
   }
+  /* one look for every page (2.92): a sheet of paper over the painted forest, the way back and the title in the top line.
+     css/97_paper.css draws it for whatever has the class page */
+  function page(cls, title, body) {
+    return '<section class="page ' + cls + '"><button type="button" class="back-chip" id="btn-back">' + BACK_ARROW + '<span>' + ruHe('Назад', 'חֲזָרָה') + '</span></button>' +
+      '<h1 class="page-title">' + title + '</h1><div class="paper"><div class="page-in">' + body + '</div></div></section>';
+  }
+  var BACK_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  var STAR_PIC = '<svg class="star-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.500l-5.900 3.100 1.200-6.500L2.500 9.500l6.600-.900z" fill="#f2a81d" stroke="#a5661a" stroke-width="1.300" stroke-linejoin="round"/></svg>';
   /* the place the child is in now, as a soft picture behind the map: drawn small once, the stretching blurs it */
   function startBack(n) {
     if (S.phase !== 'start') return;
@@ -2433,12 +2443,11 @@
   function renderGames() {
     setPhase('rating');
     var list = GAMES.filter(function (g) { return ST >= (g.from || 1); }), he = LANG === 'he';
-    panel.innerHTML = '<section class="intro is-start games"><h1>' + (he ? 'מִשְׂחָקִים <span>קְטַנִּים</span>' : 'Мини-<span>игры</span>') + '</h1>' +
+    panel.innerHTML = page('games', he ? 'מִשְׂחָקִים <span>קְטַנִּים</span>' : 'Мини-<span>игры</span>',
       '<div class="shelf is-big">' + list.map(function (g) {
         return shelfItem(g.id === 'puzzle' ? 'btn-puzzle' : '', startPic(g.id), g.name[he ? 1 : 0], 'data-game="' + g.id + '"' + ((today()[g.day] | 0) >= GAMES_A_DAY ? ' data-rest="1"' : ''));
       }).join('') + '</div>' +
-      '<p class="hint" id="idle-note" hidden></p>' +
-      tr('<button type="button" class="go" id="btn-back">Назад</button>') + '</section>';
+      '<p class="hint" id="idle-note" hidden></p>');
     Array.prototype.forEach.call(panel.querySelectorAll('[data-game]'), function (b) {
       b.addEventListener('click', function () {
         var g = list.filter(function (x) { return x.id === b.getAttribute('data-game'); })[0], kid = DB.current, mine = run;
@@ -2844,16 +2853,14 @@
       return open ? '<button type="button" class="tcard" data-tale="' + id + '">' + in_ + '</button>'
         : '<div class="tcard is-dark" role="img" aria-label="' + (he ? 'סִפּוּר שֶׁעוֹד לֹא נִשְׁמַע' : 'Сказка, которую ещё не слушали') + '">' + in_ + '</div>';
     }
-    panel.innerHTML = '<section class="intro is-start album">' +
-      '<h1>' + (he ? 'הַסִּפּוּרִים <span>שֶׁלִּי</span>' : 'Мои <span>сказки</span>') + '</h1>' +
+    panel.innerHTML = page('album', he ? 'הַסִּפּוּרִים <span>שֶׁלִּי</span>' : 'Мои <span>сказки</span>',
       '<p>' + (he ? 'נִשְׁמְעוּ: ' + told.length + ' מִתּוֹךְ ' + all.length + '. ' : 'Прослушано: ' + told.length + ' из ' + all.length + '. ') +
         (nextTale() ? (he ? 'סִפּוּר חָדָשׁ מְחַכֶּה עַל הַשְּׁבִיל.' : 'Новая сказка ждёт на тропинке.') : '') + '</p>' +
       '<div class="tgrid">' + (Lullaby.has(LANG) ? card('sleep', Lullaby.title, '<img class="is-lull" alt="" draggable="false" src="' + Lullaby.cover() + '">', true) : '') +
       all.map(function (d) {
         var c = Tales.cover(d);
         return card(d, taleTitle(d), '<img alt="" draggable="false" src="' + c.bg + '"><img class="is-hero" alt="" draggable="false" src="' + c.hero + '">', taleOpen(d));
-      }).join('') + '</div>' +
-      tr('<button type="button" class="go" id="btn-back">Назад</button>') + '</section>';
+      }).join('') + '</div>');
     Array.prototype.forEach.call(panel.querySelectorAll('[data-tale]'), function (b) {
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-tale');
@@ -3278,12 +3285,11 @@
     if (!worldStage) worldStage = me ? Math.min(4, stageOf(me)) : 4;
     var sts = '';
     for (var i = 1; i <= 4; i++) sts += '<button type="button" class="tool' + (worldStage === i ? ' is-on' : '') + '" aria-pressed="' + (worldStage === i) + '" data-wstage="' + i + '"><span>' + tr(STAGE_NAME[i]) + '</span></button>';
-    panel.innerHTML = '<section class="intro is-start">' + tr('<h1>Доска <span>героев</span></h1>') + boardTabs() +
+    panel.innerHTML = page('is-board', ruHe('Доска <span>героев</span>', 'לוּחַ <span>הַגִּבּוֹרִים</span>'), boardTabs() +
       '<div class="row agerow wstages">' + sts + '</div>' +
       '<div id="world-list"><p class="hint">' + tr('Загружаю…') + '</p></div>' +
       '<p class="hint">' + (worldStage <= 2 ? tr('Малыши не соревнуются: здесь видны их звания, без мест.') : tr('Дети соревнуются со сверстниками той же ступени.')) + '</p>' +
-      (cloudSess() ? '' : '<p class="hint">' + tr('Чтобы ваш ребёнок появился здесь, родитель входит в аккаунт в меню родителей и включает его в общий рейтинг.') + '</p>') +
-      tr('<button type="button" class="go" id="btn-back">Назад</button>') + '</section>';
+      (cloudSess() ? '' : '<p class="hint">' + tr('Чтобы ваш ребёнок появился здесь, родитель входит в аккаунт в меню родителей и включает его в общий рейтинг.') + '</p>'));
     wireBoardTabs();
     Array.prototype.forEach.call(panel.querySelectorAll('[data-wstage]'), function (b) {
       b.addEventListener('click', function () { worldStage = +b.getAttribute('data-wstage'); renderWorld(); });
@@ -3306,7 +3312,7 @@
             '<canvas class="face" width="180" height="150" data-w="' + n + '" role="img" aria-label="' + esc(k.name) + '"></canvas>' +
             '<b>' + esc(k.name) + '</b>' +
             '<div class="rank-line"><span class="rank-ico">' + r.icon + '</span>' + tr(r.name) + '</div>' +
-            '<div class="sc"><span>' + tr('опыт ') + (k.xp | 0) + '</span><span>★ ' + (k.stars | 0) + '</span></div></div>';
+            '<div class="sc"><span>' + STAR_PIC + (k.stars | 0) + '</span><span>' + tr('опыт ') + (k.xp | 0) + '</span></div></div>';
         }).join('') + '</div>' : '<p class="hint">' + tr('Здесь пока никого нет — стань первым!') + '</p>';
         Array.prototype.forEach.call($('world-list').querySelectorAll('canvas.face'), function (c) {
           var f = Hero.fix(list[+c.getAttribute('data-w')].face);
@@ -3326,26 +3332,20 @@
       var xp = xpOf(d);
       return { name: q.name, d: d, xp: xp, rank: rankOf(xp), score: xp };
     }).sort(function (a, b) { return b.score - a.score; });
-    panel.innerHTML =
-      '<section class="intro is-start">' +
-      tr('<h1>Доска <span>героев</span></h1>') + boardTabs() +
+    panel.innerHTML = page('is-board', ruHe('Доска <span>героев</span>', 'לוּחַ <span>הַגִּבּוֹרִים</span>'), boardTabs() +
       '<div class="board">' + kids.map(function (k, i) {
-        var m = k.d.hero && k.d.hero.mount ? Hero.byMount(k.d.hero.mount) : null;
         return '<div class="card' + (k.name === playerName() ? ' is-me' : '') + '">' +
           '<div class="rank">' + (i + 1) + '</div>' +
           '<canvas class="face" width="180" height="150" data-i="' + i + tr('" role="img" aria-label="Герой: ') + esc(k.name) + '"></canvas>' +
           '<b>' + esc(k.name) + '</b>' +
           '<div class="rank-line" title="' + tr('Звание') + '"><span class="rank-ico">' + k.rank.icon + '</span>' + tr(k.rank.name) + '</div>' +
-          '<div class="sc"><span>' + tr('опыт ') + k.xp + '</span><span>★ ' + k.d.stars + tr('</span><span>уровень ') + k.d.level + '</span></div>' +
           '<div class="meter-bar" title="' + tr('До следующего звания') + '"><i style="width:' + rankPct(k.xp) + '%"></i></div>' +
-          '<span class="sub">' + nextRankLine(k.xp) +
-          tr(' · выучено на ') + overall(k.d) + '%' + (m ? ' · ' + tr(m.name) : '') + '</span>' +
+          '<div class="sc"><span>' + STAR_PIC + k.d.stars + '</span><span>' + ruHe('уровень ', 'רָמָה ') + k.d.level + '</span><span>' + tr('опыт ') + k.xp + '</span></div>' +
+          '<span class="sub">' + nextRankLine(k.xp) + tr(' · выучено на ') + overall(k.d) + '%</span>' +
           '</div>';
       }).join('') + '</div>' +
       tr('<p class="hint">Опыт даётся за верные ответы, пройденные тропы, находки в сундуке и встречи с монстриками. За ошибки опыт не убавляется.</p>') +
-      (cloudSess() ? '' : tr('<p class="hint">Здесь герои этой семьи на этом устройстве. Общий рейтинг — на вкладке «Все игроки».</p>')) +
-      tr('<button type="button" class="go" id="btn-back">Назад</button>') +
-      '</section>';
+      (cloudSess() ? '' : tr('<p class="hint">Здесь герои этой семьи на этом устройстве. Общий рейтинг — на вкладке «Все игроки».</p>')));
     Array.prototype.forEach.call(panel.querySelectorAll('canvas.face'), function (c) {
       paintSoon(c, dressed(kids[+c.getAttribute('data-i')].d), 'full');
     });
@@ -3372,6 +3372,8 @@
   }
   function renderHero() {
     rigInit();
+    /* the tiles stay where the finger left them */
+    var was = S.phase === 'hero' && panel.querySelector('.hblock'), keep = was && was.getAttribute('data-tab') === heroTab ? was.scrollTop : 0;
     setPhase('hero');
     var h = P.hero, look = '', gear = '', i;
     function tiles(id, idx, sel, lab, cls, col) {
@@ -3458,19 +3460,17 @@
     }
     var left = Hero.Paint.rigOn && Hero.Paint.meta('rg_rig') ? rigLeft().length : Hero.forGender(h.gender).length - owned.length + wardrobeLeft().length;
     var mleft = Hero.MOUNTS.length - P.mounts.length;
-    panel.innerHTML =
-      '<section class="builder">' +
-      tr('<div class="hero-side"><h2>Мой герой</h2><canvas id="hero-big" width="200" height="250" role="img" aria-label="Твой герой"></canvas>') +
+    panel.innerHTML = page('is-hero', ruHe('Мой <span>герой</span>', 'הַדְּמוּת <span>שֶׁלִּי</span>'),
+      '<div class="hero-side"><canvas id="hero-big" width="200" height="250" role="img" aria-label="' + ruHe('Твой герой', 'הדמות שלך') + '"></canvas>' +
+      '<button type="button" class="go" id="btn-ready">' + ruHe('Готово', 'מוּכָן') + '</button>' +
       '<p class="hint">' + (left ? things(left) : tr('Все вещи найдены!')) +
       (mleft ? tr(' Животных осталось найти: ') + mleft + '.' : tr(' Все животные найдены!')) + '</p>' +
-      '<p class="hint">' + helpLine() + '</p>' +
-
-      tr('<button type="button" class="go" id="btn-back">Готово</button></div>') +
+      '<p class="hint">' + helpLine() + '</p></div>' +
       '<div class="hero-rows"><div class="htabs" role="tablist">' +
       '<button type="button" class="htab" role="tab" data-tab="look" aria-selected="' + (heroTab === 'look') + '">' + tr('Облик') + '</button>' +
       '<button type="button" class="htab" role="tab" data-tab="gear" aria-selected="' + (heroTab === 'gear') + '">' + tr('Предметы') + '</button></div>' +
-      '<div class="hblock">' + (heroTab === 'gear' ? (gear || '<p class="hempty">' + tr('Пока здесь пусто: предметы приходят из сундуков.') + '</p>') : look) + '</div></div>' +
-      '</section>';
+      '<div class="hblock" data-tab="' + heroTab + '">' + (heroTab === 'gear' ? (gear || '<p class="hempty">' + tr('Пока здесь пусто: предметы приходят из сундуков.') + '</p>') : look) + '</div></div>');
+    if (keep) panel.querySelector('.hblock').scrollTop = keep;
     Array.prototype.forEach.call(panel.querySelectorAll('.htab'), function (t) {
       t.addEventListener('click', function () { heroTab = t.getAttribute('data-tab'); renderHero(); });
     });
@@ -3553,7 +3553,7 @@
       });
     });
     requestAnimationFrame(repaint);
-    $('btn-back').addEventListener('click', function () { S.found = null; heroTab = 'look'; renderStart(); });
+    ['btn-back', 'btn-ready'].forEach(function (id) { $(id).addEventListener('click', function () { S.found = null; heroTab = 'look'; renderStart(); }); });
     updateBar(); updateSound();
   }
 
@@ -4465,7 +4465,7 @@
     }
     /* a paw: an animal is close (or how many good paths are still needed) */
     if (won && !S.mount && P.clean) {
-      if (P.clean >= CLEAN_FOR_MOUNT) signs += chip(ico('paw') + '<b style="font-size:1.6rem;color:var(--firefly)">?</b>', tr('Ездовое животное где-то рядом — может встретиться на любой тропе. '));
+      if (P.clean >= CLEAN_FOR_MOUNT) signs += chip(ico('paw') + '<b class="q">?</b>', tr('Ездовое животное где-то рядом — может встретиться на любой тропе. '));
       else {
         var pd = ''; for (var c = 0; c < CLEAN_FOR_MOUNT; c++) pd += '<span class="edot' + (c < P.clean ? ' on' : '') + '"></span>';
         signs += chip(ico('paw') + pd, cleanLine(P.clean));

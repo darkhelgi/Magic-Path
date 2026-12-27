@@ -2315,9 +2315,19 @@
   }
   /* the hero on foot, painted again while the pictures are still loading */
   function paintKid(cv, focus) {
-    var h = JSON.parse(JSON.stringify(P.hero)), tries = 0;
+    var h = JSON.parse(JSON.stringify(P.hero));
     h.mount = '';
+    paintSoon(cv, h, focus);
+  }
+  function paintSoon(cv, h, focus) {
+    var tries = 0;
     (function again() { Hero.paint(cv, h, focus); if (++tries < 8 && cv.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
+  }
+  /* any child's hero in that child's own clothes: without rigEq the painter takes the clothes of the one who plays now */
+  function dressed(d) {
+    var h = JSON.parse(JSON.stringify(d.hero || {}));
+    h.rigEq = d.rig && d.rig.eq || RIG_NEW;
+    return h;
   }
   /* the place the child is in now, as a soft picture behind the map: drawn small once, the stretching blurs it */
   function startBack(n) {
@@ -2942,7 +2952,7 @@
   function bare(t) { return t.replace(/[\u0591-\u05C7]/g, ''); }
   function kidRow(q, v) {
     var d = clean(DB.data[q.id]), xp = xpOf(d);
-    return { family: v.uid, local_id: q.id, name: rateCode(q), face: d.hero || {}, stage: stageOf(q), xp: xp, rank: rankOf(xp).n,
+    return { family: v.uid, local_id: q.id, name: rateCode(q), face: dressed(d), stage: stageOf(q), xp: xp, rank: rankOf(xp).n,
       stars: d.stars | 0, public: !!q.share };
   }
   function pushKid(q, v, tries) {
@@ -3299,7 +3309,9 @@
             '<div class="sc"><span>' + tr('опыт ') + (k.xp | 0) + '</span><span>★ ' + (k.stars | 0) + '</span></div></div>';
         }).join('') + '</div>' : '<p class="hint">' + tr('Здесь пока никого нет — стань первым!') + '</p>';
         Array.prototype.forEach.call($('world-list').querySelectorAll('canvas.face'), function (c) {
-          try { Hero.paint(c, Hero.fix(list[+c.getAttribute('data-w')].face), 'full'); } catch (e) {}
+          var f = Hero.fix(list[+c.getAttribute('data-w')].face);
+          if (!f.rigEq) f.rigEq = RIG_NEW; /* sent by an older version, without the clothes */
+          try { paintSoon(c, f, 'full'); } catch (e) {}
         });
       }, function (e) {
         if (!$('world-list')) return;
@@ -3335,7 +3347,7 @@
       tr('<button type="button" class="go" id="btn-back">Назад</button>') +
       '</section>';
     Array.prototype.forEach.call(panel.querySelectorAll('canvas.face'), function (c) {
-      Hero.paint(c, kids[+c.getAttribute('data-i')].d.hero, 'full');
+      paintSoon(c, dressed(kids[+c.getAttribute('data-i')].d), 'full');
     });
     wireBoardTabs();
     $('btn-back').addEventListener('click', function () { renderStart(); });
@@ -4303,9 +4315,10 @@
       });
     });
   }
+  var RIG_NEW = { top: 'top_01', bottom: 'bottom_02', shoes: 'shoe_01', hat: '', outerwear: '', prop: 'lantern', backpack: true }; /* what a new hero wears */
   function rigInit() {
     if (!Hero.Paint.rigOn || !P) return null;
-    if (!P.rig) { P.rig = { owned: RIG_START.slice(), eq: { top: 'top_01', bottom: 'bottom_02', shoes: 'shoe_01', hat: '', outerwear: '', prop: 'lantern', backpack: true } }; save(); }
+    if (!P.rig) { P.rig = { owned: RIG_START.slice(), eq: JSON.parse(JSON.stringify(RIG_NEW)) }; save(); }
     Hero.Paint.useEq(P.rig.eq);
     return P.rig;
   }

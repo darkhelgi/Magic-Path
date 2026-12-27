@@ -676,6 +676,6 @@ html[lang="he"] .findbox .fword, .findbox .fword:lang(he) { min-height: 84px; fo
 }
 @media (prefers-reduced-motion: reduce) {
   .answer.is-wrong, .answer.is-answer { animation: none; }
-  .tool.is-holding { animation: none; background: rgba(255, 211, 77, .25); }
+  .tool.is-holding { animation: none; background: linear-gradient(rgba(255, 211, 77, .25), rgba(255, 211, 77, .25)); }
 }
   .copy{position:fixed;right:10px;bottom:6px;margin:0;font-size:11px;opacity:.75;color:inherit;pointer-events:none;z-index:5}

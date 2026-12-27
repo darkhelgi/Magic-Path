@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.80';
+  var GAME_VERSION = '2.81';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'potion'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -280,7 +280,7 @@
   /* ---------- experience and ranks (2.28), as in the Geo game ----------
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
-     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45).
+     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45), every potion brewed 3 (2.81).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -304,7 +304,7 @@
   function xpOf(d) {
     var right = 0;
     Object.keys(d.days || {}).forEach(function (k) { right += (d.days[k] && d.days[k].r) | 0; });
-    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0);
+    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.potion && d.potion.g) | 0);
   }
   function rankOf(xp) { var r = RANKS[0]; RANKS.forEach(function (x) { if (xp >= x.xp) r = x; }); return r; }
   function rankPct(xp) {
@@ -505,6 +505,8 @@
         tone(130.81, 1.14, 0.8, 'triangle', 0.1);
       },
       drop: function () { tone(659.25, 0, 0.12, 'triangle', 0.18); tone(987.77, 0.07, 0.16, 'triangle', 0.16); },
+      plop: function () { tone(330, 0, 0.09, 'sine', 0.2); tone(220, 0.05, 0.12, 'sine', 0.2); },
+      boil: function () { for (var i = 0; i < 16; i++) tone(130 + Math.random() * 190, 0.2 + i * 0.2 + Math.random() * 0.12, 0.09, 'sine', 0.13); },
       nope: function () { tone(220, 0, 0.22, 'sine', 0.22); tone(196, 0.12, 0.26, 'sine', 0.2); },
       magic: function () {
         tone(880, 0, 0.14, 'sine', 0.18); tone(1174.66, 0.08, 0.14, 'sine', 0.18);
@@ -4953,8 +4955,8 @@
       subject(o[0] === '+' ? 'plus' : 'minus', o[1], Math.round(sum / bands), seen, body + '<p class="hint">' + o[2] + '</p>');
     });
     /* the clock and the shekel coins (2.38) are for the older ones, the chest on the scales (2.45) is a task of its own; the rest of the picture tasks began with the youngest */
-    var older = ['clock', 'coins', 'scales'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
-    subject('life', ruHe('Часы, монеты, весы', 'שעון, מטבעות, משקל'), lk.pc, lk.seen, lk.body);
+    var older = ['clock', 'coins', 'scales', 'potion'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
+    subject('life', ruHe('Часы, монеты, весы, рецепты', 'שעון, מטבעות, משקל, מתכונים'), lk.pc, lk.seen, lk.body);
     subject('geometry', ruHe('Геометрия', 'גאומטריה'), lg.pc, lg.seen, lg.body); /* 2.47, goes through all ages */
     subject('look', ruHe('Цвета, формы, узоры', 'צבעים, צורות ודגמים'), ll.pc, ll.seen, ll.body);
     var mine = Object.keys(P.write).filter(function (c) {
@@ -5409,6 +5411,8 @@
       ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
+    /* the enchantress of the potion game (2.81): every phrase is recorded whole */
+    Potion.lines(LANG).forEach(function (q) { add(S_TALE, q); });
     /* the tales about digits (2.74), phrase by phrase, and the questions about digits and letters, each one whole */
     Tales.lines(LANG).forEach(function (q) { add(S_TALE, q); });
     (function () {
@@ -5814,7 +5818,7 @@
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {
     var to = LANG === 'he' ? 'ru' : 'he', btn = this;
-    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'tale';
+    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'potion' || S.phase === 'tale';
     if (!mid || Date.now() - langArmed < 3000) { langArmed = 0; setLang(to); return; }
     /* in the middle of a path the switch asks once more: the path starts over */
     langArmed = Date.now();
@@ -5848,6 +5852,15 @@
     S.flags.tAt = -1;
     if (nextTale() && (P.tales.wait == null ? TALE_FIRST : P.tales.wait) <= 0) {
       S.flags.tAt = 2 + Math.floor(Math.random() * (S.total - 3)); S.flags.bAt = S.flags.sAt = -1;
+    }
+    /* 2.81: on a path without the scales and without a tale one of the bigger games may stand, at a step of its own */
+    S.flags.gAt = -1;
+    if (S.flags.sAt < 0 && S.flags.tAt < 0) {
+      var games = PATH_GAMES.filter(function (g) { return ST >= g.from; }), gm = games[Math.floor(Math.random() * games.length)];
+      if (gm && Math.random() < (typeof window[gm.test] === 'number' ? window[gm.test] : PATH_GAME)) {
+        S.flags.game = gm;
+        do { S.flags.gAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.gAt === S.flags.mAt || S.flags.gAt === S.flags.bAt);
+      }
     }
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
@@ -5885,7 +5898,7 @@
     shape: ['формы', 'צוּרוֹת'], dsame: ['такая же цифра', 'אוֹתָהּ סִפְרָה'], dname: ['цифры по названию', 'סְפָרוֹת לְפִי שֵׁם'],
     lsame: ['такая же буква', 'אוֹתָהּ אוֹת'], lname: ['буквы по названию', 'אוֹתִיּוֹת לְפִי שֵׁם'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
     mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
-    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'],
+    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], potion: ['сварить зелье по рецепту', 'לְבַשֵּׁל לְפִי מַתְכּוֹן'],
     geo: ['названия фигур', 'שְׁמוֹת הַצּוּרוֹת'], corners: ['сколько углов', 'כַּמָּה פִּנּוֹת'], sides: ['сколько сторон', 'כַּמָּה צְלָעוֹת'],
     build: ['собрать фигуру из частей', 'הַרְכָּבַת צוּרָה מֵחֲלָקִים'] };
   /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
@@ -6415,6 +6428,7 @@
     if (owed) return meetDrill(mine, owed);
     if (S.flags.bAt === S.done && !S.flags.bl) return meetBalloons(mine);
     if (S.flags.sAt === S.done && !S.flags.sc) return meetScales(mine);
+    if (S.flags.gAt === S.done && !S.flags.gm) { S.flags.gm = 1; return S.flags.game.meet(mine); }
     newTask();
   }
   /* ---------- a monster on the trail: write a letter or a digit to scare it off ---------- */
@@ -6696,6 +6710,54 @@
     runScales().then(function () { if (mine === run) newTask(); });
   }
   try { window.ZL_scales = function () { meetScales(run); }; } catch (e) {}   /* for the automatic checks */
+  /* ---------- the bigger games of the path (2.81) ----------
+     Balloons and the scales keep their places; of the paths without the scales every second one has one of these games,
+     so about one path in three. from — the youngest stage (3 — five years), test — a window variable for the automatic checks. */
+  var PATH_GAME = 0.5;
+  var PATH_GAMES = [
+    { from: 3, test: 'TROPINKA_POTION_P', meet: function (mine) { meetPotion(mine); } }
+  ];
+  /* ---------- the potion recipe (2.81) ----------
+     P.potion: g — brewed potions, m — mistakes, got — how many times each of the thirty was brewed, rec — its last recipe (for the diary) */
+  function potionRec() {
+    var c = P.potion && typeof P.potion === 'object' ? P.potion : (P.potion = {});
+    ['got', 'rec'].forEach(function (k) { if (!c[k] || typeof c[k] !== 'object') c[k] = {}; });
+    c.g = c.g | 0; c.m = c.m | 0;
+    return c;
+  }
+  var lastPotion = -1;
+  function pickPotion() {
+    var got = potionRec().got, all = [], left;
+    for (var i = 0; i < Potion.COUNT; i++) if (i !== lastPotion) all.push(i);
+    left = all.filter(function (i) { return !got[i]; });
+    return (lastPotion = pickOf(left.length && Math.random() < 0.85 ? left : all));
+  }
+  function runPotion(id) {
+    var he = LANG === 'he', back = S.phase, q = Potion.make(ST, S.level, Math.random), n = id == null ? pickPotion() : id;
+    setPhase('potion'); Voice.stop();
+    var shown = Potion.open({ recipe: q, potion: n, fresh: !potionRec().got[n], lang: LANG, pictures: ST <= 3, reduce: reduceMotion,
+      voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); }, sound: function (k) { Sfx[k](); }, listenIcon: ICON_SPEAK,
+      closeLabel: he ? 'סְגִירָה' : 'Закрыть', listenLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', nextLabel: he ? 'הָלְאָה' : 'Дальше' });
+    settle(document.querySelector('.po-box'));
+    return shown.then(function (r) {
+      Voice.stop();
+      var c = potionRec();
+      c.m += r.errs;
+      if (r.cooked) {
+        c.g++; c.got[n] = (c.got[n] | 0) + 1; c.rec[n] = Potion.pack(q);
+        /* right — brewed at the first try */
+        learn('look:potion', !r.errs); tally('look:potion', !r.errs);
+      }
+      save();
+      if (S.phase === 'potion') setPhase(back);
+      return r;
+    });
+  }
+  function meetPotion(mine) {
+    if (mine !== run) return;
+    runPotion().then(function () { if (mine === run) newTask(); });
+  }
+  try { window.ZL_potion = function (id) { var mine = run; runPotion(id).then(function () { if (mine === run) newTask(); }); }; } catch (e) {}   /* for the automatic checks */
   /* ---------- a tale about a digit (2.74): a new one meets the child under five once in two or three paths, one a path;
      heard to the end, it goes into the album. P.tales.wait: how many paths are still to be finished before the next one ---------- */
   var TALE_FIRST = 1;
@@ -6976,7 +7038,7 @@
         if (pr && pr.then) asked = pr.then(done, function () { asked = null; }); else done();
       } catch (e) {}
     }
-    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'tale'].indexOf(S.phase) < 0) enter(); }
+    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'potion', 'tale'].indexOf(S.phase) < 0) enter(); }
     /* resolves when the browser's note no longer covers the page; at once when there is none */
     function quiet() {
       return Promise.race([Promise.resolve(asked), wait(1500)]).then(function () { return wait(Math.max(0, noteTill - Date.now())); });

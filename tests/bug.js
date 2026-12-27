@@ -17,7 +17,7 @@ const KID = LANG === 'he' ? 'נועה' : 'Златослава', MAIL = 'secret.
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   try {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
-    await ctx.addInitScript(u => { window.TROPINKA_CLOUD_URL = u; window.TROPINKA_CLOUD_KEY = 'test'; window.TROPINKA_BALLOONS_P = window.TROPINKA_SCALES_P = 0; }, URL);
+    await ctx.addInitScript(u => { window.TROPINKA_CLOUD_URL = u; window.TROPINKA_CLOUD_KEY = 'test'; window.TROPINKA_BALLOONS_P = window.TROPINKA_SCALES_P = window.TROPINKA_POTION_P = 0; }, URL);
     const p = await ctx.newPage(); p.setDefaultTimeout(10000); const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto('file://' + path.resolve(GAME)); await p.waitForTimeout(1500);
     await p.evaluate(([n, m]) => { ZLS.setItem('zl-players', JSON.stringify({ current: 'a', parents: [{ id: 'f1', name: 'Папа', pin: '1234' }, { id: 'f2', name: m, email: m, h: 'x' }], parent: 'f1', players: [{ id: 'a', name: n, born: '2019-03', parent: 'f1' }], data: { a: { lang: 'ru' } } })); }, [KID, MAIL]);

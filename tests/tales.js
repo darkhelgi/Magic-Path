@@ -18,7 +18,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   const ok = (c, m) => { if (!c) bad.push(m); };
   await p.addInitScript(([l]) => {
-    window.TROPINKA_SCALES_P = 0; window.TROPINKA_BALLOONS_P = 0; window.__said = [];
+    window.TROPINKA_SCALES_P = window.TROPINKA_POTION_P = 0; window.TROPINKA_BALLOONS_P = 0; window.__said = [];
     try { localStorage.setItem('zl-lang', l); localStorage.setItem('zl-myvoice', 'off'); } catch (e) {}
     const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 60); };
   }, [lang]);

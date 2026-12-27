@@ -1,0 +1,113 @@
+/* the potion recipe: the window, its head and the last card are those of the scales (80_scales.css) */
+.po-win { background: #6d4526; }
+.po-room { position: absolute; max-width: none; pointer-events: none; }
+.po-win .sc-head, .po-win .sc-field { position: relative; z-index: 2; }
+.po-win .sc-end { z-index: 4; }
+.po-win .sc-title { background: rgba(255, 252, 235, .9); border-radius: 999px; padding: .3em .8em; }
+.po-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; -webkit-user-select: none; }
+.po-stage img { -webkit-user-drag: none; pointer-events: none; }
+/* the enchantress: her boots stand on the point */
+.po-witch { position: absolute; width: 0; height: 0; transform: scale(var(--k)); transition: transform .8s ease-in-out; }
+.po-witch img { position: absolute; max-width: none; opacity: 0; transition: opacity .16s; transform-origin: 50% 100%; }
+.po-witch[data-pose="hello"] .is-hello, .po-witch[data-pose="scoop"] .is-scoop, .po-witch[data-pose="taste"] .is-taste,
+.po-witch[data-pose="happy"] .is-happy, .po-witch[data-pose="sick"] .is-sick, .po-witch[data-pose="sad"] .is-sad { opacity: 1; }
+.po-witch .is-hello, .po-witch .is-sad { animation: po-breathe 3.4s ease-in-out infinite; }
+.po-witch .is-happy { animation: po-hop .55s ease-in-out infinite alternate; }
+.po-witch .is-scoop { animation: po-dip 1.3s ease-in-out; }
+.po-witch.is-near { transform: translateX(var(--near)) scale(var(--k)); }
+.po-witch.is-out { transform: translateX(-900px) scale(var(--k)); transition: transform 1.3s ease-in; }
+.po-witch.is-out .is-sick { animation: po-run .26s ease-in-out infinite alternate; }
+.po-witch.is-back { transition: transform .9s ease-out; }
+@keyframes po-breathe { 50% { transform: scaleY(1.012); } }
+@keyframes po-hop { to { transform: translateY(-16px); } }
+@keyframes po-dip { 45% { transform: rotate(9deg) translateY(6px); } }
+@keyframes po-run { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-14px) rotate(3deg); } }
+/* the cauldron over the fire */
+.po-pot { position: absolute; }
+.po-iron { position: absolute; width: 100%; height: 100%; }
+.po-brew { position: absolute; border-radius: 50%; opacity: 0; transition: opacity .7s, background .7s; box-shadow: inset 0 5px 9px rgba(255, 255, 255, .55), inset 0 -4px 8px rgba(0, 0, 0, .18); }
+.po-brew.is-on { opacity: .92; }
+.po-in { position: absolute; }
+.po-in span { position: absolute; width: 21%; height: 31px; margin-left: -10.5%; margin-top: -28px; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 22% 22%; }
+.po-in img { position: absolute; left: 0; bottom: -12px; width: 100%; height: 41px; object-fit: contain; transform: rotate(var(--r)); animation: po-bob 2.2s ease-in-out var(--d) infinite; }
+.po-in .is-in { animation: po-drop .3s ease-out; }
+@keyframes po-bob { 50% { transform: translateY(3px) rotate(var(--r)); } }
+@keyframes po-drop { from { transform: translateY(-14px); } 60% { transform: translateY(5px); } }
+.po-logs { position: absolute; left: 21%; width: 58%; bottom: -15%; }
+.po-back, .po-front { position: absolute; left: 50%; bottom: 0; }
+.po-back svg, .po-front svg { position: absolute; bottom: -8px; width: 70px; height: 108px; margin-left: -35px; overflow: visible; opacity: 0; transform: scale(.2); transform-origin: 50% 100%; transition: opacity .3s, transform .5s; }
+.po-back { transform: scaleX(1.7); }
+.po-back svg { height: 170px; }
+.po-front svg { bottom: -20px; height: 74px; }
+.is-fire .po-back svg { opacity: 1; transform: scale(var(--s)); animation: po-flame .42s ease-in-out var(--d) infinite alternate; }
+.is-fire .po-front svg { opacity: .93; transform: scale(var(--s)); animation: po-flame .36s ease-in-out var(--d) infinite alternate; }
+@keyframes po-flame { from { transform: scale(var(--s), calc(var(--s) * .82)) skewX(-4deg); } to { transform: scale(calc(var(--s) * .93), calc(var(--s) * 1.12)) skewX(5deg); } }
+.is-fire .po-iron { animation: po-shake .16s linear infinite alternate; }
+@keyframes po-shake { from { transform: translateX(-.7px); } to { transform: translateX(.7px); } }
+.po-air { position: absolute; left: 14%; right: 14%; top: 14%; }
+.po-air i { position: absolute; width: var(--z); height: var(--z); border-radius: 50%; opacity: 0; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .8); animation: po-rise 2.1s ease-out var(--d) infinite; }
+@keyframes po-rise { 0% { opacity: 0; transform: scale(.3); } 15% { opacity: .85; } 100% { opacity: 0; transform: translateY(-150px) scale(1.5); } }
+/* the ladle: in the cauldron only while it stirs; on the counter and on the parchment a small one */
+.po-spoon { position: absolute; left: 47%; top: -36%; width: 13px; height: 53%; border-radius: 8px; opacity: 0; background: linear-gradient(90deg, #6b3a17, #b0713a 45%, #7a4520); box-shadow: 0 0 0 1.5px #3d210c; clip-path: inset(-3px -3px 0 -3px); }
+.is-stir .po-spoon { animation: po-stir .8s ease-in-out; }
+@keyframes po-stir { 0% { opacity: 0; transform: translateX(-52px) rotate(14deg); } 12% { opacity: 1; } 35% { transform: translate(0, 8px) rotate(4deg); } 60% { transform: translateX(56px) rotate(-12deg); } 88% { opacity: 1; transform: translate(0, -7px) rotate(2deg); } 100% { opacity: 0; } }
+.is-stir .po-in { animation: po-swirl .8s ease-in-out; }
+@keyframes po-swirl { 30% { transform: translateX(9px); } 70% { transform: translateX(-9px); } }
+.po-ladle { position: relative; display: inline-block; width: .42em; height: 2.1em; transform: rotate(32deg); }
+.po-ladle::before { content: ''; position: absolute; left: 32%; top: 0; width: 36%; height: 72%; border-radius: 9px; background: #a3642f; box-shadow: 0 0 0 1.5px #4a2a10; }
+.po-ladle::after { content: ''; position: absolute; left: -45%; bottom: 0; width: 190%; height: 38%; border-radius: 46% 46% 50% 50%; background: radial-gradient(ellipse at 50% 42%, #6b3a17 0 46%, #b0713a 50%); box-shadow: 0 0 0 1.5px #4a2a10; }
+/* the parchment: its upper and lower halves are laid apart, so the edges and the seal keep their shape */
+.po-paper { position: absolute; color: #43260f; filter: drop-shadow(0 6px 10px rgba(60, 30, 5, .35)); }
+.po-paper > i { position: absolute; left: 0; right: 0; height: 50.2%; background-size: 100% auto; background-repeat: no-repeat; }
+.po-paper > i:first-child { top: 0; background-position: 0 0; }
+.po-paper > i:nth-child(2) { bottom: 0; background-position: 0 100%; }
+.is-wide .po-paper { left: 634px; top: 6px; width: 356px; height: 424px; }
+.is-tall .po-paper { left: 44px; top: 4px; width: 552px; height: 356px; }
+.po-text { position: absolute; inset: 26px 28px 26px 32px; overflow: hidden; line-height: 1.2; }
+.is-tall .po-text { inset: 26px 46px 24px; }
+.po-name { display: block; text-align: center; font-size: .92em; line-height: 1.15; padding-bottom: .3em; margin-bottom: .25em; border-bottom: 2px dashed rgba(110, 60, 20, .4); }
+.po-text ol { list-style: none; margin: 0; padding: 0; font-weight: 500; }
+.po-text li { display: flex; flex-wrap: wrap; align-items: center; gap: .1em .4em; padding: .16em .3em; border-radius: .4em; border: 2px solid transparent; }
+.po-text li.is-read { background: rgba(255, 211, 77, .75); }
+.po-text li.is-bad { border-color: #c8402b; background: rgba(255, 120, 90, .2); }
+.po-text li small { font-size: .62em; color: #a02c18; font-weight: 600; }
+.po-pics { display: inline-flex; align-items: center; min-height: 1.15em; }
+.po-pics img { width: 1.15em; height: 1.15em; object-fit: contain; }
+.po-pics .po-ladle { font-size: .55em; margin: 0 .8em; }
+/* the counter with the things */
+.po-counter { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 10px; touch-action: none; }
+.po-counter::before { content: ''; position: absolute; left: -1500px; right: -1500px; top: -8px; height: 1500px; z-index: -1; border-top: 7px solid #c98f51; box-shadow: 0 -5px 14px rgba(50, 25, 5, .35);
+  background: linear-gradient(rgba(255, 220, 160, .12), rgba(40, 18, 2, .28) 160px), repeating-linear-gradient(#8f5a2c 0 46px, #7d4c23 46px 49px); }
+.is-wide .po-counter { padding: 8px 12px; }
+.is-tall .po-counter { flex-wrap: wrap; padding: 12px 10px; gap: 12px; }
+.po-tile { position: relative; width: 92px; height: 88px; flex: none; }
+.is-tall .po-tile { width: 142px; height: 114px; }
+.po-add { width: 100%; height: 100%; padding: 6px; border: 0; border-radius: 18px; background: #fff6df; box-shadow: inset 0 0 0 3px #d9ad6b, 0 4px 0 #5b3414; cursor: grab; display: flex; align-items: center; justify-content: center; color: inherit; font: inherit; }
+.po-add:active { transform: translateY(3px); box-shadow: inset 0 0 0 3px #d9ad6b, 0 1px 0 #5b3414; }
+.po-add img { width: 78%; height: 90%; object-fit: contain; }
+.po-add .po-ladle { font-size: 34px; }
+.is-tall .po-add .po-ladle { font-size: 42px; }
+.po-less { position: absolute; top: -13px; inset-inline-end: -10px; min-width: 58px; height: 38px; padding: 0 9px; border: 0; border-radius: 19px; background: #2f7d54; color: #fff; font: 700 23px/1 var(--font-body); display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; box-shadow: 0 0 0 3px #fff6df; z-index: 1; }
+.po-less[hidden] { display: none; }
+.po-less span { opacity: .85; }
+/* a wide unseen spot under a small finger */
+.po-less::after { content: ''; position: absolute; inset: -9px -6px -4px; }
+.is-extra .po-add { box-shadow: inset 0 0 0 4px #c8402b, 0 4px 0 #5b3414; }
+.is-extra .po-less { background: #c8402b; }
+.po-cook { flex: none; font-size: 26px; padding: 0 24px; min-height: 76px; min-width: 176px; margin: 0; margin-inline-start: 8px; }
+.is-tall .po-cook { flex: 1; min-width: 142px; min-height: 100px; font-size: 28px; padding: 0 6px; margin: 0; }
+.is-busy .po-counter { filter: saturate(.55) brightness(.86); pointer-events: none; }
+.po-fly { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
+.po-fly img, .po-stage > img.is-held { position: absolute; left: 0; top: 0; width: 70px; height: 70px; margin: -35px 0 0 -35px; object-fit: contain; z-index: 3; }
+.po-stage > img.is-held { width: 86px; height: 86px; margin: -48px 0 0 -43px; }
+/* the bottle flies out of the cauldron */
+.po-prize { position: absolute; z-index: 3; width: 0; height: 0; animation: po-out 1s cubic-bezier(.3, 1.4, .5, 1) both; }
+.po-prize img { position: absolute; left: -110px; top: -120px; width: 220px; height: 240px; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(40, 20, 0, .4)); }
+.po-prize i { position: absolute; left: -190px; top: -190px; width: 380px; height: 380px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 190, .95), rgba(255, 232, 130, .6) 40%, rgba(255, 240, 170, 0) 70%); animation: po-glow 2.4s ease-in-out infinite alternate; }
+@keyframes po-out { from { transform: translateY(0) scale(.1); } to { transform: translateY(-88px) scale(1); } }
+@keyframes po-glow { to { transform: scale(1.12); } }
+.po-prize { transform: translateY(-88px); }
+.po-end p { max-width: 34em; }
+.po-end p b { display: block; font-size: 1.35em; }
+.is-calm .po-stage *, .is-calm .po-prize { animation: none !important; transition: none !important; }
+@media (max-width: 560px) { .po-win .sc-title { border-radius: 18px; } .po-end { text-align: center; } }

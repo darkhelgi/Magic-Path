@@ -1,4 +1,4 @@
-// The chest at the end of a path (2.93): a new thing after four mistakes or fewer, half the time three wands after more, never wands
+// The chest at the end of a path (2.96): a new thing after four mistakes or fewer, half the time three wands after more, never wands
 // on two paths in a row, and wands when everything is found. A hat or a thing for the hand is drawn by itself, without the hero.
 // node tests/chest.js dist/index.html ru|he [shots/chest]
 const { chromium } = require('playwright');

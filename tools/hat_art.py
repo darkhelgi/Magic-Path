@@ -1,4 +1,4 @@
-"""Hats by themselves (2.93). In the game a hat is painted together with the head that wears it, one picture per hairstyle,
+"""Hats by themselves (2.96). In the game a hat is painted together with the head that wears it, one picture per hairstyle,
 so a tile or a chest could only show it on a face. This cuts each hat off one of those heads and puts it into
 src/art/hero.json as r2_<boy|girl>_item_<hat>.
 

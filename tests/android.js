@@ -53,6 +53,7 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   sh('cmd connectivity airplane-mode enable'); sh('svc wifi disable'); sh('svc data disable'); sh('input keyevent 82');
   sh('settings put secure show_ime_with_hard_keyboard 1');
   sh('settings put secure immersive_mode_confirmations confirmed'); /* the hint of Android about full screen covers the first run, it takes the focus and the keys */
+  sh('settings put global hide_error_dialogs 1'); /* on a slow machine the home screen of the virtual tablet stops answering, and its window lies over the game and takes the keys; a game that stops answering is closed, so the test still fails on it */
   sh('pm uninstall ' + APP); sh('rm -f /sdcard/Download/tropinka-*');
   console.log(adb('install', '-r', APK)); const t0 = Date.now(); console.log(start()); await wait(700); shot('0-loading');
   let p = await page();

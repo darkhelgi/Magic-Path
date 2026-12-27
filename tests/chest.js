@@ -64,7 +64,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
       const st = await p.$$eval('.pick[data-slot="hat"], .pick[data-slot="prop"]', a => a.map(e => { const c = e.querySelector('canvas'); let ink = 0;
         if (c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) ink++; }
         return { id: e.getAttribute('data-id'), alone: !!(c && c.getAttribute('data-thing')), none: !!e.querySelector('.pnone'), ink: c ? ink / c.width / c.height : 0 }; }));
-      ok(st.length === (tab === 'look' ? 5 : 31), g + ' ' + tab + ': tiles ' + st.length);
+      ok(st.length === (tab === 'look' ? 5 : 51), g + ' ' + tab + ': tiles ' + st.length);
       st.forEach(q => ok(q.id ? q.alone && q.ink > 0.03 && q.ink < 0.85 : q.none, g + ' ' + JSON.stringify(q)));
       if (tab === 'look') await p.evaluate(() => { document.querySelector('.hblock').scrollTop = 9999; });
       await shot(g + '-' + tab);

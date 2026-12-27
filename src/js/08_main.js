@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.2';
+  var GAME_VERSION = '3.3';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -671,7 +671,7 @@
     return {
       /* a list is read phrase by phrase with a short pause between, so "…равно семь" and the next words do not run together */
       say: function (text) {
-        if (muted) return Promise.resolve(false);
+        if (muted || document.hidden) return Promise.resolve(false);
         var my = ++turn;
         if (!Array.isArray(text)) return one(text);
         /* every sentence on its own: "Правильный ответ: 7. 3 плюс 4…" must not be read as "семь и три десятых" */
@@ -2454,7 +2454,7 @@
   ];
   function renderGames() {
     setPhase('rating');
-    var list = GAMES.filter(function (g) { return ST >= (g.from || 1); }), he = LANG === 'he';
+    var list = GAMES.filter(function (g) { return ST >= (g.from || 1); }), he = LANG === 'he', open = false;
     panel.innerHTML = page('games', he ? 'מִשְׂחָקִים <span>קְטַנִּים</span>' : 'Мини-<span>игры</span>',
       '<div class="shelf is-big">' + list.map(function (g) {
         return shelfItem(g.id === 'puzzle' ? 'btn-puzzle' : '', startPic(g.id), g.name[he ? 1 : 0], 'data-game="' + g.id + '"' + ((today()[g.day] | 0) >= GAMES_A_DAY ? ' data-rest="1"' : ''));
@@ -2463,10 +2463,13 @@
     Array.prototype.forEach.call(panel.querySelectorAll('[data-game]'), function (b) {
       b.addEventListener('click', function () {
         var g = list.filter(function (x) { return x.id === b.getAttribute('data-game'); })[0], kid = DB.current, mine = run;
+        if (open) return; /* the second of two quick taps */
         Sfx.unlock(); Voice.stop();
         if ((today()[g.day] | 0) >= GAMES_A_DAY) { gameRest(g.id); return; }
         S.level = clamp(chosenLevel, 1, topLevel());
+        open = true;
         g.play().then(function (done) {
+          open = false;
           if (kid !== DB.current || mine !== run) return;
           /* the puzzles count themselves */
           if (done && g.id !== 'puzzle') { var d = today(); d[g.day] = (d[g.day] | 0) + 1; save(); }
@@ -5791,7 +5794,6 @@
   window.__tropinkaVoiceLines = voiceLines;
   window.__tropinkaBalloonGame = balloonGame; /* for tests/signs.js */
   window.__tropinkaFind = function (id) { return readFind({ it: rigLeft().filter(function (o) { return o.id === id || o.slot === id; })[0] }, run); }; /* for tests/find.js */
-  MyVoice.ready();
 
   function rightText(t, praise) {
     if (t.kind === 'look') return praise + ' ' + t.ok;
@@ -7235,9 +7237,10 @@
   /* the path goes on under the exit window, so a find or the balloons may have opened there meanwhile */
   function goHome() {
     toStart();
-    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close, .tl-box .tl-close, .pz-box .sc-close, .st-box .sc-close');
+    var find = document.querySelector('.findbox');
     if (find) find.remove();
-    if (balloons) balloons.click();
+    /* .sc-box is the window of the scales, the potion, the puzzles and the station */
+    Array.prototype.forEach.call(document.querySelectorAll('.bl-box .bl-close, .tl-box .tl-close, .sc-box .sc-close'), function (b) { b.click(); });
   }
   function exitAsk() {
     if (document.querySelector('.exitbox')) return;
@@ -7349,6 +7352,8 @@
     }, 3000);
   });
   Voice.onChange(updateSound);
+  /* the narrator falls silent when the tab is hidden, the tablet is locked or another app is opened */
+  document.addEventListener('visibilitychange', function () { if (document.hidden) Voice.stop(); });
 
   /* fifteen minutes without a move and the traveller goes back to the start of the forest */
   var IDLE_MS = 15 * 60 * 1000, lastMove = Date.now();

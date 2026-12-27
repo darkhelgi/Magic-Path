@@ -79,7 +79,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   /* kept over a reload; another age has its own levels; the older ones are not touched */
   await p.reload(); await p.waitForFunction(() => window.__t && window.__t('typeof DB === "object" && !!kidRec(DB.current)'), null, { timeout: 30000 }); await p.waitForTimeout(1500);
   ok(await T('topLevel()') === 3, 'kept after reload');
-  await T('renderMap()'); await p.waitForTimeout(900); await shot('map');
+  await T('renderStart()'); await p.waitForTimeout(900); await shot('map');
   await T('unlocked = true, renderParents(), 0').catch(e => bad.push('parents ' + String(e).slice(0, 200)));
   res.parents = await p.evaluate(() => document.getElementById('parents-body').textContent.match(/(Следующий уровень откр|הרמה הבאה נפתחת)[^]{0,200}/)?.[0]);
   await T('kidRec(DB.current).stage = 2, setStage(), renderStart()'); ok(await T('topLevel()') === 1, 'stage 2 starts at 1'); await shot('start4y');

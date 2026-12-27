@@ -18,7 +18,7 @@ async function run(part) {
     await p.evaluate(([l, s]) => { ZLS.setItem('zl-lang', l); if (s) ZLS.setItem('zl-players', JSON.stringify(s)); }, [lang, seed]);
     await again(p, 300); return p;
   }
-  const again = async (p, ms) => { await p.waitForTimeout(ms || 800); await p.reload(); await p.waitForSelector('#panel .intro'); await p.waitForTimeout(2600); };
+  const again = async (p, ms) => { await p.waitForTimeout(ms || 800); await p.reload(); await p.waitForSelector('#panel .intro, #panel .map-page'); await p.waitForTimeout(2600); };
   const saved = p => p.evaluate(() => JSON.parse(ZLS.getItem('zl-players')));
   const net = (p, on) => p.context().setOffline(!on);
   const names = async p => (await saved(p)).players.map(q => q.name).sort().join();
@@ -70,7 +70,7 @@ async function run(part) {
 
     /* a backup file brings the child back on purpose */
     await A.setInputFiles('#import-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(before) }); await A.click('#btn-import-ok');
-    await A.waitForTimeout(1500); await A.waitForSelector('#panel .intro'); await A.waitForTimeout(6000);
+    await A.waitForTimeout(1500); await A.waitForSelector('#panel .intro, #panel .map-page'); await A.waitForTimeout(6000);
     ok(await names(A) === 'Anna,Ben' && await cloud() === 'Anna,Ben', 'the file brought Ben back'); await again(B); ok(await names(B) === 'Anna,Ben', 'and on the second device');
 
     /* the last children without the internet: the cloud lets go later, the account stays */

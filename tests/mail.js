@@ -14,7 +14,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     await p.goto('file://' + path.resolve(file)); await p.waitForSelector('#acc-new');
     await p.evaluate(l => { ZLS.setItem('zl-lang', l); }, lang); await again(p); return p;
   }
-  const again = async p => { await p.waitForTimeout(500); await p.reload(); await p.waitForSelector('#panel .intro'); await p.waitForTimeout(400); };
+  const again = async p => { await p.waitForTimeout(500); await p.reload(); await p.waitForSelector('#panel .intro, #panel .map-page'); await p.waitForTimeout(400); };
   const saved = p => p.evaluate(() => JSON.parse(ZLS.getItem('zl-players')));
   const net = (p, on) => p.context().setOffline(!on);
   const fill = async (p, o) => { for (const k in o) await p.fill('#acc-' + k, o[k]); };

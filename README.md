@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.89** (станция со сломанными часами). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.90** (первая страница ребёнка: карта с уровнями и полка с картинками). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -46,11 +46,12 @@ src/
   js/08_main.js     сама игра (GAME_VERSION в начале файла)
   privacy/          политика конфиденциальности на трёх языках: одни и те же файлы идут в игру и на privacy.html
   privacy.html, delete-account.html  страницы для взрослых рядом с игрой
-  css/              шрифты, основной стиль, стили возраста, званий и шариков
+  css/              шрифты, основной стиль, стили возраста, званий и шариков; первая страница с картой в 94_home.css
   art/splash.webp   заставка первой страницы (метка @@IMAGE путь@@); раскладка в css/95_splash.css
   song/*.mp3        песни-сказки про цифры 1–6 и колыбельная sleep.mp3 (метка @@SOUND путь@@)
-  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, станция и поезд (station.json), сказки (tales.json), колыбельная (lullaby.json)
+  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, станция и поезд (station.json), значки первой страницы (start.json), карта уровней (map.webp), сказки (tales.json), колыбельная (lullaby.json)
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
+tools/start_art.js  значки первой страницы и мини-игр из живописи игры → src/art/start.json
 tools/puzzle_art.py картинки для пазлов из живописи игры → src/art/puzzles.json (нужен Pillow)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
 android/            приложение для Android: окно, которое показывает dist/index.html
@@ -95,6 +96,7 @@ node tests/consent.js dist/index.html ru                     # первый эк
 node tests/saves.js dist/index.html ru                       # сохранения: нет места, повреждённая запись, запасная копия (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
+node tests/home.js dist/index.html ru shots/home              # первая страница: карта, полка, мини-игры на семи размерах экрана (ru или he)
 node tests/puzzle.js dist/index.html ru 3 shots/puzzle         # пазлы: правила роста, пять пазлов подряд пальцем и касаниями (ru или he, возраст 3–4; дальше ширина, высота, число частей)
 node tests/station_path.js dist/index.html ru 7 shots/station  # станция со сломанными часами на тропинке, рост уровня и 7:40 (ru или he, возраст 7 или 8; дальше ширина, высота)
 node tests/answers.js dist/index.html 1280 800 ru 3 shots/answers  # размер цифр и букв на кнопках ответов (ширина, высота, язык, возраст)

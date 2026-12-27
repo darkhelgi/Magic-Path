@@ -195,10 +195,6 @@
 .answer.is-look .lsign { font-size: clamp(3.2rem, min(10vw, 14vh), 5.4rem); }
 .prompt .lsign { font-size: clamp(5rem, 20vh, 9rem); color: #ffd34d; }
 /* the way to the album of tales on the levels screen */
-.tool.is-tale { background: #ffd34d; color: #14261e; margin-top: .4em; display: inline-flex; align-items: center; gap: .5em; }
-.tool.is-tale svg { width: 1.7em; height: 1.7em; }
-.row .tool + .tool.is-tale { margin-top: 0; }
-.tool + .tool.is-tale svg { width: 1.3em; height: 1.3em; }
 /* the album: covers, a tale not heard yet is a dark shape */
 .tgrid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: min(100%, 980px); max-height: 48vh; overflow: auto; padding: 6px 6px 10px; }
 .tcard { flex: 0 1 128px; min-width: 122px; border: 0; border-radius: 22px; padding: 8px 8px 10px; background: #fffbe9; color: #123b33; font: inherit; display: grid; gap: 8px; box-shadow: 0 6px 0 #e8b92c; }

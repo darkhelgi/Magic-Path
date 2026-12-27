@@ -91,6 +91,8 @@ var Station = (function () {
 
   /* ---------- the dance: the old folk tune "7:40" (a klezmer dance known since the 19th century) in our own simple arrangement, without words ----------
      Only the melody was written down, by measuring the pitch in a recording that Oleg made; the chords and the way of playing are ours.
+     The game plays it in a recording by live instruments (src/song/740.mp3: Lyria put instruments in the place of our own sketch of these notes and kept
+     its time); without the recording the notes are played by a synthesizer, and the dance follows the same beats in both.
      notes: "note length" in sixteenths, a bar of 2/4 between the strokes; chords: one for a bar or "first/second beat"; bpm: for every eight bars, faster and faster */
   var TUNE = {
     notes: 'E4 2 A4 2 E4 2 A4 2|E4 2 A4 2 C5 4|G4 2 C5 2 G4 2 C5 2|G4 2 C5 2 E5 4|C5 2 E5 2 D5 4|B4 2 D5 2 C5 4|A4 2 C5 2 B4 4|E5 1 D5 1 C5 1 B4 1 A4 4|' +
@@ -108,10 +110,25 @@ var Station = (function () {
   var PART = 16; /* beats of one speed */
   function timeOf(b) { for (var i = 0, t = 0; ; i++) { var v = 60 / TUNE.bpm[i]; if (b <= PART || i === TUNE.bpm.length - 1) return t + b * v; t += PART * v; b -= PART; } }
   function beatOf(s) { for (var i = 0, b = 0; ; i++) { var d = PART * 60 / TUNE.bpm[i]; if (s <= d || i === TUNE.bpm.length - 1) return b + s * TUNE.bpm[i] / 60; s -= d; b += PART; } }
-  /* -> { beat(): where the dance is now, stop() } */
-  function music(ac, out) {
+  /* the recording from the page: <script id="song-740"> with base64 of the mp3 -> a promise of an AudioBuffer or null */
+  function song(ac) {
+    return new Promise(function (ok) {
+      var n = document.getElementById('song-740'), b, u, i;
+      if (!n || !ac) { ok(null); return; }
+      b = atob(n.textContent.trim()); u = new Uint8Array(b.length);
+      for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      ac.decodeAudioData(u.buffer, ok, function () { ok(null); });
+    });
+  }
+  /* rec: the recording, if it is ready; -> { beat(): where the dance is now, stop() } */
+  function music(ac, out, rec) {
     var g = ac.createGain(), t0 = ac.currentTime + 0.1, n = beats(), all = [];
     g.gain.value = 0.9; g.connect(out || ac.destination);
+    if (rec) {
+      var src = ac.createBufferSource();
+      src.buffer = rec; src.connect(g); src.start(t0);
+      return { beat: function () { return beatOf(Math.max(0, ac.currentTime - t0)); }, stop: function () { try { src.stop(); } catch (e) {} } };
+    }
     function note(f, t, d, type, v) {
       var o = ac.createOscillator(), a = ac.createGain();
       o.type = type; o.frequency.value = f;
@@ -416,6 +433,6 @@ var Station = (function () {
       scenery(); draw(); say(tx.ask); wake();
     });
   }
-  return { make: make, at: at, open: open, music: music, tune: TUNE, words: words, texts: texts, digits: digits };
+  return { make: make, at: at, open: open, music: music, song: song, tune: TUNE, words: words, texts: texts, digits: digits };
 })();
 if (typeof module !== 'undefined') module.exports = Station;

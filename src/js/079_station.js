@@ -63,6 +63,7 @@ var Station = (function () {
     rec.g = (rec.g | 0) + 1; rec.st = stage; rec.l = l; rec.s = s;
     return rec;
   }
+  function isEgg(q) { return q.t === EGG; }
   /* a task with the given time, "h:mm" */
   function at(v, snap) { var p = v.split(':'); return begin({ t: mod(+p[0] * 60 + +p[1], 720), snap: snap || 5, from: null, late: 0 }, Math.random); }
 
@@ -102,6 +103,24 @@ var Station = (function () {
       short: short + '.', long: long + '.', arrives: q.late ? 'Когда придёт поезд, на часах будет ' + now + '.' : '',
       done: ['Часы идут! На них ' + now + '.', 'А вот и поезд!'], dial: 'Часы'
     };
+  }
+
+  /* everything the narrator says, for the list of phrases to record: whole — phrases that are said as they are;
+     cut — [a phrase with a time in it, the pieces that are the time: "без четверти три" whole, "три часа" and "двадцать минут" apart] */
+  function lines(lang, n) {
+    var whole = {}, cut = [], late = lang === 'he' ? HE_LATE : RU_LATE;
+    function take(q) {
+      var tx = texts(q, lang, n), times = [q.t].concat(q.from == null ? [] : q.from), vals = [];
+      times.forEach(function (t) { var w = words(t, lang, n), h = n.hour[hour(t)]; if (w.indexOf(h + ' ') === 0) vals.push(h, w.slice(h.length + 1)); else vals.push(w); });
+      tx.ask.concat(tx.fixShort, tx.fixLong, tx.fixBoth, tx.short, tx.long, tx.arrives, tx.done).filter(Boolean).forEach(function (s) {
+        if (times.some(function (t) { return s.indexOf(words(t, lang, n)) >= 0; })) cut.push([s, vals]); else whole[s] = 1;
+      });
+    }
+    for (var t = 0; t < 720; t += 5) {
+      take({ t: t, from: null, late: 0 });
+      Object.keys(late).forEach(function (d) { take({ t: mod(t + +d, 720), from: t, late: +d }); });
+    }
+    return { whole: Object.keys(whole), cut: cut };
   }
 
   /* ---------- the dance: the old folk tune "7:40" (a klezmer dance known since the 19th century) in our own simple arrangement, without words ----------
@@ -249,7 +268,7 @@ var Station = (function () {
   /* ---------- the window ----------
      o: { puzzle, lang, names {hour, ord}, riders [five pictures for the windows while art has none, the last one drives], backdrop(w, h) -> canvas, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
           voice(text or list), sound(name: tick, drop, whistle, fanfare), dance() -> { beat(), stop() } or null, reward(res) -> { html, say, paint(card) } }
-     -> a promise of { done, miss (how many times the time was wrong), closed } */
+     -> a promise of { done, miss (how many times the time was wrong), egg, closed } */
   function open(o) {
     return new Promise(function (resolve) {
       var q = o.puzzle, tx = texts(q, o.lang, o.names), box = document.createElement('div');
@@ -314,7 +333,9 @@ var Station = (function () {
         if (!side) return;
         var m = svg.getScreenCTM(), r = field.getBoundingClientRect();
         side.classList.toggle('is-tall', L === TALL);
-        side.style.left = (L.btn[0] * m.a + m.e - r.left) + 'px'; side.style.top = (L.btn[1] * m.d + m.f - r.top) + 'px';
+        /* on an upright screen the prize grows upwards over the clock, so that it never covers the passengers */
+        var low = L === TALL && side.classList.contains('st-end') ? 54 : 0;
+        side.style.left = (L.btn[0] * m.a + m.e - r.left) + 'px'; side.style.top = ((L.btn[1] + low) * m.d + m.f - r.top) + 'px';
       }
       function button() {
         side = document.createElement('div'); side.className = 'st-side';
@@ -395,6 +416,7 @@ var Station = (function () {
         if (res.egg) party(); else sound('fanfare');
         side.classList.add('st-end');
         side.innerHTML = (rw ? rw.html : '') + '<button type="button" class="go sc-next">' + o.nextLabel + '</button>';
+        placeSide();
         if (rw && rw.paint) rw.paint(side);
         if (rw && rw.say && !res.egg) say(rw.say);
         side.querySelector('.sc-next').addEventListener('click', function () { close(res); });
@@ -442,12 +464,12 @@ var Station = (function () {
         if (box.parentNode) box.parentNode.removeChild(box);
         resolve(res);
       }
-      box.querySelector('.sc-close').addEventListener('click', function () { close({ done: done, miss: miss, closed: true }); });
+      box.querySelector('.sc-close').addEventListener('click', function () { close({ done: done, miss: miss, egg: isEgg(q), closed: true }); });
       box.querySelector('.sc-listen').addEventListener('click', function () { wake(); if (!done) say(tx.ask); });
       window.addEventListener('resize', draw);
       scenery(); draw(); say(tx.ask); wake();
     });
   }
-  return { make: make, level: level, grow: grow, at: at, open: open, music: music, song: song, tune: TUNE, words: words, texts: texts, digits: digits };
+  return { make: make, isEgg: isEgg, lines: lines, level: level, grow: grow, at: at, open: open, music: music, song: song, tune: TUNE, words: words, texts: texts, digits: digits };
 })();
 if (typeof module !== 'undefined') module.exports = Station;

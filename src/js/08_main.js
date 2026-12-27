@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.84';
+  var GAME_VERSION = '2.87';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -281,7 +281,7 @@
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
      every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45),
-     every puzzle put together 3 (2.84).
+     every puzzle put together 3 (2.84), every train met at the station 3 (2.87).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -305,7 +305,7 @@
   function xpOf(d) {
     var right = 0;
     Object.keys(d.days || {}).forEach(function (k) { right += (d.days[k] && d.days[k].r) | 0; });
-    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0);
+    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0) + 3 * ((d.station && d.station.g) | 0);
   }
   function rankOf(xp) { var r = RANKS[0]; RANKS.forEach(function (x) { if (xp >= x.xp) r = x; }); return r; }
   function rankPct(xp) {
@@ -507,6 +507,9 @@
       },
       drop: function () { tone(659.25, 0, 0.12, 'triangle', 0.18); tone(987.77, 0.07, 0.16, 'triangle', 0.16); },
       nope: function () { tone(220, 0, 0.22, 'sine', 0.22); tone(196, 0.12, 0.26, 'sine', 0.2); },
+      tick: function () { tone(1500, 0, 0.04, 'square', 0.04); },
+      /* a steam whistle: a short one and a long one */
+      whistle: function () { [[0, 0.35], [0.5, 1.1]].forEach(function (p) { [587, 740, 880].forEach(function (f) { tone(f, p[0], p[1], 'triangle', 0.09); }); }); },
       magic: function () {
         tone(880, 0, 0.14, 'sine', 0.18); tone(1174.66, 0.08, 0.14, 'sine', 0.18);
         tone(1567.98, 0.16, 0.14, 'sine', 0.18); tone(2093, 0.24, 0.4, 'sine', 0.16);
@@ -4957,7 +4960,7 @@
       subject(o[0] === '+' ? 'plus' : 'minus', o[1], Math.round(sum / bands), seen, body + '<p class="hint">' + o[2] + '</p>');
     });
     /* the clock and the shekel coins (2.38) are for the older ones, the chest on the scales (2.45) is a task of its own; the rest of the picture tasks began with the youngest */
-    var older = ['clock', 'coins', 'scales'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
+    var older = ['clock', 'station', 'coins', 'scales'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
     subject('life', ruHe('Часы, монеты, весы', 'שעון, מטבעות, משקל'), lk.pc, lk.seen, lk.body);
     subject('geometry', ruHe('Геометрия', 'גאומטריה'), lg.pc, lg.seen, lg.body); /* 2.47, goes through all ages */
     if (P.puzzle && ((P.puzzle.g | 0) || (P.puzzle.t || []).length)) { var pz = Puzzle.fix(P.puzzle); subject('puzzle', ruHe('Пазлы', 'פאזלים'), Math.round(100 * (pz.n - Puzzle.LEAST + 1) / (Puzzle.MOST - Puzzle.LEAST + 1)), 1, puzzleHtml(pz), pz.n + ruHe(' ' + ruNoun(pz.n, ['часть', 'части', 'частей']), ' חלקים')); }
@@ -5433,6 +5436,9 @@
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
     Puzzle.lines(LANG).forEach(function (q) { add(S_LOOK, q); });
+    /* the station (2.87): the phrases whole, the time in them is a piece of its own */
+    var stationLines = Station.lines(LANG, stationNames());
+    stationLines.whole.forEach(function (q) { add(S_TALE, q); });
     /* the tales about digits (2.74), phrase by phrase, and the questions about digits and letters, each one whole */
     Tales.lines(LANG).forEach(function (q) { add(S_TALE, q); });
     (function () {
@@ -5465,6 +5471,7 @@
         flush();
       });
     }
+    stationLines.cut.forEach(function (q) { cutInto(q[0], q[1]); });
     function valuesOf(t) {
       var v = [];
       /* a bare letter is never said (it is named: "бэ", "בֵּית"), and cutting it would cut the word "в" out of "в слове" */
@@ -5838,7 +5845,7 @@
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {
     var to = LANG === 'he' ? 'ru' : 'he', btn = this;
-    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'puzzle' || S.phase === 'tale';
+    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'puzzle' || S.phase === 'station' || S.phase === 'tale';
     if (!mid || Date.now() - langArmed < 3000) { langArmed = 0; setLang(to); return; }
     /* in the middle of a path the switch asks once more: the path starts over */
     langArmed = Date.now();
@@ -5918,7 +5925,7 @@
     shape: ['формы', 'צוּרוֹת'], dsame: ['такая же цифра', 'אוֹתָהּ סִפְרָה'], dname: ['цифры по названию', 'סְפָרוֹת לְפִי שֵׁם'],
     lsame: ['такая же буква', 'אוֹתָהּ אוֹת'], lname: ['буквы по названию', 'אוֹתִיּוֹת לְפִי שֵׁם'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
     mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
-    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'],
+    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], station: ['поставить стрелки часов', 'לְכַוֵּן אֶת מְחוֹגֵי הַשָּׁעוֹן'],
     geo: ['названия фигур', 'שְׁמוֹת הַצּוּרוֹת'], corners: ['сколько углов', 'כַּמָּה פִּנּוֹת'], sides: ['сколько сторон', 'כַּמָּה צְלָעוֹת'],
     build: ['собрать фигуру из частей', 'הַרְכָּבַת צוּרָה מֵחֲלָקִים'] };
   /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
@@ -6735,7 +6742,8 @@
      so about one path in three. from, to — the stages (1 — three years), test — a window variable for the automatic checks. */
   var PATH_GAME = 0.5;
   var PATH_GAMES = [
-    { from: 1, to: 2, test: 'TROPINKA_PUZZLE_P', meet: function (mine) { meetPuzzle(mine); } }
+    { from: 1, to: 2, test: 'TROPINKA_PUZZLE_P', meet: function (mine) { meetPuzzle(mine); } },
+    { from: 4, to: 5, test: 'TROPINKA_STATION_P', meet: function (mine) { meetStation(mine); } }
   ];
   /* ---------- the puzzle (2.84), see 079_puzzle.js ----------
      On the path of the youngest and, five times a day, from the first page at any age. From five years on it starts with more parts. A puzzle on the path may bring a thing for the hero.
@@ -6785,6 +6793,45 @@
     });
   }
   try { window.ZL_puzzle = function () { meetPuzzle(run); }; } catch (e) {}   /* for the automatic checks */
+  /* ---------- the station with a broken clock (2.87), see 079_station.js ----------
+     From six years on. The child picks nothing: the task goes by the age in the profile and by P.station, which Station.grow() keeps
+     (games played, level, the run of easy or hard ones). At 7:40, a rare surprise, the passengers dance to a recording. */
+  function stationNames() { return LANG === 'he' ? { hour: HE_HOUR, ord: [] } : { hour: RU_HOUR, ord: RU_ORD }; }
+  function runStation(task) {
+    var he = LANG === 'he', back = S.phase, kid = DB.current, stage = ST, noted = false;
+    var rec = P.station && typeof P.station === 'object' ? P.station : (P.station = {});
+    var q = task || Station.make(stage, Station.level(rec, stage), rec.g | 0), tune = null, ac = null;
+    if (Station.isEgg(q)) { ac = Sfx.ctx(); Station.song(ac).then(function (b) { tune = b; }); }
+    /* the dance stands still with its music while the game is not on the screen */
+    function hush() { try { if (document.hidden) ac.suspend(); else ac.resume(); } catch (e) {} }
+    if (ac) document.addEventListener('visibilitychange', hush);
+    setPhase('station'); Voice.stop();
+    var shown = Station.open({ puzzle: q, lang: LANG, names: stationNames(), backdrop: Scene.backdrop, reduce: reduceMotion,
+      voice: function (t) { Voice.say(t); }, sound: function (n) { Sfx[n](); }, dance: function () { return ac && !muted ? Station.music(ac, null, tune) : null; },
+      reward: function (r) {
+        /* written down at once: the window may be left without a tap */
+        noted = true; Station.grow(rec, stage, r);
+        /* right — the train was let in at the first try */
+        learn('look:station', !r.miss); tally('look:station', !r.miss);
+        save();
+        return scalesPrize();
+      },
+      closeLabel: he ? 'סְגִירָה' : 'Закрыть', listenLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', listenIcon: ICON_SPEAK, nextLabel: he ? 'הָלְאָה' : 'Дальше' });
+    settle(document.querySelector('.st-box'));
+    return shown.then(function (r) {
+      Voice.stop(); document.removeEventListener('visibilitychange', hush);
+      /* left after three wrong times or more: a sign that it is hard, but not a finished game */
+      if (!noted && r.miss >= 3 && kid === DB.current) { Station.grow(rec, stage, r); rec.g--; save(); }
+      if (S.phase === 'station') setPhase(back);
+      return r;
+    });
+  }
+  function meetStation(mine) {
+    if (mine !== run) return;
+    runStation().then(function () { if (mine === run) newTask(); });
+  }
+  /* for the automatic checks: a station with the given right time, "h:mm" */
+  try { window.ZL_station = function (v) { var mine = run; runStation(v && Station.at(v)).then(function () { if (mine === run) newTask(); }); }; } catch (e) {}
   /* ---------- a tale about a digit (2.74): a new one meets the child under five once in two or three paths, one a path;
      heard to the end, it goes into the album. P.tales.wait: how many paths are still to be finished before the next one ---------- */
   var TALE_FIRST = 1;
@@ -7065,7 +7112,7 @@
         if (pr && pr.then) asked = pr.then(done, function () { asked = null; }); else done();
       } catch (e) {}
     }
-    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'puzzle', 'tale'].indexOf(S.phase) < 0) enter(); }
+    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'puzzle', 'station', 'tale'].indexOf(S.phase) < 0) enter(); }
     /* resolves when the browser's note no longer covers the page; at once when there is none */
     function quiet() {
       return Promise.race([Promise.resolve(asked), wait(1500)]).then(function () { return wait(Math.max(0, noteTill - Date.now())); });
@@ -7085,7 +7132,7 @@
   /* the path goes on under the exit window, so a find or the balloons may have opened there meanwhile */
   function goHome() {
     toStart();
-    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close, .tl-box .tl-close, .pz-box .sc-close');
+    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close, .tl-box .tl-close, .pz-box .sc-close, .st-box .sc-close');
     if (find) find.remove();
     if (balloons) balloons.click();
   }

@@ -32,7 +32,8 @@
 .st-ready { font-size: clamp(1.2rem, 3.6vh, 1.9rem); padding: .5em 1.4em; white-space: nowrap; }
 .st-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em 1.1em; width: max-content; max-width: min(46%, 440px); padding: .5em 1em .7em; border-radius: 22px; background: rgba(255, 255, 255, .95); font-size: 1.1rem; }
 /* upright: a narrow strip between the clock and the train */
-.st-end.is-tall { width: 92%; max-width: 560px; flex-wrap: nowrap; padding: .35em .8em .55em; }
+.st-end.is-tall { transform: translate(-50%, -100%); width: 92%; max-width: 560px; flex-wrap: nowrap; padding: .35em .8em .55em; }
 .st-end.is-tall .go { font-size: 1.15rem; padding: .45em 1.2em; flex: none; }
-@media (max-height: 520px) { .st-end { font-size: .9rem; padding: .3em .7em; } .st-end .go { font-size: 1.05rem; padding: .3em 1.2em; } }
+/* a low screen: the prize stays small, the passengers dance under it */
+@media (max-height: 520px) { .st-end .bl-prize canvas { height: 20vh; width: auto; } .st-end { font-size: .9rem; padding: .3em .7em; } .st-end .go { font-size: 1.05rem; padding: .3em 1.2em; } }
 @media (prefers-reduced-motion: reduce) { .st-go, .st-wheel { transition: none; } .is-there .st-puff, .st-clock.is-no .st-num { animation: none; } }

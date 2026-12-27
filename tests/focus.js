@@ -1,4 +1,4 @@
-// The ring around the chosen field or button (2.100): walks every page and window with the Tab key and checks that nothing
+// The ring around the chosen field or button (3.0): walks every page and window with the Tab key and checks that nothing
 // cuts the ring: neither the sliding part of the paper sheet nor the edge of the screen.
 // node tests/focus.js dist/index.html ru|he [shots/focus] [tablet,phone,lying]
 const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');

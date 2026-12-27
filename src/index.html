@@ -25,12 +25,17 @@
 <style id="saves-css">@@INLINE css/85_saves.css@@</style>
 <style id="bug-css">@@INLINE css/90_bug.css@@</style>
 <style id="splash-css">@@INLINE css/95_splash.css@@</style>
+<style id="home-css">@@INLINE css/94_home.css@@</style>
 <style id="windows-css">@@INLINE css/96_windows.css@@</style>
+<style id="paper-css">@@INLINE css/97_paper.css@@</style>
 </head>
 <body>
 <div id="app" data-phase="start">
   <div class="splash" aria-hidden="true"><div class="sp-in"><img src="@@IMAGE art/splash.webp@@" alt="" draggable="false"><i class="sp-cave"></i><i class="sp-lamp"></i><i class="sp-fly" style="left:16%;top:70%;animation-delay:-1s"></i><i class="sp-fly" style="left:27%;top:40%;animation-delay:-4s"></i><i class="sp-fly" style="left:47%;top:86%;animation-delay:-6s"></i><i class="sp-fly" style="left:52%;top:74%;animation-delay:-2.5s"></i><i class="sp-fly" style="left:60%;top:60%;animation-delay:-7.5s"></i><i class="sp-fly" style="left:38%;top:33%;animation-delay:-5s"></i></div></div>
+  <canvas class="start-back" id="start-back" aria-hidden="true"></canvas>
+  <img id="map-pic" class="map-pic" src="@@IMAGE art/map.webp@@" alt="" draggable="false" hidden>
   <header class="bar">
+    <button type="button" class="who-chip" id="btn-who"><canvas></canvas><b></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg></button>
     <div class="brand">Заколдованная тропинка</div>
     <div class="steps" id="steps" aria-live="polite"></div>
     <button type="button" class="tool" id="btn-lang" data-short="עב" aria-label="לעבור לעברית"><span id="lang-label">עברית</span></button>
@@ -115,6 +120,8 @@
 <script id="ratename">@@INLINE js/081_ratename.js@@</script>
 <script type="application/octet-stream" id="voice-pack">@@VOICEPACK@@</script>
 
+<!-- before the game: a child who comes back lands on this page at once -->
+<script type="application/json" id="art-start">@@INLINE art/start.json@@</script>
 <script>@@INLINE js/08_main.js@@</script>
 <script type="application/json" id="art-cave">@@INLINE art/cave.json@@</script>
 <script type="application/json" id="art-forest">@@INLINE art/forest.json@@</script>

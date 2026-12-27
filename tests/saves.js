@@ -10,12 +10,12 @@ const { chromium } = require('playwright'), path = require('path');
     await ctx.route(/supabase\.co/, r => r.abort());
     await p.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); });
     if (init) await p.addInitScript(init);
-    await p.goto(url); await p.waitForSelector('#panel .intro');
+    await p.goto(url); await p.waitForSelector('#panel .intro, #panel .map-page');
     if (!init) await p.evaluate(l => ZLS.setItem('zl-lang', l), lang);
     if (!init) await again(p);
     return p;
   }
-  const again = async p => { await p.reload(); await p.waitForSelector('#panel .intro'); await p.waitForTimeout(300); };
+  const again = async p => { await p.reload(); await p.waitForSelector('#panel .intro, #panel .map-page'); await p.waitForTimeout(300); };
   const get = (p, k) => p.evaluate(k => ZLS.getItem(k), k), set = (p, k, v) => p.evaluate(([k, v]) => ZLS.setItem(k, v), [k, v]);
   const names = async (p, k) => { try { return JSON.parse(await get(p, k || 'zl-players')).players.map(q => q.name).join(); } catch (e) { return 'unreadable'; } };
   const kid = async (p, n) => { await p.fill('#new-name', n); await p.click('#new-player .go'); await p.click('[data-age="6"]'); await p.waitForSelector('#btn-go'); };
@@ -78,7 +78,7 @@ const { chromium } = require('playwright'), path = require('path');
     const load = async d => { await p.setInputFiles('#import-file', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(d)) }); await p.click('#btn-import-ok'); };
     await load(big); await p.waitForTimeout(1500);
     ok(await p.isVisible('#backup-note') && await names(p) === 'Anna,ClaraClara', 'a file too big is refused'); await native(p, '#backup-note');
-    big.players.data.z = {}; await load(big); await p.waitForTimeout(2500); await p.waitForSelector('#panel .intro');
+    big.players.data.z = {}; await load(big); await p.waitForTimeout(2500); await p.waitForSelector('#panel .intro, #panel .map-page');
     ok(await names(p) === 'Zed' && await names(p, 'zl-players-2') === 'Zed', 'a file replaces both copies');
 
     /* damaged and no spare copy (a record of an earlier version): told, and the text is put aside */

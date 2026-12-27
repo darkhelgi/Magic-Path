@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 (async () => {
   const [file, lang, age, out, level, width, height, how] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: +(width || 1280), height: +(height || 800) } });
+  const p = await b.newPage({ locale: lang === 'he' ? 'he-IL' : 'ru-RU', viewport: { width: +(width || 1280), height: +(height || 800) } });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(walk => {
     window.TROPINKA_SCALES_P = window.TROPINKA_BALLOONS_P = window.TROPINKA_GEO_P = 0; window.TROPINKA_POTION_P = walk; window.__said = [];
@@ -27,7 +27,7 @@ const { chromium } = require('playwright');
     for (let i = 0; i < 900 && !(await p.$('.po-box')); i++) {
       const a = await p.$$('.answer:not([disabled]):not([hidden])'), w = await pad();
       if (a.length) await a[i % a.length].click({ timeout: 800 }).catch(() => {});
-      else if (w) { await p.mouse.move(w[0] + w[2] * 0.3, w[1] + w[3] * 0.3); await p.mouse.down(); await p.mouse.move(w[0] + w[2] * 0.6, w[1] + w[3] * 0.7, { steps: 4 }); await p.mouse.up(); }
+      else if (w) { await p.mouse.move(w[0] + w[2] * 0.3, w[1] + w[3] * 0.3); await p.mouse.down(); await p.mouse.move(w[0] + w[2] * 0.6, w[1] + w[3] * 0.7, { steps: 4 }); await p.mouse.up(); await p.click('#btn-write', { timeout: 800 }).catch(() => {}); }
       else { const r = await p.$('.road, #btn-write'); if (r) await r.click({ timeout: 800 }).catch(() => {}); }
       await p.waitForTimeout(250);
     }

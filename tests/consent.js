@@ -15,7 +15,7 @@ async function run(part) {
     await p.evaluate(([l, s, st]) => { ZLS.setItem('zl-lang', l); if (s) ZLS.setItem('zl-players', JSON.stringify(s)); if (st) ZLS.setItem('zl-stats', st); }, [l || lang, seed, stats]);
     await again(p); return p;
   }
-  const again = async p => { await p.waitForTimeout(800); await p.reload(); await p.waitForSelector('#panel .intro'); await p.waitForTimeout(1500); };
+  const again = async p => { await p.waitForTimeout(800); await p.reload(); await p.waitForSelector('#panel .intro, #panel .map-page'); await p.waitForTimeout(1500); };
   const shot = async (p, n) => { if (out) await p.screenshot({ path: out + '-' + lang + '-' + n + '.png' }); };
   const saved = p => p.evaluate(() => JSON.parse(ZLS.getItem('zl-players'))), stat = p => p.evaluate(() => ZLS.getItem('zl-stats'));
   const hold = async p => { if (!await p.isVisible('#btn-parents')) await p.click('.player'); await p.hover('#btn-parents'); await p.mouse.down(); await p.waitForSelector('#parents', { state: 'visible' }); await p.mouse.up(); };

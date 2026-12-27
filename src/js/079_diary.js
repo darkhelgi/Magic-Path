@@ -99,8 +99,8 @@ var Diary = (function () {
     var arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>';
 
     panel.innerHTML = '<section class="diary">' +
-      '<header class="dhead"><button type="button" class="tool" id="btn-back">' + arrow + '<span>' + (he ? 'חֲזָרָה' : 'Назад') + '</span></button>' +
-      '<h1>' + (he ? 'יוֹמַן <span>הַהַרְפַּתְקָאוֹת</span>' : 'Дневник <span>приключений</span>') + '</h1>' +
+      '<header class="dhead"><button type="button" class="back-chip" id="btn-back">' + arrow.replace('<svg', '<svg fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"') + '<span>' + (he ? 'חֲזָרָה' : 'Назад') + '</span></button>' +
+      '<h1 class="page-title">' + (he ? 'יוֹמַן <span>הַהַרְפַּתְקָאוֹת</span>' : 'Дневник <span>приключений</span>') + '</h1>' +
       '<div class="dtabs" role="tablist">' + tabs.map(function (t) {
         return '<button type="button" role="tab" class="dtab is-' + t.id + '" data-tab="' + t.id + '"><span>' + t.label + '</span> <b dir="ltr">' + count(t, every(t)) + '/' + t.total + '</b></button>';
       }).join('') + '</div></header>' +

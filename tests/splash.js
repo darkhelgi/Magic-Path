@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
           for (const e of [...document.querySelectorAll('#panel, .bar .tool')]) { const q = e.getBoundingClientRect(); if (x > q.left && x < q.right && y > q.top && y < q.bottom) bad.push(k + ' is under ' + (e.id || e.className)); }
         }
         document.querySelectorAll('#panel button, #panel input').forEach(e => { /* nothing lies over the form */
-          const q = e.getBoundingClientRect(), v = document.getElementById('panel').getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
+          const q = e.getBoundingClientRect(), v = (e.closest('#panel > section') || document.getElementById('panel')).getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
           if (!q.width || y < v.top || y > v.bottom) return;
           const t = document.elementFromPoint(x, y); if (t && !e.contains(t)) bad.push((e.id || e.className) + ' is covered by ' + (t.id || t.className));
         });

@@ -49,7 +49,12 @@ const fs = require('fs'), os = require('os'), path = require('path');
       const f = document.querySelector('#panel').getBoundingClientRect(), W = innerWidth, H = innerHeight, list = [];
       const inside = (q, box) => document.querySelectorAll(q).forEach(e => { const a = e.getBoundingClientRect(), o = box ? e.closest(box).getBoundingClientRect() : { left: 0, right: W, top: f.top, bottom: H };
         if (a.left < o.left - 1 || a.right > o.right + 1 || a.top < o.top - 1 || a.bottom > o.bottom + 1) list.push(q + ' is out'); });
-      inside('.dbook'); inside('.dhead h1'); inside('#btn-back'); inside('.dtab'); inside('.dcell', '.dshelf'); inside('.dphoto', '.is-entry'); inside('.dtext', '.is-entry'); inside('.dtext h2', '.is-entry');
+      inside('.dbook');
+      /* the way back and the title stand in the top line of the screen (2.92), beside its buttons */
+      const top = ['#btn-back', '.dhead h1'].map(q => [q, document.querySelector(q).getBoundingClientRect()]), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      top.forEach(([q, a]) => { if (a.left < 0 || a.right > W || a.top < 0) list.push(q + ' is off the screen');
+        [...document.querySelectorAll('.bar .tool, .dbook')].concat(q === '#btn-back' ? [document.querySelector('.dhead h1')] : []).forEach(e => { if (e.offsetWidth && hit(a, e.getBoundingClientRect())) list.push(q + ' meets ' + (e.id || e.className || e.tagName)); }); });
+      inside('.dtab'); inside('.dcell', '.dshelf'); inside('.dphoto', '.is-entry'); inside('.dtext', '.is-entry'); inside('.dtext h2', '.is-entry');
       const e = document.querySelector('.is-entry'); if (e.scrollHeight > e.clientHeight + 1) list.push('the story scrolls ' + e.scrollHeight + '>' + e.clientHeight);
       const c = document.querySelector('.dcell').getBoundingClientRect(); if (c.width < 40) list.push('small cells ' + c.width);
       return [...new Set(list)];

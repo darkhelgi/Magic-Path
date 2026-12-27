@@ -1435,7 +1435,7 @@ var Hero = (function () {
     }
     function pic(name) {
       var im = imgs[name];
-      if (!im) { if (!D || !D[name]) return null; im = imgs[name] = new Image(); im.src = D[name][0]; }
+      if (!im) { if (!D || !D[name]) return null; im = imgs[name] = new Image(); im.onload = function () { document.dispatchEvent(new Event('hero-pic')); }; im.src = D[name][0]; }
       return im.complete && im.naturalWidth ? im : null;
     }
     function rgb(c) {

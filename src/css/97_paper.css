@@ -1,0 +1,258 @@
+/* One look for the whole game (2.92): sheets of old paper over the painted forest, like the map and the diary.
+   The sheet is art/paper.webp stretched by its nine parts; it stands last, so it repaints the older rules.
+   A new page: page(class, title, body) in 08_main.js and nothing else. */
+
+/* ---------- the colours: brown ink instead of light text on dark green ---------- */
+#panel, .sheet, .exitbox, .findbox, .bugbox {
+  --ink2: #6a4a28; --rust: #a5400f; --card: #fffaf0; --edge: #e2bd7c; --sand: rgba(190, 135, 55, .2);
+  --mist: #6a4a28; --moss: #fffaf0; --good: #3f8a4a; --bad: #b8456f;
+}
+.sheet { --spruce: #f8ebc8; --stone: #3b2412; }
+#panel, .sheet { color: #3b2412; color-scheme: light; }
+#app[data-phase="start"] #panel { color: var(--stone); }
+
+/* ---------- the sheet ---------- */
+.paper, #app[data-phase="who"] #panel { position: relative; isolation: isolate; }
+.paper::before, #app[data-phase="who"] #panel::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; border: 46px solid transparent; pointer-events: none;
+  border-image: url(@@IMAGE art/paper.webp@@) 64 fill stretch;
+}
+.paper::before, #app[data-phase="who"] #panel::before { filter: drop-shadow(0 8px 14px rgba(20, 12, 4, .5)); }
+/* the picture for "report a mistake" is drawn without border-image: a plain sheet lies under the painted one */
+.paper::after, #app[data-phase="who"] #panel::after { content: ''; position: absolute; z-index: -2; inset: 14px; border-radius: 14px; background: #fbeecb; }
+
+/* ---------- a page: the forest behind, the way back and the title in the top line ---------- */
+#app:has(.page, .diary) { position: relative; isolation: isolate; overflow: hidden; background: #16382f; }
+#app:has(.page, .diary)::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgba(14, 42, 36, .55), rgba(14, 42, 36, .12) 130px), url(@@IMAGE art/world.webp@@) 50% 40% / cover; }
+#app:has(.page, .diary) .bar { background: none; justify-content: flex-end; }
+#app:has(.page, .diary) .bar :is(.brand, .steps, #btn-restart, .who-chip) { display: none; }
+#app:has(.page, .diary) .bar .tool { min-width: 48px; min-height: 48px; justify-content: center; border-color: rgba(251, 243, 220, .4); background: rgba(14, 42, 36, .8); }
+#app:has(.page, .diary) .bar .tool:not(#btn-lang):not(.is-armed):not(.is-holding) span { display: none; }
+#app:has(.page, .diary) .bar .tool:is(.is-armed, .is-holding) { z-index: 1; background: #0e2a24; }
+#app:has(.page, .diary) .scene { grid-row: 2; grid-column: 1; z-index: 2; background: none; pointer-events: none; }
+#app:has(.page, .diary) .scene canvas { visibility: hidden; }
+#app:has(.page, .diary) .savewarn { pointer-events: auto; }
+#app:has(.page) #panel { grid-row: 2 / 4; grid-column: 1; display: block; padding: 0; background: none; }
+#app:has(.diary) #panel { background: none; position: static; }
+.back-chip {
+  position: absolute; z-index: 3; top: 4px; inset-inline-start: 16px; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; padding-inline: 14px 20px;
+  border: 0; border-radius: 26px; background: #fbf3dc; color: #3b2412; font: 700 1.1rem var(--font-body); box-shadow: 0 3px 0 #b88a45; cursor: pointer;
+}
+.back-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 #b88a45; }
+.back-chip svg { flex: none; width: 24px; height: 24px; }
+[dir="rtl"] .back-chip svg { transform: scaleX(-1); }
+.page { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; align-items: center; padding: 0 16px 14px; }
+.page-title, .dhead h1.page-title { margin: 0; color: #fbf3dc; font: 700 3rem/1.05 var(--font-display); letter-spacing: .03em; text-align: center; white-space: nowrap; text-shadow: 0 2px 6px rgba(8, 24, 20, .85), 0 0 18px rgba(8, 24, 20, .5); }
+[dir="rtl"] :is(.page-title, .dhead h1.page-title) { letter-spacing: 0; line-height: 1.3; font-size: 2.6rem; }
+.page-title span { color: var(--firefly); }
+.paper { width: min(100%, 1120px); max-height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: 28px 34px 34px; }
+.page-in { min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: 14px; text-align: center; scrollbar-width: thin; scrollbar-color: #c99750 transparent; }
+.page-in p { margin: 0; max-width: 44em; color: var(--ink2); line-height: 1.4; }
+#panel .shelf-item { color: #3b2412; } #panel .shelf-name { text-shadow: none; }
+#app[data-phase="start"] #panel .shelf-item { color: #fbf3dc; } #app[data-phase="start"] #panel .shelf-name { text-shadow: 0 1px 3px rgba(8, 24, 20, .8); }
+
+/* chips to choose from: tabs, stages, girl or boy */
+.page :is(.kid-tab, .htab, .wstages .tool, .pick.is-text) { min-height: 50px; padding: 0 24px; opacity: 1; outline: 0; border: 2px solid #d9b26c; border-radius: 25px; background: var(--card); color: #5f4327; font-size: 1.1rem; font-weight: 700; }
+.page :is(.kid-tab.is-on, .htab[aria-selected="true"], .wstages .tool.is-on, .pick.is-text[aria-pressed="true"]) { border-color: #2f7440; background: #3f8a4a; color: #fff; }
+.page :is(.kid-tab, .htab, .wstages .tool, .pick):focus-visible { outline: 4px solid var(--rust); outline-offset: 2px; }
+.page .tool span { display: inline; }
+.page :is(.kid-tabs, .htabs, .wstages) { margin: 0; gap: 10px; justify-content: center; }
+.page .wstages .tool { min-height: 46px; padding: 0 16px; font-size: 1rem; }
+.star-ic { flex: none; width: 1.2em; height: 1.2em; }
+
+/* the mini-games and the tales */
+.games .paper { width: auto; min-width: min(100%, 760px); padding-block: 40px; }
+.page .tgrid { max-height: none; overflow: visible; }
+.page .tcard { background: var(--card); color: #3b2412; box-shadow: 0 5px 0 #d9b26c; }
+.page button.tcard:active { box-shadow: 0 1px 0 #d9b26c; }
+.page .tcard.is-dark { background: var(--sand); color: #8a6636; box-shadow: none; }
+.page .tcard.is-dark .tcover img { filter: sepia(.7) brightness(1.1) saturate(.6) opacity(.45); }
+.page .tcard.is-dark .tcover .is-hero { filter: brightness(0) sepia(1) opacity(.45); }
+
+/* the board of heroes */
+.is-board .board { gap: 26px 26px; padding: 14px 14px 6px; }
+.is-board .card { grid-template-columns: minmax(0, 1fr); width: 270px; gap: 5px; padding: 12px 14px 16px; border: 3px solid var(--edge); background: var(--card); box-shadow: 0 5px 0 rgba(201, 151, 80, .35), 0 8px 16px rgba(90, 50, 10, .22); }
+.is-board .card.is-me { border-color: #f0b429; box-shadow: 0 0 0 4px rgba(255, 211, 77, .55), 0 9px 18px rgba(90, 50, 10, .25); }
+.is-board .card canvas { width: 100%; height: 190px; border-radius: 16px; }
+.is-board .card canvas, .hero-side canvas { background: linear-gradient(#cfe8f0, #dcebc8 80%, #b9d69a 81%); }
+.is-board .card b { max-width: 100%; font-size: 1.4rem; line-height: 1.3; overflow-wrap: anywhere; }
+.is-board .rank-line { margin: 0; font-size: 1.15rem; }
+.is-board .card .sc { flex-wrap: wrap; justify-content: center; gap: 4px; font-size: .88rem; font-weight: 500; }
+.is-board .card .sc span, .is-board .card .sc span:last-child { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 12px; background: #f6e6c0; color: #5f4327; white-space: nowrap; }
+.is-board .card .rank { width: 44px; height: 44px; top: -14px; inset-inline-start: -12px; border: 3px solid var(--card); box-shadow: 0 3px 0 #b88a45; color: #3b2412; font-size: 1.3rem; }
+.is-board .card .meter-bar { height: 16px; border-radius: 8px; }
+.meter-bar, .ebar { background: #ecd9ac; }
+
+/* my hero: the hero stays in sight, only the tiles slide */
+.is-hero .paper { height: 100%; }
+.is-hero .page-in { grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 26px; align-content: stretch; justify-items: stretch; overflow: hidden; text-align: start; }
+.is-hero .hero-side { position: static; align-content: center; gap: 12px; min-height: 0; text-align: center; }
+.is-hero .hero-side canvas { width: 100%; height: min(330px, 42vh); border: 4px solid var(--card); border-radius: 22px; box-shadow: 0 4px 12px rgba(90, 50, 10, .35); }
+.is-hero .hero-side .hint { font-size: .95rem; }
+.is-hero .hero-rows { grid-template-rows: auto minmax(0, 1fr); min-height: 0; gap: 12px; }
+.is-hero .page-in .htabs { justify-content: start; }
+.is-hero .hblock { min-height: 0; overflow: auto; align-content: start; border: 0; background: var(--sand); scrollbar-width: thin; scrollbar-color: #c99750 transparent; }
+.hrow h3 { font-weight: 700; }
+.is-hero .pick:not(.is-text) { border: 3px solid var(--card); background: linear-gradient(#e6f1ea, #cfe3d6); box-shadow: 0 2px 5px rgba(90, 50, 10, .25); }
+.is-hero .pick:not(.is-text)[aria-pressed="true"] { border-color: #f0b429; box-shadow: 0 0 0 4px rgba(240, 180, 41, .6); }
+
+/* the diary is a book already: only its top line is the common one */
+.diary .dhead { justify-content: center; min-height: 0; } .diary .dhead h1.page-title { margin: 0; }
+
+/* ---------- who is going, the age, the parent's account ---------- */
+#app[data-phase="who"] #panel { background: none; box-shadow: none; }
+#panel .intro h1 span { color: var(--rust); }
+#panel .player { border: 3px solid var(--edge); background: var(--card); color: #3b2412; box-shadow: 0 4px 0 rgba(201, 151, 80, .5); }
+#panel .player:is(:hover, :active) { border-color: #f0b429; }
+#panel .player:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(201, 151, 80, .5); }
+#panel .player b { max-width: 100%; overflow-wrap: anywhere; }
+#panel .player i { display: inline-flex; align-items: center; gap: 4px; color: #7a4c0c; font-weight: 700; }
+#panel .player .kid-age { opacity: 1; }
+.kid-face { width: 96px; height: 96px; border-radius: 50%; background: linear-gradient(#cfe8f0, #cfe6c9); }
+@media (orientation: landscape) and (min-width: 700px) {
+  #app[data-phase="who"] #panel { width: min(48%, 600px); padding: 36px 38px; overflow: visible; display: grid; grid-template-rows: minmax(0, 1fr); }
+  #app[data-phase="who"] #panel > section { max-height: 100%; min-height: 0; overflow: auto; padding: 2px 2px 10px; scrollbar-width: thin; scrollbar-color: #c99750 transparent; }
+}
+@media (orientation: portrait), (max-width: 699px) {
+  #app[data-phase="who"] { grid-template-rows: auto minmax(34%, 1fr) minmax(0, auto); background: #1d4436; }
+  #app[data-phase="who"] .splash { margin-bottom: -60px; }
+  #app[data-phase="who"] .splash::after { background: linear-gradient(transparent, #1d4436); }
+  #app[data-phase="who"] #panel { align-self: start; max-height: calc(100% + 18px); margin: -24px 6px 6px; padding: 32px 26px; overflow: visible; display: grid; grid-template-rows: minmax(0, 1fr); }
+  #app[data-phase="who"] #panel > section { max-height: 100%; min-height: 0; overflow: auto; padding: 2px 2px 10px; }
+}
+
+/* ---------- buttons and fields on paper ---------- */
+:where(#panel, .sheet, .bugcard) .tool { border-color: #cda45f; background: var(--card); color: #5f4327; }
+:where(#panel, .sheet) .tool.is-main { border-color: var(--firefly); background: var(--firefly); color: #3b2412; }
+:is(#panel, .sheet, .bugcard) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { border: 2px solid #d9b26c; background: #fffdf5; color: #3b2412; }
+:is(#panel, .sheet) .acc-f input[readonly] { background: #f3e3bd; color: #5f4327; }
+:is(#panel, .sheet) :is(.acc-f label, .gate label) { color: #5f4327; }
+:is(#panel, .sheet) :is(.linkish, .acc-links .linkish, .acc-msg, #kid-msg), .bug-status { color: var(--rust); }
+:is(#panel, .sheet, .exitbox, .findbox, .bugbox) :focus-visible { outline-color: var(--rust); }
+#app[data-phase="start"] #panel :focus-visible { outline-color: var(--firefly); }
+
+/* ---------- windows ---------- */
+/* a window may be longer than the screen: the sheet is its border, so it stays while the words slide */
+:is(.exitbox .ecard2, .findbox .fcard, .bugcard) {
+  padding: 8px 10px; border: 30px solid transparent; border-radius: 0; background: none; color: #3b2412;
+  border-image: url(@@IMAGE art/paper.webp@@) 64 fill / 46px stretch;
+}
+.exitbox .ecard2, .findbox .fcard { max-height: 98vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c99750 transparent; }
+.findbox .fq { color: #3b2412; }
+.findbox .fword { border-color: var(--edge); background: var(--card); color: #3b2412; }
+.exitbox .e-no, .ecard.ok { color: #fff; }
+.goalbox .ebtns { bottom: -8px; margin: 0 24px -8px; padding: 14px 0 6px; background: linear-gradient(transparent, #f9e9c0 12px); }
+.gtile { border-color: #d9b26c; background: linear-gradient(to top, rgba(87, 199, 133, .55) var(--p), var(--card) var(--p)); }
+.gtile.is-known { background: #8fd19a; border-color: #3f8a4a; }
+
+/* ---------- the tasks and the end of a path: the sheet lies under the scene ---------- */
+#app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) { background: #1d4436; }
+#app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) #panel {
+  margin: -7px 6px 5px; padding: 26px 34px 24px; position: relative; z-index: 1; background: none;
+  border: 1px solid transparent; border-image: url(@@IMAGE art/paper.webp@@) 64 fill / 40px stretch;
+}
+.expr, .pic { color: #3b2412; }
+.slot { border-color: #c98a14; color: #b8780a; }
+.slot.is-filled { border-color: #c98a14; }
+.answer { background: var(--card); box-shadow: 0 0 0 3px var(--edge), 0 8px 0 2px #c99750, 0 14px 18px rgba(90, 50, 10, .3); }
+.answer:active:not(:disabled) { box-shadow: 0 0 0 3px var(--edge), 0 3px 0 2px #c99750; }
+.answer.is-right { background: #7fd097; box-shadow: 0 0 0 3px #3f8a4a, 0 8px 0 2px #2f6b39; }
+.answer.is-wrong { box-shadow: 0 0 0 3px #8b3a5c, 0 8px 0 2px #6f2c48; }
+.wand { border-color: #c98a14; background: var(--card); color: #8a5a06; }
+.objs .sign, .write-side h2, .prompt .lsign, .mv :is(.mv-tally, .mv-msg) { color: var(--rust); }
+.grp, .sample, .wchips span, .echip { background: var(--sand); }
+.sample { color: #3b2412; }
+.echip, .prize, .road { color: #3b2412; }
+.echip { border-color: var(--edge); background: var(--card); }
+.echip.goal { border-color: #f0b429; }
+.echip .q { font-size: 1.6rem; color: #b8780a; }
+.prize { border: 3px solid #f0b429; background: #fff3c9; }
+.road { border: 3px solid var(--edge); background: var(--card); box-shadow: 0 4px 0 rgba(201, 151, 80, .5); }
+.road:is(:hover, :active) { border-color: #f0b429; background: #fff3c9; }
+.gkind { background: #f6e6c0; }
+.edot { border-color: #b08a50; }
+.sitem { border-color: var(--edge); background: var(--card); }
+.sbin-in .sitem { background: none; }
+.gframe.is-sample { fill: var(--sand); stroke: #c99750; }
+.gframe.is-board { fill: rgba(255, 250, 240, .8); stroke: #e0a92e; }
+.gslot { stroke: #a5793a; }
+
+#panel .intro.is-end h1 { color: #3b2412; }
+/* the small drawn signs were made for a dark ground */
+#panel svg [fill="#f2e2b8"] { fill: #a8794a; }
+#panel svg :is([stroke="#f2efe1"], [stroke="#b4d2c6"]) { stroke: #8a6a3a; } #panel svg [fill="#b4d2c6"] { fill: #8a6a3a; }
+#panel svg [stroke="#c9a3ff"] { stroke: #8f5fd0; }
+#panel .etools svg [fill="#ffd34d"], #panel .echip svg > path[fill="#ffd34d"] { fill: #eeb01c; }
+
+/* ---------- the pages for grown-ups ---------- */
+.sheet { background: #f8ebc8; }
+.sheet h2 { color: #3b2412; }
+.sheet .meter-val, #parents .ppanel p b, .wk-d span, .wk-d.is-today small { color: #3b2412; }
+#parents .ppanel section, .m-card { border: 2px solid #ecd6a4; background: #fff8e8; }
+.tile, .m-fore, .hardlist li, .sheet .mv-card { background: #fff8e8; border: 2px solid #ecd6a4; }
+.hardlist li { border-inline-start: 5px solid var(--bad); } .hardlist.is-good li { border-inline-start-color: var(--good); }
+.tile b, .figs b, #method :is(h4, a, .m-sign) { color: var(--rust); }
+.fold > summary, .kidlist button { background: #f6e6c0; color: #3b2412; }
+.p-lang { background: #f1dcae; }
+.ptabs { border-bottom-color: #d9b26c; }
+#parents .kid-tab.is-on, .agebox .tool.is-on { border-color: #c98a14; background: #ffe48f; color: #3b2412; box-shadow: none; }
+.sw + .sw, #parents .tip, .m-game { border-top-color: #e2c78e; }
+.sw input { background: #cdb48a !important; border: 0 !important; } .sw input:checked { background: var(--good) !important; } .sw input::after { background: #fff; }
+.abc-cell { border-color: #d9c08c; } .abc-cell.is-seen { border-color: #b58f4e; color: #3b2412; } .abc-cell:is(.is-hard, .is-known) { color: #3b2412; }
+.nik-ok { color: #2f7440; } .nik-mid { color: #96650a; } .nik-bad { color: #b03a2a; }
+table.week th, table.week td { border-bottom-color: #e2c78e; }
+#method p, #method li { color: #3b2412; }
+.cite { background: #ecd6a4; color: #3b2412; }
+.m-src li:focus { outline-color: var(--rust); }
+
+/* ---------- screens ---------- */
+@media (orientation: landscape) and (min-height: 521px) {
+  #app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) { grid-template-rows: auto minmax(140px, 36%) minmax(0, 1fr); }
+  #app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) #panel { padding-block: 18px 20px; }
+}
+@media (max-width: 380px) { .bar { gap: 6px; padding-inline: 6px; } }
+@media (orientation: landscape) and (min-width: 700px), (min-width: 900px) {
+  .page-title, .dhead h1.page-title { position: absolute; z-index: 1; top: 4px; left: 50%; transform: translateX(-50%); pointer-events: none; }
+  .page { grid-template-rows: minmax(0, 1fr); }
+}
+@media (max-width: 899px) { .page-title, .dhead h1.page-title { font-size: 2.5rem; } [dir="rtl"] :is(.page-title, .dhead h1.page-title) { font-size: 2.1rem; } }
+@media (orientation: portrait) and (min-width: 700px) { .is-hero .page-in { grid-template-columns: 240px minmax(0, 1fr); } .is-hero .hero-side { align-content: start; } }
+@media (max-width: 640px) {
+  .back-chip { inset-inline-start: 10px; top: 6px; min-height: 44px; padding-inline: 10px 14px; font-size: 1rem; }
+  #app:has(.page, .diary) .bar { padding: 6px 10px; gap: 6px; }
+  #app:has(.page, .diary) .bar .tool { min-width: 44px; min-height: 44px; padding: 0 8px; }
+  .page { padding: 0 6px 8px; }
+  .paper { padding: 24px 20px; }
+  .paper::before, #app[data-phase="who"] #panel::before { border-width: 36px; }
+  .games .paper { width: 100%; min-width: 0; padding-block: 30px; }
+  .is-board .board { width: 100%; gap: 20px; padding: 14px 8px 6px 12px; }
+  .is-board .card { grid-template-columns: 104px minmax(0, 1fr); justify-items: start; align-content: start; gap: 3px 12px; width: 100%; padding: 10px 12px; text-align: start; }
+  .is-board .card canvas { grid-row: 1 / 7; height: 128px; }
+  .is-board .card .sc { justify-content: start; font-size: .84rem; }
+  .page :is(.kid-tab, .htab, .pick.is-text) { min-height: 46px; padding: 0 16px; font-size: 1rem; }
+  .is-hero .page-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .is-hero .hero-side { grid-template-columns: 1fr 1fr; align-items: center; } .is-hero .hero-side canvas { height: 140px; } .is-hero .hero-side .hint { display: none; }
+  .is-hero .hblock { padding: 12px; }
+  #app[data-phase="who"] { grid-template-rows: auto minmax(36%, 1fr) minmax(0, auto); }
+  #app[data-phase="who"] #panel { margin: -6px 2px 2px; max-height: 100%; padding: 24px 20px 20px; }
+  #panel .player { min-width: 94px; padding: 8px 6px; } .kid-face { width: 72px; height: 72px; }
+  #app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) #panel { margin: -5px 2px 2px; padding: 20px 20px 16px; border-image-width: 32px; }
+  #app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) { grid-template-rows: auto minmax(130px, 34%) minmax(0, 1fr); }
+  body.is-soft .answer { min-height: 128px; } body:not(.is-soft) .answer { min-height: 104px; }
+  :is(.exitbox .ecard2, .findbox .fcard, .bugcard) { padding: 6px 2px; border-width: 24px; border-image-width: 36px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .page { padding: 0 10px 8px; }
+  .paper { padding: 18px 26px; }
+  .paper::before { border-width: 32px; }
+  .games .paper { padding-block: 20px; } .games .shelf.is-big { margin: 0; }
+  .is-hero .page-in { grid-template-columns: 170px minmax(0, 1fr); gap: 16px; } .is-hero .hero-side canvas { height: 150px; } .is-hero .hero-side .hint { display: none; } .is-hero .hero-side .go { min-height: 46px; }
+  .is-hero .hero-rows { gap: 8px; } .is-hero .htab { min-height: 42px; }
+  .is-board .card { width: 200px; padding: 8px 10px 10px; gap: 3px; } .is-board .card canvas { height: 84px; } .is-board .card b { font-size: 1.15rem; }
+  #panel .player { min-width: 92px; padding: 6px; } .kid-face { width: 60px; height: 60px; }
+  #app[data-phase="who"] #panel { padding: 26px 30px; }
+  #app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) #panel { padding: 12px 26px 12px; border-image-width: 28px; }
+  #app:not([data-phase="start"], [data-phase="who"], :has(.page, .diary)) { grid-template-rows: auto minmax(80px, 22%) minmax(0, 1fr); }
+  .findbox:not(.is-pics) .fcard { width: min(92vw, 640px); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 20px; align-items: center; }
+  .findbox:not(.is-pics) .fcard > canvas { grid-row: 1 / 3; }
+}

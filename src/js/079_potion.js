@@ -168,7 +168,6 @@ var Potion = (function () {
   var ROOM = { w: 1536, h: 864, x: 768, y: 636, hearth: 388 }; /* the hearth in the painted room */
   var SURF = { x: 0.502, y: 0.168, rx: 0.338, ry: 0.066 }; /* the liquid in the picture of the cauldron */
   var POSES = ['hello', 'scoop', 'taste', 'happy', 'sick', 'sad'];
-  var FLAMES = [[-78, 0.62], [-44, 0.86], [-8, 1], [30, 0.9], [66, 0.7]];
 
   /* o: { recipe, potion (its number), fresh (the child does not have it yet), lang, pictures (the recipe is drawn too and read aloud at once),
           reduce, voice(text) -> a promise, stop(), sound(name), listenIcon, listenLabel, closeLabel, nextLabel }
@@ -186,20 +185,15 @@ var Potion = (function () {
         '<div class="po-witch" data-pose="hello">' + POSES.map(function (p) { var a = art('w_' + p); return '<img class="is-' + p + '" src="' + a.src + '" alt="" draggable="false" style="left:' + -a.x + 'px;top:' + -a.h + 'px">'; }).join('') + '</div>' +
         '<div class="po-pot"><div class="po-back"></div><img class="po-iron" src="' + art('pot').src + '" alt="" draggable="false"><div class="po-brew"></div><div class="po-in"></div>' +
         '<i class="po-spoon"></i><img class="po-logs" src="' + art('logs').src + '" alt="" draggable="false"><div class="po-front"></div><div class="po-air"></div></div>' +
-        '<div class="po-paper" dir="' + (he ? 'rtl' : 'ltr') + '"><i></i><i></i><div class="po-text"><b class="po-name">' + esc(name(o.potion, o.lang)) + '</b><ol></ol></div></div>' +
+        '<div class="po-paper" dir="' + (he ? 'rtl' : 'ltr') + '"><i></i><i></i><img class="po-seal" src="' + art('seal').src + '" alt="" draggable="false"><div class="po-text"><b class="po-name">' + esc(name(o.potion, o.lang)) + '</b><ol></ol></div></div>' +
         '<div class="po-counter" dir="' + (he ? 'rtl' : 'ltr') + '"></div><div class="po-fly"></div></div></div></div>';
       document.body.appendChild(box);
       var win = box.querySelector('.po-win'), field = box.querySelector('.po-field'), stage = box.querySelector('.po-stage'), witch = box.querySelector('.po-witch'), pot = box.querySelector('.po-pot'),
         inside = box.querySelector('.po-in'), brew = box.querySelector('.po-brew'), air = box.querySelector('.po-air'), list = box.querySelector('ol'), counter = box.querySelector('.po-counter'), fly = box.querySelector('.po-fly');
       [].forEach.call(box.querySelectorAll('.po-paper > i'), function (e) { e.style.backgroundImage = 'url(' + art('paper').src + ')'; });
-      box.querySelector('.po-back').innerHTML = flames(); box.querySelector('.po-front').innerHTML = flames();
+      box.querySelector('.po-back').innerHTML = box.querySelector('.po-front').innerHTML = '<img src="' + art('fire1').src + '" alt="" draggable="false"><img src="' + art('fire2').src + '" alt="" draggable="false">';
+      box.style.setProperty('--ladle', 'url(' + art('ladle').src + ')');
 
-      function flames() {
-        return FLAMES.map(function (f, i) {
-          return '<svg viewBox="-20 -60 40 62" style="left:' + f[0] + 'px;--s:' + f[1] + ';--d:' + (-i * 0.23) + 's"><path d="M0 0C-17 0-19-17-11-28C-8-20-5-22-5-30C-5-42 1-50 5-58C5-46 17-34 17-17C17-6 10 0 0 0Z" fill="#f5761a"/>' +
-            '<path d="M0-1C-10-1-11-12-6-19C-3-14-2-20 1-30C4-22 10-16 10-9C10-4 6-1 0-1Z" fill="#ffd34d"/></svg>';
-        }).join('');
-      }
       function later(f, ms) { timers.push(setTimeout(function () { if (!gone) f(); }, ms)); }
       function wait(ms) { return new Promise(function (r) { later(r, o.reduce ? Math.min(ms, 500) : ms); }); }
       function voice(t) { return Promise.resolve(o.voice ? o.voice(t) : false); }
@@ -399,6 +393,7 @@ var Potion = (function () {
         var r = field.getBoundingClientRect(), b = win.getBoundingClientRect(), want = r.width < r.height * 0.95 ? TALL : WIDE;
         L = want; k = Math.min(r.width / L.w, r.height / L.h);
         stage.className = 'po-stage ' + (L === TALL ? 'is-tall' : 'is-wide');
+        win.classList.toggle('is-standing', L === TALL);
         stage.style.width = L.w + 'px'; stage.style.height = L.h + 'px';
         var x = (r.width - L.w * k) / 2, y = r.height - L.h * k;
         if (L === TALL) y = Math.max(0, y / 2);

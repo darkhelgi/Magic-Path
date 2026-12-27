@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.81';
+  var GAME_VERSION = '2.82';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -280,7 +280,7 @@
   /* ---------- experience and ranks (2.28), as in the Geo game ----------
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
-     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45), every potion brewed 3 (2.81).
+     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45), every potion brewed 3 (2.82).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -5411,7 +5411,7 @@
       ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
-    /* the enchantress of the potion game (2.81): every phrase is recorded whole */
+    /* the enchantress of the potion game (2.82): every phrase is recorded whole */
     Potion.lines(LANG).forEach(function (q) { add(S_TALE, q); });
     /* the tales about digits (2.74), phrase by phrase, and the questions about digits and letters, each one whole */
     Tales.lines(LANG).forEach(function (q) { add(S_TALE, q); });
@@ -5853,7 +5853,7 @@
     if (nextTale() && (P.tales.wait == null ? TALE_FIRST : P.tales.wait) <= 0) {
       S.flags.tAt = 2 + Math.floor(Math.random() * (S.total - 3)); S.flags.bAt = S.flags.sAt = -1;
     }
-    /* 2.81: on a path without the scales and without a tale one of the bigger games may stand, at a step of its own */
+    /* 2.82: on a path without the scales and without a tale one of the bigger games may stand, at a step of its own */
     S.flags.gAt = -1;
     if (S.flags.sAt < 0 && S.flags.tAt < 0) {
       var games = PATH_GAMES.filter(function (g) { return ST >= g.from; }), gm = games[Math.floor(Math.random() * games.length)];

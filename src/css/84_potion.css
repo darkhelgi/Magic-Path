@@ -33,37 +33,40 @@
 .po-in .is-in { animation: po-drop .3s ease-out; }
 @keyframes po-bob { 50% { transform: translateY(3px) rotate(var(--r)); } }
 @keyframes po-drop { from { transform: translateY(-14px); } 60% { transform: translateY(5px); } }
-.po-logs { position: absolute; left: 21%; width: 58%; bottom: -15%; }
-.po-back, .po-front { position: absolute; left: 50%; bottom: 0; }
-.po-back svg, .po-front svg { position: absolute; bottom: -8px; width: 70px; height: 108px; margin-left: -35px; overflow: visible; opacity: 0; transform: scale(.2); transform-origin: 50% 100%; transition: opacity .3s, transform .5s; }
-.po-back { transform: scaleX(1.7); }
-.po-back svg { height: 170px; }
-.po-front svg { bottom: -20px; height: 74px; }
-.is-fire .po-back svg { opacity: 1; transform: scale(var(--s)); animation: po-flame .42s ease-in-out var(--d) infinite alternate; }
-.is-fire .po-front svg { opacity: .93; transform: scale(var(--s)); animation: po-flame .36s ease-in-out var(--d) infinite alternate; }
-@keyframes po-flame { from { transform: scale(var(--s), calc(var(--s) * .82)) skewX(-4deg); } to { transform: scale(calc(var(--s) * .93), calc(var(--s) * 1.12)) skewX(5deg); } }
+.po-logs { position: absolute; left: 21%; width: 58%; bottom: -12%; }
+.po-back, .po-front { position: absolute; left: 50%; width: 86%; bottom: -9%; transform: translateX(-50%); }
+.po-back { width: 104%; bottom: -4%; }
+.po-back img, .po-front img { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; transform: scaleY(.15); transform-origin: 50% 100%; transition: opacity .3s, transform .5s; }
+/* two painted pictures of the fire, one melts into the other */
+.is-fire .po-back img, .is-fire .po-front img { transform: none; animation: po-flame .9s ease-in-out infinite; }
+.is-fire .po-back img { transform: scaleY(1.5); animation-name: po-flame-far; }
+.is-fire .po-back img:nth-child(2), .is-fire .po-front img:nth-child(1) { animation-delay: -.45s; }
+@keyframes po-flame { 0%, 100% { opacity: 1; transform: scaleY(.88); } 50% { opacity: 0; transform: scaleY(1.06); } }
+@keyframes po-flame-far { 0%, 100% { opacity: 1; transform: scaleY(1.4); } 50% { opacity: 0; transform: scaleY(1.6); } }
 .is-fire .po-iron { animation: po-shake .16s linear infinite alternate; }
 @keyframes po-shake { from { transform: translateX(-.7px); } to { transform: translateX(.7px); } }
 .po-air { position: absolute; left: 14%; right: 14%; top: 14%; }
 .po-air i { position: absolute; width: var(--z); height: var(--z); border-radius: 50%; opacity: 0; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .8); animation: po-rise 2.1s ease-out var(--d) infinite; }
 @keyframes po-rise { 0% { opacity: 0; transform: scale(.3); } 15% { opacity: .85; } 100% { opacity: 0; transform: translateY(-150px) scale(1.5); } }
 /* the ladle: in the cauldron only while it stirs; on the counter and on the parchment a small one */
-.po-spoon { position: absolute; left: 47%; top: -36%; width: 13px; height: 53%; border-radius: 8px; opacity: 0; background: linear-gradient(90deg, #6b3a17, #b0713a 45%, #7a4520); box-shadow: 0 0 0 1.5px #3d210c; clip-path: inset(-3px -3px 0 -3px); }
+.po-spoon { position: absolute; left: 46%; top: -30%; width: 62px; height: 47%; margin-left: -20px; opacity: 0; background: var(--ladle) 50% 0 / 62px auto no-repeat; }
 .is-stir .po-spoon { animation: po-stir .8s ease-in-out; }
 @keyframes po-stir { 0% { opacity: 0; transform: translateX(-52px) rotate(14deg); } 12% { opacity: 1; } 35% { transform: translate(0, 8px) rotate(4deg); } 60% { transform: translateX(56px) rotate(-12deg); } 88% { opacity: 1; transform: translate(0, -7px) rotate(2deg); } 100% { opacity: 0; } }
 .is-stir .po-in { animation: po-swirl .8s ease-in-out; }
 @keyframes po-swirl { 30% { transform: translateX(9px); } 70% { transform: translateX(-9px); } }
-.po-ladle { position: relative; display: inline-block; width: .42em; height: 2.1em; transform: rotate(32deg); }
-.po-ladle::before { content: ''; position: absolute; left: 32%; top: 0; width: 36%; height: 72%; border-radius: 9px; background: #a3642f; box-shadow: 0 0 0 1.5px #4a2a10; }
-.po-ladle::after { content: ''; position: absolute; left: -45%; bottom: 0; width: 190%; height: 38%; border-radius: 46% 46% 50% 50%; background: radial-gradient(ellipse at 50% 42%, #6b3a17 0 46%, #b0713a 50%); box-shadow: 0 0 0 1.5px #4a2a10; }
+.po-ladle { display: inline-block; width: .62em; height: 2.2em; transform: rotate(32deg); background: var(--ladle) center / contain no-repeat; }
 /* the parchment: its upper and lower halves are laid apart, so the edges and the seal keep their shape */
 .po-paper { position: absolute; color: #43260f; filter: drop-shadow(0 6px 10px rgba(60, 30, 5, .35)); }
 .po-paper > i { position: absolute; left: 0; right: 0; height: 50.2%; background-size: 100% auto; background-repeat: no-repeat; }
 .po-paper > i:first-child { top: 0; background-position: 0 0; }
 .po-paper > i:nth-child(2) { bottom: 0; background-position: 0 100%; }
+/* the wax seal: in the empty corner of the long parchment, none on the short one */
+.po-seal { position: absolute; right: 14px; bottom: 16px; width: 82px; }
+.po-paper[dir=rtl] .po-seal { right: auto; left: 22px; }
+.is-tall .po-seal { display: none; }
 .is-wide .po-paper { left: 634px; top: 6px; width: 356px; height: 424px; }
 .is-tall .po-paper { left: 44px; top: 4px; width: 552px; height: 356px; }
-.po-text { position: absolute; inset: 26px 28px 26px 32px; overflow: hidden; line-height: 1.2; }
+.po-text { position: absolute; inset: 28px 34px 26px 32px; overflow: hidden; line-height: 1.2; }
 .is-tall .po-text { inset: 26px 46px 24px; }
 .po-name { display: block; text-align: center; font-size: .92em; line-height: 1.15; padding-bottom: .3em; margin-bottom: .25em; border-bottom: 2px dashed rgba(110, 60, 20, .4); }
 .po-text ol { list-style: none; margin: 0; padding: 0; font-weight: 500; }
@@ -73,7 +76,7 @@
 .po-text li small { font-size: .62em; color: #a02c18; font-weight: 600; }
 .po-pics { display: inline-flex; align-items: center; min-height: 1.15em; }
 .po-pics img { width: 1.15em; height: 1.15em; object-fit: contain; }
-.po-pics .po-ladle { font-size: .55em; margin: 0 .8em; }
+.po-pics .po-ladle { font-size: .62em; margin: 0 .7em; }
 /* the counter with the things */
 .po-counter { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 10px; touch-action: none; }
 .po-counter::before { content: ''; position: absolute; left: -1500px; right: -1500px; top: -8px; height: 1500px; z-index: -1; border-top: 7px solid #c98f51; box-shadow: 0 -5px 14px rgba(50, 25, 5, .35);
@@ -110,4 +113,7 @@
 .po-end p { max-width: 34em; }
 .po-end p b { display: block; font-size: 1.35em; }
 .is-calm .po-stage *, .is-calm .po-prize { animation: none !important; transition: none !important; }
+.is-calm .is-fire .po-back img:first-child, .is-calm .is-fire .po-front img:first-child { opacity: 1; }
 @media (max-width: 560px) { .po-win .sc-title { border-radius: 18px; } .po-end { text-align: center; } }
+/* standing screen: the room is lower than the window, its beams go up into the dark */
+.is-standing .po-room { -webkit-mask-image: linear-gradient(transparent, #000 13%); mask-image: linear-gradient(transparent, #000 13%); }

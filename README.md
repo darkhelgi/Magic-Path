@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.80** (сказка про Шесть: ножка по-настоящему входит в сапожок). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.82** (мини-игра «Рецепт зелья»: прочитать рецепт и сварить). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -36,6 +36,7 @@ src/
   js/079_tales.js    сказки про живые цифры: тексты, шаги страниц, обведение цифры
   js/079_lullaby.js  колыбельная из альбома сказок: слова по секундам песни, картинки куплетов
   js/079_scales.js   мини-игра «Сундук с весами»: задания по возрасту и окошко с весами
+  js/079_potion.js   мини-игра «Рецепт зелья»: 30 зелий, рецепты по возрасту, домик волшебницы
   js/081_ratename.js имена для общего рейтинга: два списка слов на двух языках (новые слова только в конец)
   js/079_saves.js    запись детей и её запасная копия, что делать, если браузер не сохраняет
   js/082_app.js      игра внутри приложения для Android: «Назад», голос устройства, сохранение в файл
@@ -46,7 +47,7 @@ src/
   css/              шрифты, основной стиль, стили возраста, званий и шариков
   art/splash.webp   заставка первой страницы (метка @@IMAGE путь@@); раскладка в css/95_splash.css
   song/*.mp3        песни-сказки про цифры 1–6 и колыбельная sleep.mp3 (метка @@SOUND путь@@)
-  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, сказки (tales.json), колыбельная (lullaby.json)
+  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, домик волшебницы и бутылочки (potion.json), сказки (tales.json), колыбельная (lullaby.json)
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
 android/            приложение для Android: окно, которое показывает dist/index.html
@@ -91,6 +92,7 @@ node tests/consent.js dist/index.html ru                     # первый эк
 node tests/saves.js dist/index.html ru                       # сохранения: нет места, повреждённая запись, запасная копия (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
+node tests/potion.js dist/index.html ru 7 shots/potion         # рецепт зелья (ru или he, возраст 5–8, потом уровень, ширина, высота, drag); WALK=1 доходит до домика по тропинке
 node tests/answers.js dist/index.html 1280 800 ru 3 shots/answers  # размер цифр и букв на кнопках ответов (ширина, высота, язык, возраст)
 node tests/find.js dist/index.html ru 3 shots/find             # находка на тропинке: в 3–4 года картинки, с 5 лет слова (ru или he)
 node tests/fullnote.js dist/index.html ru 3 shots/fullnote     # подсказка браузера о полном экране не закрывает задания (ru или he)

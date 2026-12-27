@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.1';
+  var GAME_VERSION = '3.2';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -5196,20 +5196,26 @@
     if (cameFrom && cameFrom.focus) cameFrom.focus();
   }
   /* the parents' page opens only after the button is held for five seconds; a press let go too early
-     leaves the words "hold for 5 seconds" on the button for a while (2.98) */
+     leaves the words "hold for 5 seconds" on the button for a while (2.98). The seconds are counted in digits, 5 to 1 (3.2):
+     where Windows or a tablet has its animations off, the golden strip does not run */
   (function () {
-    var btn = $('btn-parents'), label = $('parents-label'), timer = 0, hint = 0;
-    function plain() { clearTimeout(hint); hint = 0; btn.classList.remove('is-holding', 'is-armed'); label.textContent = tr('Родителям'); }
+    var btn = $('btn-parents'), label = $('parents-label'), timer = 0, hint = 0, tick = 0, mouse = false;
+    function plain() { clearTimeout(hint); clearInterval(tick); hint = 0; btn.classList.remove('is-holding', 'is-armed'); label.textContent = tr('Родителям'); }
     function start() {
       if (timer) return;
-      plain(); btn.classList.add('is-holding'); label.textContent = tr('Держите 5 секунд');
+      var left = HOLD_MS / 1000;
+      function count() { label.textContent = ruHe('Держите: ', 'להחזיק: ') + left; }
+      plain(); btn.classList.add('is-holding'); count();
+      tick = setInterval(function () { if (left > 1) { left--; count(); } }, 1000);
       timer = setTimeout(function () { timer = 0; plain(); deafClick(); openParents(); }, HOLD_MS);
     }
     function stop() {
       if (!timer) return;
-      clearTimeout(timer); timer = 0;
-      btn.classList.remove('is-holding'); btn.classList.add('is-armed'); hint = setTimeout(plain, HINT_MS);
+      clearTimeout(timer); clearInterval(tick); timer = 0;
+      btn.classList.remove('is-holding'); btn.classList.add('is-armed'); label.textContent = tr('Держите 5 секунд'); fade();
     }
+    /* the words stay under a waiting mouse: the button must not shrink away from it just before the next press */
+    function fade() { hint = setTimeout(function () { if (mouse && btn.matches(':hover')) fade(); else plain(); }, HINT_MS); }
     /* The page opens under a finger (or an Enter key) that is still down. Letting go is a click for the browser, and it
        lands on whatever lies there now: since 2.90 that was "back to the game", and the page shut at once.
        So clicks are not heard until the press is over. */
@@ -5225,7 +5231,7 @@
       document.addEventListener('click', mute, true); document.addEventListener('pointerdown', end, true);
       ['pointerup', 'pointercancel', 'keyup'].forEach(function (ev) { document.addEventListener(ev, up, true); });
     }
-    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerdown', function (e) { mouse = e.pointerType === 'mouse'; start(); });
     ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(function (ev) { btn.addEventListener(ev, stop); });
     btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
     btn.addEventListener('keyup', stop);

@@ -600,7 +600,7 @@ html[lang="he"] .findbox .fword, .findbox .fword:lang(he) { min-height: 84px; fo
   font: 700 1.2rem var(--font-body);
   font-variant-numeric: tabular-nums;
 }
-#btn-parents { touch-action: none; -webkit-touch-callout: none; }
+#btn-parents { font-variant-numeric: tabular-nums; touch-action: none; -webkit-touch-callout: none; }
 .tool.is-holding {
   border-color: var(--firefly);
   background: linear-gradient(to right, rgba(255, 211, 77, .4) 50%, transparent 50%) 100% 0 / 200% 100%;

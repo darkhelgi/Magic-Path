@@ -2,8 +2,8 @@
    right time. The child turns the hands with a finger; the short one follows the long one as in a real clock, and when the
    short one is dragged by itself it goes from hour to hour. Nothing is lost by a mistake: the narrator says which hand to mend,
    then where it belongs, then pale hands show the place.
-   When the time is 7:40, passengers get off and dance (Oleg's surprise).
-   Station.make(stage, level, r) gives a task, Station.open(o) shows it, Station.music(ac, out) plays the dance. */
+   When the time is 7:40, passengers get off and dance (Oleg's surprise): it comes by chance, but never in the first three games.
+   Station.make(stage, level, played, r) gives a task (played: how many games the child has had here), Station.open(o) shows it, Station.music(ac, out) plays the dance. */
 var Station = (function () {
   'use strict';
 
@@ -13,10 +13,10 @@ var Station = (function () {
   function mod(n, m) { return ((n % m) + m) % m; }
   function hour(t) { return Math.floor(mod(t, 720) / 60) || 12; }
   function digits(t) { var m = mod(t, 60); return hour(t) + ':' + (m < 10 ? '0' : '') + m; }
-  var EGG = 7 * 60 + 40, EGG_P = 0.1, recent = [];
+  var EGG = 7 * 60 + 40, EGG_P = 0.1, EGG_AFTER = 3, recent = [];
   /* stage: 4 — 6–7 years, 5 — 8+; below them whole hours only.
      -> { t: the right time in minutes from 12, snap: the step of the long hand, from, late: "the train of `from` is `late` minutes late", start } */
-  function puzzle(stage, level, r) {
+  function puzzle(stage, level, played, r) {
     var five = stage >= 5 && level >= 2, q = { snap: five ? 5 : 15, from: null, late: 0 }, m, base;
     if (stage < 4 || (stage === 4 && level <= 1)) m = 0;
     else if (stage === 4) m = level >= 4 ? pick([0, 15, 30, 30, 45], r) : pick([0, 30, 30], r);
@@ -30,7 +30,7 @@ var Station = (function () {
       if (level < 4 && q.late < 60 && base + q.late > 60) q.from -= base;
       q.t = mod(q.from + q.late, 720);
     }
-    if (five && r() < EGG_P) { q.t = EGG; q.from = null; q.late = 0; }
+    if (five && played >= EGG_AFTER && r() < EGG_P) { q.t = EGG; q.from = null; q.late = 0; }
     return q;
   }
   /* the broken clock stops where both hands are wrong */
@@ -42,9 +42,9 @@ var Station = (function () {
     q.start = s;
     return q;
   }
-  function make(stage, level, r) {
+  function make(stage, level, played, r) {
     r = r || Math.random;
-    for (var i = 0, q; i < 30; i++) { q = puzzle(stage, level, r); if (recent.indexOf(q.t) < 0) break; }
+    for (var i = 0, q; i < 30; i++) { q = puzzle(stage, level, played, r); if (recent.indexOf(q.t) < 0 && (q.t !== EGG || played >= EGG_AFTER)) break; }
     recent = recent.concat(q.t).slice(-4);
     return begin(q, r);
   }

@@ -1,5 +1,5 @@
 // The station with a broken clock: the hands are turned by real touches (or the mouse), a wrong time gives a hint, the right one brings the train.
-// node tests/station.js <page with Station and buttons #play #egg> ru|he <shots prefix> [width] [height] [mouse]
+// node tests/station.js <page with Station and a button #play> ru|he <shots prefix> [width] [height] [mouse]
 const { chromium } = require('playwright');
 (async () => {
   const [file, lang, out, width, height, how] = process.argv.slice(2);

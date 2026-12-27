@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 720 } });
     await ctx.route(/supabase\.co/, r => r.abort());
     await ctx.addInitScript(() => {
-      window.TROPINKA_BALLOONS_P = window.TROPINKA_SCALES_P = window.TROPINKA_GEO_P = 0;
+      window.TROPINKA_BALLOONS_P = window.TROPINKA_SCALES_P = window.TROPINKA_POTION_P = window.TROPINKA_GEO_P = 0;
       const log = window.__win = { calls: [], full: true, fail: false, progress: null, loaded: null };
       const Channel = function () { log.progress = this; };
       const invoke = (cmd, a) => {

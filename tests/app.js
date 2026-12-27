@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
     await ctx.route(/supabase\.co/, r => r.abort());
     await ctx.addInitScript(() => {
-      window.TROPINKA_BALLOONS_P = window.TROPINKA_SCALES_P = window.TROPINKA_GEO_P = 0;
+      window.TROPINKA_BALLOONS_P = window.TROPINKA_SCALES_P = window.TROPINKA_POTION_P = window.TROPINKA_GEO_P = 0;
       const log = window.__app = { spoken: [], hush: 0, files: [], exit: 0, answer: 'ok', ready: false };
       window.TropinkaApp = {
         voices: () => log.ready ? JSON.stringify([{ name: 'ru-x', lang: 'ru-RU', localService: true }, { name: 'he-x', lang: 'he-IL', localService: true }]) : '[]',

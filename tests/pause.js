@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), os = requi
   fs.writeFileSync(tmp, html.replace(mark, () => '  window.__t = function (c) { return eval(c); };\n' + mark));
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   const errs = [], bad = [], ok = (c, m) => { if (!c) bad.push(m); }; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
-  await p.addInitScript(l => { window.TROPINKA_SCALES_P = 0; window.TROPINKA_BALLOONS_P = 0; try { localStorage.setItem('zl-lang', l); } catch (e) {} }, lang);
+  await p.addInitScript(l => { window.TROPINKA_SCALES_P = window.TROPINKA_POTION_P = 0; window.TROPINKA_BALLOONS_P = 0; try { localStorage.setItem('zl-lang', l); } catch (e) {} }, lang);
   await p.goto('file://' + tmp); await p.waitForTimeout(1500);
   const T = c => p.evaluate(c => window.__t(c), c);
   await require('./parent')(p);

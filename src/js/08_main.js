@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.85';
+  var GAME_VERSION = '2.86';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'potion'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'potion'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -280,7 +280,8 @@
   /* ---------- experience and ranks (2.28), as in the Geo game ----------
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
-     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45), every potion brewed 3 (2.85).
+     every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45),
+     every puzzle put together 3 (2.84), every potion brewed 3 (2.86).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -304,7 +305,7 @@
   function xpOf(d) {
     var right = 0;
     Object.keys(d.days || {}).forEach(function (k) { right += (d.days[k] && d.days[k].r) | 0; });
-    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.potion && d.potion.g) | 0);
+    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0) + 3 * ((d.potion && d.potion.g) | 0);
   }
   function rankOf(xp) { var r = RANKS[0]; RANKS.forEach(function (x) { if (xp >= x.xp) r = x; }); return r; }
   function rankPct(xp) {
@@ -2138,6 +2139,7 @@
   /* ---------- screens ---------- */
   var ICON_SPEAK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 
+  var ICON_PUZZLE = '<svg viewBox="0 0 24 24" fill="#c8452f" stroke="#5a1d12" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h5.2a2.6 2.6 0 1 1 4.6 0H18v4.7a2.6 2.6 0 1 1 0 4.6V21h-5.2a2.4 2.4 0 1 0-4.6 0H3z"/></svg>';
   var ICON_WAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 13 11"/><path d="M17 3l1.2 2.8L21 7l-2.8 1.2L17 11l-1.2-2.8L13 7l2.8-1.2z" fill="currentColor" stroke-width="1"/></svg>';
 
   /* A form answers to its button, to Enter and to the submit event, whichever the device delivers.
@@ -2313,15 +2315,16 @@
     }
     /* big for the youngest; from five years on it stands in the row with the others */
     var taleBtn = !Tales.list(LANG).length ? '' : '<button type="button" class="tool is-tale" id="btn-tales">' + Tales.BOOK + '<span>' + (LANG === 'he' ? 'הַסִּפּוּרִים שֶׁלִּי' : 'Мои сказки') + '</span></button>';
+    var puzzleBtn = '<button type="button" class="tool is-tale is-puzzle" id="btn-puzzle">' + ICON_PUZZLE + '<span>' + (LANG === 'he' ? 'פָּאזֶלִים' : 'Пазлы') + '</span></button>';
     panel.innerHTML =
       '<section class="intro is-start">' +
       tr('<h1>Заколдованная <span>тропинка</span></h1>') +
       '<p class="copy" dir="ltr">© ' + AUTHORS + ' · ' + GAME_VERSION + '</p>' +
       tr('<div class="levels" role="group" aria-label="Уровень">') + tiles + '</div>' +
       tr('<button type="button" class="go" id="btn-go">В путь!</button>') +
-      (ST <= 2 && taleBtn ? '<div class="row">' + taleBtn + '</div>' : '') +
+      (ST <= 2 ? '<div class="row">' + taleBtn + puzzleBtn + '</div>' : '') +
       tr('<div class="row"><button type="button" class="tool" id="btn-hero"><span>Мой герой</span></button>') +
-      (ST <= 2 ? '' : taleBtn) +
+      (ST <= 2 ? '' : taleBtn + puzzleBtn) +
       tr('<button type="button" class="tool" id="btn-rating"><span>Доска героев</span></button>') +
       '<button type="button" class="tool" id="btn-map"><span>' + (LANG === 'he' ? 'מַפָּה' : 'Карта') + '</span></button>' +
       '<button type="button" class="tool" id="btn-diary"><span>' + (LANG === 'he' ? 'יוֹמַן הַהַרְפַּתְקָאוֹת' : 'Дневник приключений') + '</span></button>' +
@@ -2329,6 +2332,7 @@
       '<p class="hint" id="idle-note" hidden></p>' +
       tr('<p class="hint" id="voice-hint" hidden>На этом устройстве не нашлось русского голоса для диктора. Играть можно и без него; попробуйте открыть игру в браузере Chrome.</p>') +
       '</section>';
+    $('btn-puzzle').addEventListener('click', function () { Sfx.unlock(); Voice.stop(); puzzleTime(); });
     if (taleBtn) $('btn-tales').addEventListener('click', function () { Voice.stop(); renderTales(); });
     $('btn-hero').addEventListener('click', function () { Voice.stop(); renderHero(); });
     $('btn-rating').addEventListener('click', function () { Voice.stop(); renderRating(); });
@@ -4928,6 +4932,7 @@
     var older = ['clock', 'coins', 'scales', 'potion'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
     subject('life', ruHe('Часы, монеты, весы, рецепты', 'שעון, מטבעות, משקל, מתכונים'), lk.pc, lk.seen, lk.body);
     subject('geometry', ruHe('Геометрия', 'גאומטריה'), lg.pc, lg.seen, lg.body); /* 2.47, goes through all ages */
+    if (P.puzzle && ((P.puzzle.g | 0) || (P.puzzle.t || []).length)) { var pz = Puzzle.fix(P.puzzle); subject('puzzle', ruHe('Пазлы', 'פאזלים'), Math.round(100 * (pz.n - Puzzle.LEAST + 1) / (Puzzle.MOST - Puzzle.LEAST + 1)), 1, puzzleHtml(pz), pz.n + ruHe(' ' + ruNoun(pz.n, ['часть', 'части', 'частей']), ' חלקים')); }
     subject('look', ruHe('Цвета, формы, узоры', 'צבעים, צורות ודגמים'), ll.pc, ll.seen, ll.body);
     var mine = Object.keys(P.write).filter(function (c) {
       return c !== '_last' && (/\d/.test(c) || (he ? /[\u05D0-\u05EA]/ : /[А-ЯЁ]/).test(c));
@@ -4962,6 +4967,24 @@
         tile(things, ruHe('вещей найдено', 'דברים נמצאו') + (lost ? tr(', потеряно ') + lost : '') + tr(', животных ') + P.mounts.length + tr(' из ') + Hero.MOUNTS.length) +
         tile(P.clean + ' / ' + CLEAN_FOR_MOUNT, ruHe('хороших троп подряд до животного; без единой ошибки ', 'שבילים טובים ברצף עד חיה; בלי אף טעות ') + P.perfect + tr(' из ') + CLEAN_FOR_RARE) +
         '</div>') + '</div></section>';
+  }
+
+  /* the puzzles: how many parts now, the time of the last ones, the steps passed */
+  function puzzleHtml(z) {
+    var he = LANG === 'he', done = z.t.filter(function (e) { return e[2]; }), five = done.slice(-5), top = Math.max.apply(null, five.map(function (e) { return e[0]; }).concat(1));
+    function secs(v) { return Math.round(v) + (he ? ' שנ׳' : ' с'); }
+    var was = Object.keys(z.was).map(Number).sort(function (a, b) { return a - b; }).map(function (n) {
+      var w = z.was[n];
+      return '<li>' + (he ? n + ' חלקים: בהתחלה ' + secs(w[0]) + ', בסוף ' + secs(w[1]) + ', פאזלים: ' + w[2]
+        : n + ' ' + ruNoun(n, ['часть', 'части', 'частей']) + ': сначала ' + secs(w[0]) + ', в конце ' + secs(w[1]) + ', собрано ' + w[2]) + '</li>';
+    }).join('');
+    return '<p>' + (he ? 'עכשיו: <b>' + z.n + ' חלקים</b>. הורכבו בסך הכול: ' + z.g + '.' : 'Сейчас: <b>' + z.n + ' ' + ruNoun(z.n, ['часть', 'части', 'частей']) + '</b>. Собрано всего: ' + z.g + '.') + '</p>' +
+      (five.length ? '<p>' + (he ? 'הזמן של הפאזלים האחרונים עם מספר החלקים הזה:' : 'Время последних пазлов с таким числом частей:') + '</p><div class="pz-times" dir="ltr">' + five.map(function (e) {
+        return '<span><b>' + secs(e[0]) + '</b><i style="height:' + Math.round(8 + 62 * e[0] / top) + '%"></i></span>';
+      }).join('') + '</div>' : '') +
+      (was ? '<ul class="hardlist is-good">' + was + '</ul>' : '') +
+      '<p class="hint">' + (he ? 'מספר החלקים גדל בחלק אחד אחרי חמישה פאזלים לפחות, אם הזמן מתקצר או כבר קצר ובשני האחרונים לא היה צורך ברמז. אם הזמן יציב, החלק נוסף אחרי עשרה. אחרי שלושה פאזלים קשים ברצף יש חלק אחד פחות. הפסקות ארוכות כמעט לא נספרות.'
+        : 'Частей становится на одну больше, когда собрано хотя бы пять пазлов, время уменьшается или уже небольшое, а в двух последних не нужна была подсказка. Если время держится ровно, часть добавляется после десяти. После трёх трудных пазлов подряд частей на одну меньше. Долгие паузы почти не считаются.') + '</p>';
   }
 
   /* the third tab: the child's age and stage, then what is switched on or off for the whole device */
@@ -5381,8 +5404,9 @@
       ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
-    /* the enchantress of the potion game (2.85): every phrase is recorded whole */
+    /* the enchantress of the potion game (2.86): every phrase is recorded whole */
     Potion.lines(LANG).forEach(function (q) { add(S_TALE, q); });
+    Puzzle.lines(LANG).forEach(function (q) { add(S_LOOK, q); });
     /* the tales about digits (2.74), phrase by phrase, and the questions about digits and letters, each one whole */
     Tales.lines(LANG).forEach(function (q) { add(S_TALE, q); });
     (function () {
@@ -5788,7 +5812,7 @@
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {
     var to = LANG === 'he' ? 'ru' : 'he', btn = this;
-    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'potion' || S.phase === 'tale';
+    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'puzzle' || S.phase === 'potion' || S.phase === 'tale';
     if (!mid || Date.now() - langArmed < 3000) { langArmed = 0; setLang(to); return; }
     /* in the middle of a path the switch asks once more: the path starts over */
     langArmed = Date.now();
@@ -5823,10 +5847,10 @@
     if (nextTale() && (P.tales.wait == null ? TALE_FIRST : P.tales.wait) <= 0) {
       S.flags.tAt = 2 + Math.floor(Math.random() * (S.total - 3)); S.flags.bAt = S.flags.sAt = -1;
     }
-    /* 2.85: on a path without the scales and without a tale one of the bigger games may stand, at a step of its own */
+    /* on a path without the scales and without a tale one of the bigger games may stand, at a step of its own */
     S.flags.gAt = -1;
     if (S.flags.sAt < 0 && S.flags.tAt < 0) {
-      var games = PATH_GAMES.filter(function (g) { return ST >= g.from; }), gm = games[Math.floor(Math.random() * games.length)];
+      var games = PATH_GAMES.filter(function (g) { return ST >= g.from && ST <= (g.to || 5); }), gm = games[Math.floor(Math.random() * games.length)];
       if (gm && Math.random() < (typeof window[gm.test] === 'number' ? window[gm.test] : PATH_GAME)) {
         S.flags.game = gm;
         do { S.flags.gAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.gAt === S.flags.mAt || S.flags.gAt === S.flags.bAt);
@@ -6680,14 +6704,63 @@
     runScales().then(function () { if (mine === run) newTask(); });
   }
   try { window.ZL_scales = function () { meetScales(run); }; } catch (e) {}   /* for the automatic checks */
-  /* ---------- the bigger games of the path (2.81) ----------
+  /* ---------- the bigger games of the path (2.84) ----------
      Balloons and the scales keep their places; of the paths without the scales every second one has one of these games,
-     so about one path in three. from — the youngest stage (3 — five years), test — a window variable for the automatic checks. */
+     so about one path in three. from, to — the stages (1 — three years), test — a window variable for the automatic checks. */
   var PATH_GAME = 0.5;
   var PATH_GAMES = [
+    { from: 1, to: 2, test: 'TROPINKA_PUZZLE_P', meet: function (mine) { meetPuzzle(mine); } },
     { from: 3, test: 'TROPINKA_POTION_P', meet: function (mine) { meetPotion(mine); } }
   ];
-  /* ---------- the potion recipe (2.85) ----------
+  /* ---------- the puzzle (2.84), see 079_puzzle.js ----------
+     On the path of the youngest and, five times a day, from the first page at any age. From five years on it starts with more parts. A puzzle on the path may bring a thing for the hero.
+     P.puzzle is kept by Puzzle.note(): how many parts, the times, the pictures seen. */
+  var PUZZLES_A_DAY = 5, PUZZLE_PRIZE = 0.35, PUZZLE_OLDER = 6;
+  function runPuzzle(own) {
+    var he = LANG === 'he', back = S.phase, rec = P.puzzle = Puzzle.fix(P.puzzle || { n: ST > 2 ? PUZZLE_OLDER : Puzzle.LEAST }), z = Puzzle.next(rec), left = own ? PUZZLES_A_DAY - (today().pz | 0) - 1 : 0;
+    var kid = DB.current, noted = false;
+    save(); setPhase('puzzle');
+    var shown = Puzzle.open({ puzzle: z, lang: LANG, backdrop: Scene.backdrop, reduce: reduceMotion, title: he ? 'הַרְכִּיבוּ אֶת הַתְּמוּנָה!' : 'Собери картинку!',
+      voice: function (t) { Voice.say(t); }, sound: function (k) { Sfx[k](); }, listenIcon: ICON_SPEAK, listenLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', closeLabel: he ? 'סְגִירָה' : 'Закрыть',
+      nextLabel: own && left > 0 ? (he ? 'עוֹד פָּאזֶל' : 'Ещё пазл') : he ? 'הָלְאָה' : 'Дальше', stopLabel: own && left > 0 ? (he ? 'מַסְפִּיק' : 'Хватит') : '',
+      finish: function (r) {
+        /* written down at once: the window may be left without a tap */
+        noted = true;
+        var up = Puzzle.note(rec, r) > 0, day = today(), prize = null, icons = '';
+        if (own) day.pz = (day.pz | 0) + 1;
+        save();
+        if (!own && Math.random() < PUZZLE_PRIZE) prize = thingPrize();
+        if (up) for (var i = 0; i < rec.n; i++) icons += '<i>🧩</i>';
+        return { up: up, html: (up ? '<div class="pz-more" aria-hidden="true">' + icons + '</div>' : '') + (prize ? prize.html : ''), say: prize ? prize.say : '', paint: prize ? prize.paint : null };
+      } });
+    settle(document.querySelector('.pz-box'));
+    return shown.then(function (r) {
+      Voice.stop();
+      /* left half-way after some real work: a sign that it is hard */
+      if (!noted && r.touched && r.secs >= 15 && kid === DB.current) { Puzzle.note(rec, r); save(); }
+      if (S.phase === 'puzzle') setPhase(back);
+      return r;
+    });
+  }
+  function meetPuzzle(mine) {
+    if (mine !== run) return;
+    runPuzzle(false).then(function () { if (mine === run) newTask(); });
+  }
+  /* from the first page: one after another while the child wants to, five a day */
+  function puzzleTime() {
+    if ((today().pz | 0) >= PUZZLES_A_DAY) {
+      var note = $('idle-note'), t = Puzzle.SAY[LANG].rest;
+      if (note) { note.textContent = t; note.hidden = false; }
+      Voice.say(t);
+      return;
+    }
+    runPuzzle(true).then(function (r) {
+      if (S.phase !== 'start') return;
+      if (r.more && (today().pz | 0) < PUZZLES_A_DAY) puzzleTime();
+    });
+  }
+  try { window.ZL_puzzle = function () { meetPuzzle(run); }; } catch (e) {}   /* for the automatic checks */
+  /* ---------- the potion recipe (2.86) ----------
      P.potion: g — brewed potions, m — mistakes, got — how many times each of the thirty was brewed, rec — its last recipe (for the diary),
      ok — by the stage of age: how many were brewed at the first try. The age comes from the child's profile and nobody picks the
      level: whatever the level of the path, the recipes begin with the simple ones, two good potions open the next level */
@@ -7013,7 +7086,7 @@
         if (pr && pr.then) asked = pr.then(done, function () { asked = null; }); else done();
       } catch (e) {}
     }
-    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'potion', 'tale'].indexOf(S.phase) < 0) enter(); }
+    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'puzzle', 'potion', 'tale'].indexOf(S.phase) < 0) enter(); }
     /* resolves when the browser's note no longer covers the page; at once when there is none */
     function quiet() {
       return Promise.race([Promise.resolve(asked), wait(1500)]).then(function () { return wait(Math.max(0, noteTill - Date.now())); });
@@ -7033,7 +7106,7 @@
   /* the path goes on under the exit window, so a find or the balloons may have opened there meanwhile */
   function goHome() {
     toStart();
-    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close, .tl-box .tl-close');
+    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close, .tl-box .tl-close, .pz-box .sc-close');
     if (find) find.remove();
     if (balloons) balloons.click();
   }

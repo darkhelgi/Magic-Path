@@ -1,0 +1,41 @@
+/* the puzzle for the youngest; the window itself is the one of the scales (80_scales.css) */
+.pz-field { overflow: hidden; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .2s; }
+.is-ready .pz-field { opacity: 1; }
+.pz-board, .pz-tray, .pz-sample, .pz-part, .pz-end, .pz-light { position: absolute; box-sizing: border-box; }
+.pz-tray { border-radius: 22px; background: rgba(255, 252, 235, .55); box-shadow: inset 0 0 0 3px rgba(160, 112, 48, .35); transition: opacity .3s; }
+.pz-board { border-radius: 4px; box-shadow: 0 0 0 9px #b67a35, 0 0 0 12px #7b4d1c, 0 8px 22px 10px rgba(30, 40, 10, .35); }
+.pz-board canvas, .pz-board img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pz-board img { opacity: 0; }
+.pz-sample { border-radius: 8px; border: 4px solid #fffaf0; box-shadow: 0 3px 10px rgba(30, 40, 10, .4); pointer-events: none; transition: opacity .3s; }
+.pz-part { left: 0; top: 0; z-index: 2; cursor: grab; transition: transform .32s cubic-bezier(.3, 1.2, .5, 1); will-change: transform; filter: drop-shadow(0 4px 4px rgba(40, 25, 5, .4)); touch-action: none; }
+.pz-part.is-held { z-index: 4; cursor: grabbing; transition: none; filter: drop-shadow(0 12px 10px rgba(40, 25, 5, .45)); }
+.pz-part.is-in { z-index: 1; cursor: default; filter: none; transition-duration: .16s; }
+.pz-part.is-picked { z-index: 3; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #ff9d00) drop-shadow(0 0 7px #ff9d00); }
+.pz-part.is-hint { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px #18a558); }
+.pz-light { border-radius: 16px; box-shadow: inset 0 0 0 6px #18a558, inset 0 0 26px 8px rgba(24, 165, 88, .55); opacity: 0; }
+.pz-light.is-on { opacity: 1; animation: pz-blink 1s ease-in-out infinite alternate; }
+@keyframes pz-blink { from { opacity: .35; } }
+/* the picture is whole: the cuts melt away */
+.is-whole .pz-board { z-index: 5; animation: pz-joy .7s ease-out; }
+.is-whole .pz-board img { opacity: 1; transition: opacity .5s; }
+@keyframes pz-joy { 40% { transform: scale(1.035); } }
+.is-off { opacity: 0; }
+.pz-end { z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7em; padding: .6em; text-align: center; border-radius: 22px;
+  background: rgba(255, 255, 255, .92); font-size: clamp(1.05rem, 2.8vh, 1.5rem); font-weight: 700; overflow: auto; animation: pz-in .35s ease-out; }
+@keyframes pz-in { from { transform: scale(.85); opacity: 0; } }
+.pz-end p { margin: 0; }
+.pz-end .bl-prize canvas { width: 120px; height: 150px; }
+.pz-end .tool span { display: inline; }
+.pz-end .tool { padding: 0 18px; color: #123b33; border-color: rgba(18, 59, 51, .5); background: transparent; }
+.pz-more { display: flex; flex-wrap: wrap; justify-content: center; gap: .15em; font-size: 1.5em; line-height: 1; }
+.pz-more i:last-child { animation: pz-joy 1s ease-in-out infinite; }
+.pz-more i { display: inline-block; }
+.is-calm .pz-part, .is-calm .pz-board, .is-calm .pz-end, .is-calm .pz-light, .is-calm .pz-more i { transition: none; animation: none; }
+@media (max-height: 520px), (max-width: 560px) { .pz-end { font-size: 1rem; gap: .35em; } .pz-end .go { font-size: 1.15rem; padding: .4em 1.3em; } .pz-end .bl-prize canvas { width: 72px; height: 90px; } }
+/* the button on the first page: beside the tales for the youngest, in the row with the others from five years on */
+.row .tool.is-tale:first-child + .tool.is-tale.is-puzzle { margin-top: .4em; }
+.tool + .tool.is-puzzle svg { width: 1.6em; height: 1.6em; }
+/* the parents' page */
+.pz-times { display: flex; align-items: flex-end; gap: 10px; height: 110px; margin: .6em 0; }
+.pz-times span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; width: 54px; font-size: .85rem; }
+.pz-times i { display: block; width: 34px; border-radius: 6px 6px 0 0; background: #2e8b6f; }

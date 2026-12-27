@@ -294,7 +294,7 @@ var Tales = (function () {
   var WORLD = {
     /* birds without shelter get wet, a mushroom goes from the hero's hand to a bird */
     '3': {
-      wide: { w: 1600, h: 900, hero: [250, 868, 640], birds: [[735, 850], [1065, 850], [1395, 850]], bird: 178, mush: 372, hand: [500, 884, 0.62], sign: [1065, 330], sun: [1330, 150] },
+      wide: { w: 1600, h: 900, hero: [294, 868, 640], birds: [[735, 850], [1065, 850], [1395, 850]], bird: 178, mush: 372, hand: [500, 884, 0.62], sign: [1065, 330], sun: [1330, 150] },
       tall: { w: 900, h: 1300, hero: [410, 800, 620], birds: [[155, 1220], [450, 1220], [745, 1220]], bird: 158, mush: 326, hand: [735, 800, 0.72], sign: [745, 420], sun: [745, 130] },
       bg: 'bg', who: 'moss', done: 'over', arcs: ['M92 14C232-48 412-14 416 120C418 200 392 246 336 280', 'M336 292C452 330 442 520 352 590C262 654 112 648 32 590'],
       start: function () { return { rain: false, sun: false, birds: ['', '', ''], mush: ['', '', ''] }; },
@@ -348,7 +348,7 @@ var Tales = (function () {
     },
     /* night comes down on the clearing; a hare and a hedgehog cannot find the way until the child lights the only lantern */
     '1': {
-      wide: { w: 1600, h: 900, hero: [215, 868, 640], beast: [[600, 868, 300], [860, 868, 285]], stump: [1010, 884, 150], lamp: [1150, 868, 610], house: [1405, 800, 370], home: [1300, 842, 215], sleep: [735, 872, 205], sign: [625, 250], moon: [850, 150], bridge: [725, 552, 118], way: 'M848 547C960 550 985 640 1030 730C1075 830 1200 885 1290 850C1340 830 1362 815 1362 794' },
+      wide: { w: 1600, h: 900, hero: [259, 868, 640], beast: [[600, 868, 300], [860, 868, 285]], stump: [1010, 884, 150], lamp: [1150, 868, 610], house: [1405, 800, 370], home: [1300, 842, 215], sleep: [735, 872, 205], sign: [625, 250], moon: [850, 150], bridge: [725, 552, 118], way: 'M848 547C960 550 985 640 1030 730C1075 830 1200 885 1290 850C1340 830 1362 815 1362 794' },
       tall: { w: 900, h: 1300, hero: [265, 800, 620], beast: [[150, 1240, 270], [375, 1250, 255]], stump: [520, 1262, 130], lamp: [640, 1250, 620], house: [700, 560, 300], home: [600, 600, 170], sleep: [270, 1250, 205], sign: [470, 200], moon: [745, 130], bridge: [240, 950, 112], way: 'M362 945C470 945 520 1000 575 1010C640 1020 640 900 590 820C545 740 640 660 665 556' },
       bg: 'bg', who: 'one', done: 'light', arcs: ['M262 40C196 92 118 126 26 152', 'M262 40L262 572'],
       start: function () { return { night: false, beast: ['', ''], stump: false, lamp: '', path: false, house: false, moon: false }; },
@@ -413,7 +413,7 @@ var Tales = (function () {
     },
     /* a seesaw by the pond does not work for one frog; the flower is too light, so the child seats the second frog on the empty side */
     '2': {
-      wide: { w: 1600, h: 900, hero: [255, 868, 640], see: [1125, 850, 165, 380], frog: 215, loose: [650, 880], flower: [520, 800, 150], ground: [905, 884, 110], peek: [1330, 535, 190], sign: [1125, 230], sun: [1330, 150] },
+      wide: { w: 1600, h: 900, hero: [289, 868, 640], see: [1125, 850, 165, 380], frog: 215, loose: [650, 880], flower: [520, 800, 150], ground: [905, 884, 110], peek: [1330, 535, 190], sign: [1125, 230], sun: [1330, 150] },
       tall: { w: 900, h: 1300, hero: [330, 780, 600], see: [450, 1235, 150, 340], frog: 195, loose: [705, 772], flower: [640, 760, 140], ground: [640, 1262, 100], peek: [735, 560, 165], sign: [725, 330], sun: [745, 130] },
       bg: 'pond', who: 'two', done: 'seat', tilt: 13, arcs: ['M20 178C28 40 118-6 214 6C330 22 372 118 330 226C280 340 130 440 40 560', 'M30 582L376 582'],
       start: function () { return { see: false, a: '', b: '', flower: '', rock: false, dusk: false }; },
@@ -473,9 +473,9 @@ var Tales = (function () {
     /* the hero sails in a long boat with four little benches; four ants cry on a tussock and take their seats one after another, the child
        seats the last. seats and shore: x of each ant on the bench, on the tussock and by the house; the hull is painted over their feet */
     '4': {
-      wide: { w: 1600, h: 900, hero: [238, 826, 620], boat: [30, 880, 1060], bench: [800, 120], seats: [492, 642, 792, 942], sit: 792, ant: 186, small: 162, tuft: [1352, 812, 470], shore: [1198, 1298, 1398, 1500], stand: 702,
+      wide: { w: 1600, h: 900, hero: [270, 826, 620], boat: [30, 880, 1060], bench: [800, 120], seats: [492, 642, 792, 942], sit: 792, ant: 186, small: 162, tuft: [1352, 812, 470], shore: [1198, 1298, 1398, 1500], stand: 702,
         bank: [1310, 892, 650], hill: [1392, 780, 300], mama: [1150, 806, 236], home: [1262, 1352, 1442, 1530], yard: 836, sign: [760, 330] },
-      tall: { w: 900, h: 1300, hero: [190, 1232, 560], boat: [20, 1272, 860], bench: [1206, 104], seats: [408, 530, 652, 774], sit: 1200, ant: 160, small: 140, tuft: [612, 940, 510], shore: [446, 556, 666, 780], stand: 820,
+      tall: { w: 900, h: 1300, hero: [230, 1232, 560], boat: [20, 1272, 860], bench: [1206, 104], seats: [408, 530, 652, 774], sit: 1200, ant: 160, small: 140, tuft: [612, 940, 510], shore: [446, 556, 666, 780], stand: 820,
         bank: [590, 985, 640], hill: [690, 870, 262], mama: [452, 900, 206], home: [548, 636, 724, 812], yard: 932, sign: [640, 380] },
       bg: 'brook', who: 'four', done: 'seat', arcs: ['M287 24L46 418L385 418', 'M311 30L311 590'],
       start: function () { return { land: '', ants: ['', '', '', ''] }; },
@@ -532,8 +532,8 @@ var Tales = (function () {
        the leg goes down between the back of the boot (painted under the leg) and its front (painted over it) */
     /* five bees whose home was blown away; every one sleeps in a finger of a glove, the smallest is brought by the child */
     '5': {
-      wide: { w: 1600, h: 900, hero: [262, 868, 640], hive: [650, 884, 210], glove: [1150, 890, 500], air: [[620, 380], [835, 270], [1050, 340], [1265, 250], [1470, 370]], bee: 176, ground: [1500, 872], sign: [700, 330], moon: [1330, 150] },
-      tall: { w: 900, h: 1300, hero: [262, 800, 620], hive: [700, 812, 190], glove: [400, 1275, 420], air: [[600, 250], [790, 180], [640, 440], [820, 400], [740, 610]], bee: 158, ground: [790, 1250], sign: [735, 400], moon: [470, 120] },
+      wide: { w: 1600, h: 900, hero: [287, 868, 640], hive: [650, 884, 210], glove: [1150, 890, 500], air: [[620, 380], [835, 270], [1050, 340], [1265, 250], [1470, 370]], bee: 176, ground: [1500, 872], sign: [700, 330], moon: [1330, 150] },
+      tall: { w: 900, h: 1300, hero: [268, 800, 620], hive: [700, 812, 190], glove: [400, 1275, 420], air: [[600, 250], [790, 180], [640, 440], [820, 400], [740, 610]], bee: 158, ground: [790, 1250], sign: [735, 400], moon: [470, 120] },
       bg: 'meadow', who: 'five', done: 'tuck', arcs: ['M99 40L94 268C190 190 326 262 320 406C312 572 124 612 58 462', 'M99 72L350 72'],
       /* where the fingers of the glove end (parts of its picture) and how they lean: from the thumb to the little one */
       tips: [[0.081, 0.335, -29], [0.268, 0.078, -16], [0.515, 0.021, 0], [0.732, 0.083, 9], [0.919, 0.2, 24]],
@@ -598,9 +598,9 @@ var Tales = (function () {
       }
     },
     '6': {
-      wide: { w: 1600, h: 900, hero: [222, 868, 640], stool: [600, 872, 215], basket: [578, 886, 236], bug: [1118, 752, 372], feet: [872, 196, 84], legs: [890, 994, 1098, 1202, 1306, 1410], sign: [625, 330],
+      wide: { w: 1600, h: 900, hero: [318, 868, 640], stool: [600, 872, 215], basket: [578, 886, 236], bug: [1118, 752, 372], feet: [872, 196, 84], legs: [890, 994, 1098, 1202, 1306, 1410], sign: [625, 330],
         guests: [['beetle', 585, 884, 262], ['fly', 900, 345, 180], ['fly', 1465, 330, 170], ['beetle', 1540, 888, 170]], bow: [930, 700, 590] },
-      tall: { w: 900, h: 1300, hero: [235, 800, 620], stool: [665, 800, 210], basket: [660, 806, 236], bug: [452, 1150, 340], feet: [1264, 180, 78], legs: [236, 333, 430, 527, 624, 721], sign: [745, 330],
+      tall: { w: 900, h: 1300, hero: [255, 800, 620], stool: [665, 800, 210], basket: [660, 806, 236], bug: [452, 1150, 340], feet: [1264, 180, 78], legs: [236, 333, 430, 527, 624, 721], sign: [745, 330],
         guests: [['beetle', 640, 806, 250], ['fly', 480, 215, 165], ['fly', 800, 745, 150], ['beetle', 842, 1272, 160]], bow: [560, 640, 480] },
       bg: 'wet6', who: 'six', done: 'shoe', arcs: ['M322 92C190 80 62 236 66 420', 'M66 420C66 595 328 595 328 420C328 245 66 245 66 420'],
       start: function () { return { bug: '', shoes: ['', '', '', '', '', ''], basket: false, bow: false, party: false }; },
@@ -678,8 +678,8 @@ var Tales = (function () {
     /* a hedgehog cannot climb up to his grandmother: the digit nails seven steps with its hammer, the child brings the last one.
        steps: x and y of the ground under the first one, how far to the right and up each next one is, how high a step is */
     '7': {
-      wide: { w: 1600, h: 900, hero: [230, 868, 620], steps: [656, 872, 74, 71, 46], hill: [1398, 892, 566], house: [1424, 390, 212], gran: [1302, 394, 186], hog: 158, foot: [512, 874], low: [1015, 872], top: [1194, 390], seat: [1140, 390], tea: [1222, 406, 104], ham: [420, 880, 90], loose: [532, 890], sign: [690, 330] },
-      tall: { w: 900, h: 1300, hero: [232, 800, 620], steps: [185, 1212, 57, 53, 37], hill: [722, 1290, 500], house: [748, 848, 178], gran: [652, 851, 158], hog: 128, foot: [78, 1216], low: [440, 1262], top: [562, 848], seat: [518, 848], tea: [586, 862, 88], ham: [72, 838, 84], loose: [300, 1288], sign: [735, 400] },
+      wide: { w: 1600, h: 900, hero: [270, 868, 620], steps: [656, 872, 74, 71, 46], hill: [1398, 892, 566], house: [1424, 390, 212], gran: [1302, 394, 186], hog: 158, foot: [512, 874], low: [1015, 872], top: [1194, 390], seat: [1140, 390], tea: [1222, 406, 104], ham: [420, 880, 90], loose: [532, 890], sign: [690, 330] },
+      tall: { w: 900, h: 1300, hero: [252, 800, 620], steps: [185, 1212, 57, 53, 37], hill: [722, 1290, 500], house: [748, 848, 178], gran: [652, 851, 158], hog: 128, foot: [78, 1216], low: [440, 1262], top: [562, 848], seat: [518, 848], tea: [586, 862, 88], ham: [72, 838, 84], loose: [300, 1288], sign: [735, 400] },
       bg: 'hill7', who: 'seven', done: 'step', arcs: ['M20 44L366 44', 'M366 44L150 585'],
       start: function () { return { hog: '', mood: 'sad', gran: false, steps: ['', '', '', '', '', '', ''], ham: -1, tea: false }; },
       change: function (st, a, i) {
@@ -741,9 +741,9 @@ var Tales = (function () {
     /* a spider who has tied his own legs into a knot is put on eight spots of light, one leg after another; the last leg is under a leaf.
        The body and the legs are moved by the clock (glide), because every leg is a line from the body to its shoe */
     '8': {
-      wide: { w: 1600, h: 900, hero: [235, 868, 640], body: [1035, 690, 250], low: 852, ground: 868, feet: [-330, -240, -150, -62, 62, 150, 240, 330], shoe: 50, leaf: [1500, 890, 150], hidden: [1476, 876], yarn: 190, hopper: [592, 872, 270], sign: [720, 330],
+      wide: { w: 1600, h: 900, hero: [281, 868, 640], body: [1035, 690, 250], low: 852, ground: 868, feet: [-330, -240, -150, -62, 62, 150, 240, 330], shoe: 50, leaf: [1500, 890, 150], hidden: [1476, 876], yarn: 190, hopper: [592, 872, 270], sign: [720, 330],
         guests: [['mouse8', 640, 650, 165], ['hareF', 1435, 640, 210], ['beetle', 1545, 700, 170], ['owl', 1270, 350, 200]], air: [[620, 250], [840, 130], [1080, 210], [1290, 110], [1470, 260], [980, 380], [1530, 480]] },
-      tall: { w: 900, h: 1300, hero: [245, 800, 620], body: [440, 1075, 220], low: 1232, ground: 1246, feet: [-345, -250, -156, -64, 64, 156, 250, 345], shoe: 48, leaf: [812, 1130, 130], hidden: [800, 1122], yarn: 170, hopper: [640, 806, 250], sign: [745, 330],
+      tall: { w: 900, h: 1300, hero: [256, 800, 620], body: [440, 1075, 220], low: 1232, ground: 1246, feet: [-345, -250, -156, -64, 64, 156, 250, 345], shoe: 48, leaf: [812, 1130, 130], hidden: [800, 1122], yarn: 170, hopper: [640, 806, 250], sign: [745, 330],
         guests: [['mouse8', 110, 1010, 150], ['hareF', 800, 940, 190], ['beetle', 690, 950, 150], ['owl', 480, 260, 170]], air: [[90, 120], [330, 110], [560, 420], [820, 560], [610, 90], [860, 170], [500, 640]] },
       bg: 'grove8', who: 'eight', done: 'leg', arcs: ['M194 284C64 284 64 16 194 16C324 16 324 284 194 284', 'M194 284C16 284 16 580 194 580C372 580 372 284 194 284'],
       start: function () { return { hopper: false, body: '', legs: ['', '', '', '', '', '', '', ''], spots: false, leaf: false, party: false }; },
@@ -830,9 +830,9 @@ var Tales = (function () {
     },
     /* biscuits are put on a board three in a row; the mouse is left without one until the child brings the ninth */
     '9': {
-      wide: { w: 1600, h: 900, hero: [225, 868, 640], board: [982, 884, 400], cook: 104, oven: [1404, 872, 420], loose: [1306, 890], six: [668, 640, 350], sign: [1400, 230],
+      wide: { w: 1600, h: 900, hero: [315, 868, 640], board: [982, 884, 400], cook: 104, oven: [1404, 872, 420], loose: [1306, 890], six: [668, 640, 350], sign: [1400, 230],
         guests: [[556, 878, 190], [676, 880, 176], [890, 492, 158], [1082, 492, 250]], hands: [[516, 846], [634, 842], [858, 440], [1050, 392], [700, 486]] },
-      tall: { w: 900, h: 1300, hero: [245, 800, 620], board: [450, 1290, 390], cook: 101, oven: [715, 800, 330], loose: [740, 936], six: [560, 850, 250], sign: [745, 330],
+      tall: { w: 900, h: 1300, hero: [288, 800, 620], board: [450, 1290, 390], cook: 101, oven: [715, 800, 330], loose: [740, 936], six: [560, 850, 250], sign: [745, 330],
         guests: [[118, 1060, 168], [116, 1284, 168], [776, 1090, 150], [786, 1288, 200]], hands: [[84, 1030], [82, 1248], [748, 1044], [758, 1208], [582, 744]] },
       bg: 'oak9', who: 'nine', done: 'put', arcs: ['M318 176C318 16 62 16 62 176C62 340 318 340 318 176', 'M320 176C326 400 290 560 84 566'],
       start: function () { return { guests: 0, mood: 'glad', board: false, cook: ['', '', '', '', '', '', '', '', ''], hot: false, six: false, steam: false }; },
@@ -893,8 +893,8 @@ var Tales = (function () {
     },
     /* three biscuits on a plate go one after another: two, one, none; the last one the child gives to the bird */
     '0': {
-      wide: { w: 1600, h: 900, hero: [240, 868, 620], table: [1010, 880, 340], plate: [1010, 640, 118, 1.5], cook: 92, gap: 96, guests: [[1330, 880, 230], [1490, 884, 280], [606, 884, 170]], mouth: [[1290, 745], [1440, 715], [700, 806]], sign: [700, 330] },
-      tall: { w: 900, h: 1300, hero: [240, 800, 620], table: [430, 1240, 330], plate: [430, 1004, 116, 1.5], cook: 92, gap: 96, guests: [[760, 1040, 200], [785, 1290, 235], [590, 850, 160]], mouth: [[725, 925], [745, 1148], [682, 776]], sign: [745, 330] },
+      wide: { w: 1600, h: 900, hero: [312, 868, 620], table: [1010, 880, 340], plate: [1010, 640, 118, 1.5], cook: 92, gap: 96, guests: [[1330, 880, 230], [1490, 884, 280], [606, 884, 170]], mouth: [[1290, 745], [1440, 715], [700, 806]], sign: [700, 330] },
+      tall: { w: 900, h: 1300, hero: [296, 800, 620], table: [430, 1240, 330], plate: [430, 1004, 116, 1.5], cook: 92, gap: 96, guests: [[760, 1040, 200], [785, 1290, 235], [590, 850, 160]], mouth: [[725, 925], [745, 1148], [682, 776]], sign: [745, 330] },
       bg: 'reeds0', who: 'zero', done: 'feed', arcs: ['M194 14C14 14 14 581 194 581C374 581 374 14 194 14'],
       start: function () { return { table: false, plate: false, cook: ['', '', ''], guests: 0 }; },
       change: function (st, a, i) {

@@ -25,6 +25,7 @@ Object.keys(R.CUTS).forEach(n => R.CUTS[n].forEach(rows => { assert.equal(rows.r
   const p = await b.newPage({ viewport: { width: +(width || 1280), height: +(height || 800) } });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => {
+    Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); /* a window over the whole screen cannot be turned */
     window.TROPINKA_PUZZLE_P = 1; window.TROPINKA_SCALES_P = 0; window.TROPINKA_BALLOONS_P = 0; window.__said = [];
     const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); };
   });

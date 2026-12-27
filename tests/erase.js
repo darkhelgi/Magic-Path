@@ -11,7 +11,7 @@ async function run(part) {
   const last = [];
   const init = u => { window.TROPINKA_CLOUD_URL = u; window.TROPINKA_CLOUD_KEY = 'test'; Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); };
   async function dev(seed) {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); p.setDefaultTimeout(9000); last.push(p);
+    const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); p.setDefaultTimeout(9000); last.push(p);
     p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
     await p.addInitScript(init, url);
     await p.goto('file://' + path.resolve(file)); await p.waitForSelector('#acc-new');
@@ -106,7 +106,7 @@ async function run(part) {
   }, async () => {
     /* the page on the site */
     const E = await dev(); await E.fill('#acc-mail', 'web@example.com'); await E.fill('#acc-pass', P); await E.click('#acc-new'); await E.waitForSelector('#new-name'); await kid(E, 'Dan'); await E.waitForTimeout(4200);
-    const W = await (await b.newContext({ viewport: { width: 420, height: 900 } })).newPage(); W.on('pageerror', e => errs.push(String(e).slice(0, 300))); await W.addInitScript(init, url);
+    const W = await (await b.newContext({ locale: 'ru-RU', viewport: { width: 420, height: 900 } })).newPage(); W.on('pageerror', e => errs.push(String(e).slice(0, 300))); await W.addInitScript(init, url);
     await W.goto('file://' + dir + '/delete-account.html#' + lang); const f = '#' + lang + ' ';
     const send = async pass => { await W.fill(f + '[name=mail]', 'web@example.com'); await W.fill(f + '[name=pass]', pass); await W.check(f + '[name=sure]'); await W.click(f + 'button'); await W.waitForFunction(q => /[^…]$/.test(document.querySelector(q).textContent), f + '[role=status]'); };
     ok((await W.$$eval('article', l => l.filter(x => !x.hidden).length)) === 1, 'one language'); await send('secret00'); ok(await cloud() === 'Dan', 'page: a wrong password');

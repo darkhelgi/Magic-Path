@@ -19,7 +19,7 @@ for (let i = 0; i < 4000; i++) {
 (async () => {
   const [file, lang, age, out, width, height] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
-  const p = await b.newPage({ viewport: { width: +(width || 1280), height: +(height || 800) } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: +(width || 1280), height: +(height || 800) } });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e)));
   const ok = (c, t) => { if (!c) bad.push(t); };
   await p.addInitScript(() => {

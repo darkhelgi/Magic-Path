@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), assert = require('assert');
 (async () => {
   const [file, lang, age, out] = process.argv.slice(2), little = +age < 5;
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); }; });
   await p.goto('file://' + require('path').resolve(file)); await p.waitForTimeout(2000);

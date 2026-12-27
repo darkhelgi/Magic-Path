@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), buildShape = require('./build_shape'
 (async () => {
   const [file, lang, age, out] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => { window.TROPINKA_SCALES_P = 0; window.TROPINKA_GEO_P = 0;
     window.TROPINKA_BALLOONS_P = 1; window.__said = [];

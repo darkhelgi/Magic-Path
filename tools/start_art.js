@@ -57,7 +57,7 @@ const PICS = {
     ${img(st.engine, 8, 58, 224, 136)}${img(st.bigwheel, 162, 146, 52, 52)}${img(st.bigwheel, 108, 146, 52, 52)}${img(st.wheel, 66, 160, 38, 38)}</g>`
 };
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage(), old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {}, res = {};
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage({ locale: 'ru-RU' }), old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {}, res = {};
   for (const [k, v] of Object.entries(PICS)) {
     if (!v) { if (old[k]) res[k] = old[k]; continue; } /* без станции паровоз остаётся прежним */
     await p.setContent(`<body style="margin:0"><svg id="a" xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 240 240"><defs>${soft}</defs>${v}</svg>`);

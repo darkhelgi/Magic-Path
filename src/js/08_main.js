@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.92';
+  var GAME_VERSION = '2.93';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -212,7 +212,7 @@
   if (DB.current && kidsOf().indexOf(DB.players.filter(function (q) { return q.id === DB.current; })[0]) < 0) DB.current = '';
   var P = DB.current ? clean(DB.data[DB.current]) : blank();
   tr.girl = function () { return !!(P && P.hero && P.hero.gender === 'girl'); };
-  function store() { return Saves.write(DB); }
+  function store() { keepLang(); return Saves.write(DB); }
   function save() { if (DB.current) { DB.data[DB.current] = P; store(); } }
   function playerName() {
     for (var i = 0; i < DB.players.length; i++) if (DB.players[i].id === DB.current) return DB.players[i].name;
@@ -4624,6 +4624,7 @@
             '<button type="button" class="tool" id="btn-import-ok"><span>' + (he ? 'כן, לטעון' : 'Да, загрузить') + '</span></button>';
           $('btn-import-ok').addEventListener('click', function () {
             if (!pending) return;
+            keepLang();
             if (!Saves.write(pending)) {
               note.textContent = he ? 'לא נטען: אין מקום בדפדפן. הנתונים הקודמים נשארו.' : 'Не загрузилось: в браузере нет места. Прежние данные остались.';
               return;

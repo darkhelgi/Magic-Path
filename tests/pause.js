@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), os = requi
   if (html.split(mark).length !== 2) throw new Error('hook place not found');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-')), tmp = path.join(dir, 'index.html');
   fs.writeFileSync(tmp, html.replace(mark, () => '  window.__t = function (c) { return eval(c); };\n' + mark));
-  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   const errs = [], bad = [], ok = (c, m) => { if (!c) bad.push(m); }; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.addInitScript(l => { window.TROPINKA_SCALES_P = 0; window.TROPINKA_BALLOONS_P = 0; try { localStorage.setItem('zl-lang', l); } catch (e) {} }, lang);
   await p.goto('file://' + tmp); await p.waitForTimeout(1500);

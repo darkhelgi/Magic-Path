@@ -9,7 +9,7 @@ const path = require('path');
    let sums = 0;
    /* a new player each time: the start of a path is all questions, without monsters and chests to get past */
    for (let run = 0; run < 8 && sums < 8; run++) {
-    const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+    const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
     p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
     await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {}
       window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_SCALES_P = 0; window.TROPINKA_GEO_P = 0; window.TROPINKA_COINS_P = 0;

@@ -16,7 +16,7 @@ const KID = LANG === 'he' ? 'נועה' : 'Златослава', MAIL = 'secret.
   await new Promise(r => setTimeout(r, 800));
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   try {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+    const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 }, acceptDownloads: true });
     await ctx.addInitScript(u => { window.TROPINKA_CLOUD_URL = u; window.TROPINKA_CLOUD_KEY = 'test'; window.TROPINKA_BALLOONS_P = window.TROPINKA_SCALES_P = 0; }, URL);
     const p = await ctx.newPage(); p.setDefaultTimeout(10000); const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto('file://' + path.resolve(GAME)); await p.waitForTimeout(1500);

@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), path = require('path'), buildShape =
 (async () => {
   const [file, lang, age, out] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const c = await b.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true }), p = await c.newPage();
+  const c = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true }), p = await c.newPage();
   const errs = [], bad = [], ok = (name, v) => { if (!v) bad.push(name); };
   p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => {

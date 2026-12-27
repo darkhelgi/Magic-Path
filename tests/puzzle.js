@@ -22,7 +22,7 @@ Object.keys(R.CUTS).forEach(n => R.CUTS[n].forEach(rows => { assert.equal(rows.r
 (async () => {
   const [file, lang, age, out, width, height, parts] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: +(width || 1280), height: +(height || 800) } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: +(width || 1280), height: +(height || 800) } });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => {
     Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); /* a window over the whole screen cannot be turned */

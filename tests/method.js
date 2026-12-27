@@ -15,7 +15,7 @@ const M = require('../src/js/078_method.js');
   for (const k of Object.keys(M.TEXT.ru)) if (Array.isArray(M.TEXT.ru[k])) ok(M.TEXT.ru[k].length === M.TEXT.he[k].length, 'length of ' + k);
 
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } }), errs = [];
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } }), errs = [];
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {}
     Element.prototype.requestFullscreen = () => Promise.reject(new Error('off in the test')); }, lang);

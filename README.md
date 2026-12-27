@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.81** (дневник приключений: монстрики и зелья в одной книге). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **2.84** (дневник приключений: монстрики и зелья в одной книге). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

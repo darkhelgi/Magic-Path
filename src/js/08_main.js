@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.81';
+  var GAME_VERSION = '2.84';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2829,7 +2829,7 @@
     panel.scrollTop = 0;
     updateBar(); updateSound();
   }
-  /* the diary of adventures (2.81): the monsters and the potions in one book, see 079_diary.js */
+  /* the diary of adventures (2.84): the monsters and the potions in one book, see 079_diary.js */
   function renderDiary() {
     setPhase('rating');
     Diary.open(panel, { P: P, he: LANG === 'he', little: ST <= 2, key: DB.current, back: function () { renderStart(); } });

@@ -98,6 +98,10 @@ const { chromium } = require('playwright');
   if (!c || c.g !== 1 || c.m !== 1 || c.got[id] !== 1 || !c.rec[id]) bad.push('the record is wrong: ' + JSON.stringify(c));
   const line = c && await p.evaluate(([r, l]) => Potion.recipe(r, l), [c.rec[id], lang]);
   const said = await p.evaluate(() => window.__said);
+  // the enchantress speaks with her own recorded voice: every phrase of hers has a clip and the synthesizer stays silent
+  const mute = await p.evaluate(l => Potion.lines(l).filter(s => !MyVoice.plan(l + '-potion', s)), lang);
+  if (mute.length) bad.push('no clip of the enchantress: ' + mute.join(' | '));
+  if (said.length) bad.push('read by the synthesizer: ' + said.join(' | '));
   console.log(JSON.stringify({ errs, bad, q, fit, red, end, line, after, said }));
   await b.close();
   process.exit(errs.length || bad.length ? 1 : 0);

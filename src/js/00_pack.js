@@ -6,7 +6,7 @@
 var Pack = (function () {
   'use strict';
   var MODS = window.TROPINKA_MODULES || null, STORE = 'tropinka-modules', DIR = 'm/', AT_ONCE = 4;
-  var got = {}, given = {}, asked = {}, jobs = {}, queue = [], busy = 0, stale = null, store = null;
+  var got = {}, given = {}, asked = {}, jobs = {}, queue = [], busy = 0, held = false, stale = null, store = null;
 
   /* ---------- the one-file build: the packs stand in the page ---------- */
   function parsed() { return document.readyState !== 'loading'; }
@@ -43,6 +43,8 @@ var Pack = (function () {
     }).catch(function () { return pause(Math.min(60000, 2000 * Math.pow(2, tries))).then(function () { return download(f, tries + 1); }); });
   }
   function next() {
+    /* the page itself comes first: until it is here whole, the packs would only take the line from it */
+    if (!parsed()) { if (!held) { held = true; whenParsed().then(next); } return; }
     while (busy < AT_ONCE && queue.length) { busy++; queue.shift().go(); }
   }
   /* one file; first: before those that wait */

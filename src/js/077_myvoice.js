@@ -138,11 +138,18 @@ var MyVoice = (function () {
   }
 
   /* ---------- the voice the game has: built in ---------- */
-  function b64(s) { var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  function take(pack) {
+    return Pack.each(pack, function (ab) { return readPack(ab).then(function (cl) { cl.forEach(remember); packCount += cl.length; notify(); }); }).catch(function () {});
+  }
+  /* on the site the voice of the other language is fetched only when the game is switched to it */
+  var spoken = {};
+  function speak(lang) {
+    if (!Pack.parts || spoken[lang]) return spoken[lang] || load();
+    return (spoken[lang] = take('voice-' + lang));
+  }
   function load() {
     if (ready) return ready;
-    var el = document.getElementById('voice-pack'), txt = el ? el.textContent.replace(/\s+/g, '') : '';
-    var built = txt ? readPack(b64(txt)).then(function (cl) { cl.forEach(remember); packCount = cl.length; }, function () {}) : Promise.resolve();
+    var built = Pack.parts ? speak(LANG) : take('voice-pack');
     /* 2.39: the game no longer loads a voice from a file (Oleg: the built-in voice is the one); anything loaded
        before is forgotten, or the old home recordings would keep speaking over the built-in voice */
     ready = built.then(function () { return loaded.clear(); }).then(function () { loadedCount = 0; notify(); }, function () { notify(); });
@@ -158,7 +165,7 @@ var MyVoice = (function () {
   }
   /* forget what the parent loaded and go back to the built-in voice */
   function dropLoaded() {
-    return loaded.clear().then(function () { idx = {}; bufs = {}; ready = null; loadedCount = 0; return load(); });
+    return loaded.clear().then(function () { idx = {}; bufs = {}; ready = null; spoken = {}; packCount = 0; loadedCount = 0; return load(); });
   }
 
   /* ---------- sound ---------- */
@@ -321,7 +328,7 @@ var MyVoice = (function () {
   };
 
   return {
-    norm: norm, plan: plan, covers: covers, split: split, play: playList, stop: stop, ready: load, onChange: function (f) { listeners.push(f); },
+    norm: norm, plan: plan, covers: covers, split: split, play: playList, stop: stop, ready: load, speak: speak, onChange: function (f) { listeners.push(f); },
     count: count, packCount: function () { return packCount; }, loadedCount: function () { return loadedCount; },
     on: isOn, setOn: setOn, importZip: importZip, dropLoaded: dropLoaded,
     /* for the recorder page */

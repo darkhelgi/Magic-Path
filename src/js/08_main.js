@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.5';
+  var GAME_VERSION = '3.6';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -551,10 +551,8 @@
     function load(d) {
       if (ready && of === d) return ready;
       of = d;
-      ready = new Promise(function (ok, no) {
-        var a = Sfx.ctx(), el = document.getElementById('song-' + d), b = atob(el.textContent.trim()), u = new Uint8Array(b.length), i, p;
-        for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-        p = a.decodeAudioData(u.buffer, ok, no); if (p && p.catch) p.catch(no);
+      ready = Pack.bytes('song-' + d).then(function (b) {
+        return new Promise(function (ok, no) { var p = Sfx.ctx().decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); });
       }).catch(function () { return null; });
       return ready;
     }
@@ -732,7 +730,7 @@
     /* Painted art. Only the pictures of the current forest are decoded; until they are ready the forest is drawn in vectors.
        Darkness k (0..1) runs through the four painted lights; between two of them the pictures are blended. */
     var Art = (function () {
-      var PACKS = window.ART_PACKS || null, M = window.ART_META || { crop: {}, rel: {} };
+      var M = window.ART_META || { crop: {}, rel: {} };
       var D = {}, SH = {}, packs = {}, img = {}, shade = {}, cache = {}, want = [], wantNames = [], wantPack = '';
       function load(name) {
         if (!img[name]) img[name] = D[name].map(function (u) { var im = new Image(); im.src = u; return im; });
@@ -749,7 +747,7 @@
       }
       function fetchPack(p) {
         packs[p] = 'loading';
-        fetch(PACKS[p]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+        Pack.load('art-' + p).then(function (j) {
           Object.assign(D, j.data || {}); Object.assign(SH, j.shade || {});
           if (j.meta) { Object.assign(M.crop, j.meta.crop || {}); Object.assign(M.rel, j.meta.rel || {}); if (j.meta.feet) M.feet = j.meta.feet; }
           packs[p] = 'ok';
@@ -774,9 +772,8 @@
         return c;
       }
       return {
-        has: !!PACKS && typeof fetch === 'function',
+        has: Pack.has('art-forest'),
         prepare: function (names, pack) {
-          if (!PACKS) return;
           wantNames = names; wantPack = pack || 'forest'; want = [];
           if (packs[wantPack] === 'ok') use();
           else if (!packs[wantPack]) fetchPack(wantPack);
@@ -2442,7 +2439,7 @@
     centre();
     if (window.ResizeObserver) new ResizeObserver(function () { centre(); }).observe(view);
     $('btn-games').addEventListener('click', function () { Voice.stop(); renderGames(); });
-    if ($('btn-tales')) $('btn-tales').addEventListener('click', function () { Voice.stop(); renderTales(); });
+    if ($('btn-tales')) $('btn-tales').addEventListener('click', function () { Voice.stop(); withPack(['art-tales', Lullaby.has(LANG) && 'art-lullaby'], true, renderTales); });
     $('btn-hero').addEventListener('click', function () { Voice.stop(); renderHero(); });
     $('btn-rating').addEventListener('click', function () { Voice.stop(); renderRating(); });
     $('btn-diary').addEventListener('click', function () { Voice.stop(); renderDiary(); });
@@ -2470,7 +2467,7 @@
     { id: 'train', day: 'tr', from: 4, name: ['Паровоз', 'רַכֶּבֶת'],
       play: function () { var n = (P.station || {}).g | 0; return runStation(null, true).then(function () { return ((P.station || {}).g | 0) > n; }); } },
     { id: 'puzzle', day: 'pz', name: ['Пазлы', 'פָּאזֶלִים'], play: function () { return puzzleTime(); } },
-    { id: 'potion', day: 'po', from: 3, name: ['Зелье', 'שִׁקּוּי'], play: function () { return runPotion().then(function (r) { return r.cooked; }); } }
+    { id: 'potion', day: 'po', from: 3, name: ['Зелье', 'שִׁקּוּי'], play: function () { return runPotion(null, true).then(function (r) { return r.cooked; }); } }
   ];
   function renderGames() {
     setPhase('rating');
@@ -2899,7 +2896,7 @@
     Array.prototype.forEach.call(panel.querySelectorAll('[data-tale]'), function (b) {
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-tale');
-        Sfx.unlock(); (id === 'sleep' ? runLullaby() : runTale(id)).then(function () { if (S.phase === 'rating') renderTales(); });
+        Sfx.unlock(); (id === 'sleep' ? runLullaby() : runTale(id, true)).then(function () { if (S.phase === 'rating') renderTales(); });
       });
     });
     $('btn-back').addEventListener('click', function () { renderStart(); });
@@ -2907,7 +2904,8 @@
     updateBar(); updateSound();
   }
   /* the diary of adventures (2.85): the monsters and the potions in one book, see 079_diary.js */
-  function renderDiary() {
+  function renderDiary() { return withPack(['art-potion'], true, diaryPages); }
+  function diaryPages() {
     setPhase('rating');
     Diary.open(panel, { P: P, he: LANG === 'he', little: ST <= 2, key: DB.current, back: function () { renderStart(); } });
     updateBar(); updateSound();
@@ -5909,7 +5907,7 @@
     /* the hero, the things and the animals stay; levels and statistics belong to the language */
     tune(P); save();
     chosenLevel = topLevel(); lastPick = {}; sinceReport = 10;
-    Voice.rescan(); applyLang();
+    Voice.rescan(); applyLang(); fetchPacks();
     var choosing = S.phase === 'who';
     /* the account form stays open in the other language, with what is already typed */
     var typed = choosing && $('start-acc') && $('acc-lang') ? Array.prototype.slice.call($('start-acc').querySelectorAll('input')) : null;
@@ -6779,8 +6777,36 @@
     P.wands++; save();
     return { html: '<span class="sc-wand">' + ICON_WAND + '<span>' + wandsGot(1) + '</span></span>', say: wandsGot(1) };
   }
+  /* the pictures of a game may still be on their way (the first visit to the site): the game opens when they are here.
+     own: the child chose the game and may wait as long as needed; on the path the game gives way after eight seconds.
+     none: what the game answers when it was not played */
+  var PACK_WAIT = 8000;
+  function withPack(ids, own, play, none) {
+    ids = ids.filter(function (id) { return id; });
+    if (ids.every(Pack.ready)) return play();
+    var back = S.phase, mine = run, box = null, he = LANG === 'he';
+    return new Promise(function (ok) {
+      var over = false, show = setTimeout(function () {
+        box = document.createElement('div'); box.className = 'sc-box pk-box';
+        box.innerHTML = '<div class="pk-card" role="status"><button type="button" class="sc-close" aria-label="' + (he ? 'סְגִירָה' : 'Закрыть') + '">×</button><i class="pk-turn" aria-hidden="true"></i><p>' +
+          (he ? 'רֶגַע, הַתְּמוּנוֹת בַּדֶּרֶךְ…' : 'Минутку, картинки уже в пути…') + '</p></div>';
+        document.body.appendChild(box);
+        box.querySelector('.sc-close').addEventListener('click', function () { end(false); });
+      }, 350), give = setTimeout(function () {
+        if (!own) { end(false); return; }
+        box.querySelector('p').textContent = he ? 'הַתְּמוּנוֹת עוֹד לֹא הִגִּיעוּ. בַּפַּעַם הָרִאשׁוֹנָה צָרִיךְ אִינְטֶרְנֶט.' : 'Картинки ещё не пришли. В первый раз нужен интернет.';
+      }, PACK_WAIT);
+      function end(here) {
+        if (over) return;
+        over = true; clearTimeout(show); clearTimeout(give); if (box) box.remove();
+        ok(here && mine === run && S.phase === back);
+      }
+      Promise.all(ids.map(function (id) { return Pack.need(id, true); })).then(function () { end(true); }, function () { end(false); });
+    }).then(function (here) { return here ? play() : none; });
+  }
   /* own: from the page of mini-games, without a gift */
-  function runScales(own) {
+  function runScales(own) { return withPack(['art-scales'], own, function () { return scalesGame(own); }, { opened: false, over: 0 }); }
+  function scalesGame(own) {
     var he = LANG === 'he', say = SCALES_SAY[LANG], back = S.phase;
     var heavy = THINGS.filter(function (x) { return x.e !== '🎈' && x.e !== '🌸'; }), th = heavy[Math.floor(Math.random() * heavy.length)]; /* a balloon weighs nothing */
     var q = Scales.make(ST, levelMax(S.level), S.level, Math.random), ask = q.mode === 'things' ? say.things : say.ask;
@@ -6824,7 +6850,8 @@
      On the path of the youngest and, five times a day, from the page of mini-games at any age. From five years on it starts with more parts. A puzzle on the path may bring a thing for the hero.
      P.puzzle is kept by Puzzle.note(): how many parts, the times, the pictures seen. */
   var PUZZLES_A_DAY = GAMES_A_DAY, PUZZLE_PRIZE = 0.35, PUZZLE_OLDER = 6;
-  function runPuzzle(own) {
+  function runPuzzle(own) { return withPack(['art-puzzles'], own, function () { return puzzleGame(own); }, {}); }
+  function puzzleGame(own) {
     var he = LANG === 'he', back = S.phase, rec = P.puzzle = Puzzle.fix(P.puzzle || { n: ST > 2 ? PUZZLE_OLDER : Puzzle.LEAST }), z = Puzzle.next(rec), left = own ? PUZZLES_A_DAY - (today().pz | 0) - 1 : 0;
     var kid = DB.current, noted = false;
     save(); setPhase('puzzle');
@@ -6881,7 +6908,8 @@
     left = all.filter(function (i) { return !got[i]; });
     return (lastPotion = pickOf(left.length && Math.random() < 0.85 ? left : all));
   }
-  function runPotion(id) {
+  function runPotion(id, own) { return withPack(['art-potion'], own, function () { return potionGame(id); }, { cooked: false, errs: 0 }); }
+  function potionGame(id) {
     var he = LANG === 'he', back = S.phase, st = ST, q = Potion.make(st, potionLevel(), Math.random), n = id == null ? pickPotion() : id;
     setPhase('potion'); Voice.stop();
     var shown = Potion.open({ recipe: q, potion: n, fresh: !potionRec().got[n], lang: LANG, pictures: ST <= 3, reduce: reduceMotion,
@@ -6913,7 +6941,8 @@
      (games played, level, the run of easy or hard ones). At 7:40, a rare surprise, the passengers dance to a recording. */
   function stationNames() { return LANG === 'he' ? { hour: HE_HOUR, ord: [] } : { hour: RU_HOUR, ord: RU_ORD }; }
   /* own: from the page of mini-games, without a gift */
-  function runStation(task, own) {
+  function runStation(task, own) { return withPack(['art-station'], own, function () { return stationGame(task, own); }, { miss: 0 }); }
+  function stationGame(task, own) {
     var he = LANG === 'he', back = S.phase, kid = DB.current, stage = ST, noted = false;
     var rec = P.station && typeof P.station === 'object' ? P.station : (P.station = {});
     var q = task || Station.make(stage, Station.level(rec, stage), rec.g | 0), tune = null, ac = null;
@@ -6960,10 +6989,14 @@
     return left.filter(function (d) { return P.signs[d] && P.signs[d].due; })[0] || left[0] || null;
   }
   function taleWait() { P.tales.wait = typeof window.TROPINKA_TALE_EVERY === 'number' ? window.TROPINKA_TALE_EVERY : 2 + Math.floor(Math.random() * 2); }
-  function runTale(d) {
+  /* the song of a tale, as the pack is called after "song-": 3 in Russian, he-3 in Hebrew */
+  function songOf(d) { return (LANG === 'he' ? 'he-' : '') + d; }
+  /* own: from the album */
+  function runTale(d, own) { return withPack(['art-tales', !muted && Pack.has('song-' + songOf(d)) && 'song-' + songOf(d)], own, function () { return taleGame(d); }, { done: false }); }
+  function taleGame(d) {
     var he = LANG === 'he', back = S.phase;
     setPhase('tale'); Voice.stop();
-    var shown = Tales.open({ digit: d, song: muted ? null : Song.of(d), lang: LANG, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
+    var shown = Tales.open({ digit: d, song: muted ? null : Song.of(songOf(d)), lang: LANG, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
       sound: function (n) { Sfx[n](); }, title: taleTitle(d), listenIcon: ICON_SPEAK, listenLabel: he ? 'לְהַקְשִׁיב שׁוּב' : 'Послушать ещё раз',
       closeLabel: he ? 'סְגִירָה' : 'Закрыть', nextLabel: he ? 'הָלְאָה' : 'Дальше'
     });
@@ -6976,7 +7009,8 @@
       return r;
     });
   }
-  function runLullaby() {
+  function runLullaby() { return withPack(['art-lullaby', !muted && 'song-sleep'], true, lullabyGame, {}); }
+  function lullabyGame() {
     var back = S.phase;
     setPhase('tale'); Voice.stop();
     return Lullaby.open({ song: muted ? null : Song.of('sleep'), reduce: reduceMotion, stop: function () { Song.stop(); }, listenIcon: ICON_SPEAK,
@@ -7439,6 +7473,32 @@
     });
   }
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+  /* the packs of the path are unpacked one by one in quiet moments, so that the path opens without a pause;
+     on the site everything else for this language is then fetched and kept, so that later visits need only what has changed */
+  function quiet() { return new Promise(function (ok) { setTimeout(function () { (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(ok, { timeout: 2000 }); }, 300); }); }
+  var warming = null;
+  function fetchPacks() {
+    MyVoice.speak(LANG);
+    if (!warming) warming = ['hero', 'forest', 'monsters', 'mountain', 'cave'].reduce(function (p, n) { return p.then(quiet).then(function () { return Pack.warm('art-' + n); }); }, Promise.resolve());
+    var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'song-740'];
+    if (tales.length) all.push('art-tales');
+    if (Lullaby.has(lang)) all.push('art-lullaby', 'song-sleep');
+    tales.forEach(function (d) { all.push('song-' + songOf(d)); });
+    warming.then(function () { if (lang === LANG) Pack.keep(all); });
+  }
+  fetchPacks();
+  /* this page is older than the site and a file is already gone: open the new one, but not in the middle of a path */
+  var renewing = false;
+  Pack.onStale(function () {
+    if (renewing) return;
+    try { if (sessionStorage.getItem('zl-stale') === GAME_VERSION) return; } catch (e) { return; }
+    renewing = true;
+    var t = setInterval(function () {
+      if (S.phase !== 'start' && S.phase !== 'who' || !parents.hidden || $('start-acc')) return;
+      clearInterval(t); try { sessionStorage.setItem('zl-stale', GAME_VERSION); } catch (e) { return; }
+      location.reload();
+    }, 1000);
+  });
   if (!canStore) store();
   savedNews();
   setTimeout(function () { statsForget(); statsSend(true); }, 5000);

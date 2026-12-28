@@ -1426,10 +1426,9 @@ var Hero = (function () {
     var rigEq = { top: 'top_01', bottom: 'bottom_02', shoes: 'shoe_01', hat: '', outerwear: '', prop: 'lantern', backpack: true };
     try { var re = JSON.parse(ZLS.getItem('zl-rigeq') || 'null'); if (re && typeof re === 'object') for (var rk in re) rigEq[rk] = re[rk]; } catch (e) {}
     function warm() {
-      var Pk = window.ART_PACKS;
-      if (state !== 'idle' || !Pk || !Pk.hero || typeof fetch !== 'function') return;
+      if (state !== 'idle' || !Pack.has('art-hero')) return;
       state = 'loading';
-      fetch(Pk.hero).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      Pack.load('art-hero')
         .then(function (j) { D = j.data; M = j.meta; state = 'ok'; })
         .catch(function () { state = 'fail'; });
     }

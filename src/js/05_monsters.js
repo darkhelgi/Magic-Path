@@ -191,10 +191,9 @@ var Monsters = (function () {
 var MonArt = (function () {
   var state = 'idle', D = null, M = null, imgs = {}, order = [], tints = {}, torder = [];
   function warm() {
-    var P = window.ART_PACKS;
-    if (state !== 'idle' || !P || !P.monsters || typeof fetch !== 'function') return;
+    if (state !== 'idle' || !Pack.has('art-monsters')) return;
     state = 'loading';
-    fetch(P.monsters).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    Pack.load('art-monsters')
       .then(function (j) { D = j.data; M = j.meta; state = 'ok'; })
       .catch(function () { state = 'fail'; });
   }

@@ -957,11 +957,12 @@ var Tales = (function () {
 
   /* o: digit, lang, voice(text) → promise of true when it was heard, stop(), sound(name), reduce, listenIcon and the labels;
      song: load(), play(second) → promise of true when it sounds, time() of the song in seconds, −1 before it sounds; with it the child chooses
-     between the sung tale and the read one.
+     between the sung tale and the read one, or it is sung at once if the narrator has not read it yet.
      → promise of { done: the tale was heard to the end, drawn: the digit was drawn, helped: the child placed the mushroom } */
   function open(o) {
     return new Promise(function (resolve) {
       var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], W = worldOf(o.digit, o.lang), G = o.song && T.song[o.lang] || null, Q = SING[o.lang], S = null, when = null, A = art(), H = W.who, box = document.createElement('div'), L = null, k = { hero: null, one: function (q) { return stage.querySelector(q); }, all: function (q) { return stage.querySelectorAll(q); }, pic: pic, place: place, move: move, each: each, later: later, sound: sound };
+      var spoke = voiced(o.digit, o.lang), voice = spoke ? o.voice : function () { return Promise.resolve(false); };
       var choice = null, begun = false, page = 0, turn = 0, gone = false, st = start(W), asking = -1, since = 0, drag = null, res = { done: false, drawn: false, helped: false }, timers = [];
       box.className = 'tl-box' + (/\n/.test(pages.join()) ? ' is-verse' : '');
       box.innerHTML = '<div class="tl-win is-d' + o.digit + (o.reduce ? ' is-still' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
@@ -1040,9 +1041,9 @@ var Tales = (function () {
       /* says a phrase; without a voice the words stay on the screen long enough to be read aloud by a grown-up */
       function tell(q, least) {
         var t0 = Date.now(), my = turn;
-        return Promise.resolve(o.voice(spoken(q))).then(function (heard) {
+        return Promise.resolve(voice(spoken(q))).then(function (heard) {
           if (my !== turn || gone) return false;
-          return wait(Math.max(0, Math.max(least || 0, heard ? 700 : 900 + q.length * 62) - (Date.now() - t0))).then(function () { return my === turn; });
+          return wait(Math.max(0, Math.max(least || 0, heard ? 700 : 900 + q.replace(/[\u0591-\u05C7]/g, '').length * 62) - (Date.now() - t0))).then(function () { return my === turn; });
         });
       }
       /* the state in which page n begins */
@@ -1098,7 +1099,7 @@ var Tales = (function () {
         var my = turn;
         later(function () {
           if (my !== turn || asking < 0) return;
-          if (!drag) { move(mine(), 'hop'); if (n < 3 && !S) o.voice(spoken(pages[page][pages[page].length - 1])); }
+          if (!drag) { move(mine(), 'hop'); if (n < 3 && !S) voice(spoken(pages[page][pages[page].length - 1])); }
           nudge(n + 1);
         }, 7000);
       }
@@ -1204,7 +1205,7 @@ var Tales = (function () {
           read(0);
         });
       }
-      function ways() { turn++; o.stop(); words([Q.ask], 0); move(k.hero, 'sway'); o.voice(spoken(Q.ask)); }
+      function ways() { turn++; o.stop(); words([Q.ask], 0); move(k.hero, 'sway'); voice(spoken(Q.ask)); }
       /* from the tale as it is read to the tale as it is sung */
       function sung() {
         function kept(p, n) { return p.filter(function (q, i) { return G.at[n][i] !== null; }); }
@@ -1234,7 +1235,8 @@ var Tales = (function () {
       window.addEventListener('resize', resized);
       /* the shape of the digit comes with the font; without it the dots would follow another 3 */
       try { document.fonts.load('700 40px Rubik', o.digit).then(function () { Write.forget(); if (!gone) paint(); }, function () {}); } catch (e) {}
-      build(); if (G) { show(true); pick(); } else read(0);
+      build();
+      if (G && spoke) { show(true); pick(); } else { if (G) { o.song.load(); sung(); } read(0); }
     });
   }
   /* nothing comes after everything else: 1 to 9, then 0 */
@@ -1244,14 +1246,16 @@ var Tales = (function () {
     var A = art(), W = worldOf(d, lang);
     return { bg: A[W.bg].src, hero: A[W.who].src };
   }
-  /* every phrase of the tales, for the list of recordings */
+  /* read by the narrator; without him a tale is only sung, or its words stand on the screen in silence */
+  function voiced(d, lang) { return lang !== 'he' || TalesHe.VOICED.indexOf(d) >= 0; }
+  /* every phrase of the tales that are read, for the list of recordings */
   function lines(lang) {
     var out = [];
-    list(lang).forEach(function (d) {
+    list(lang).filter(function (d) { return voiced(d, lang); }).forEach(function (d) {
       TEXT[d][lang].concat([TEXT[d].draw[lang]], TEXT[d].song[lang] ? [[SING[lang].ask]] : []).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
     });
     return out;
   }
-  return { open: open, lines: lines, has: function (d, lang) { return list(lang).indexOf(d) >= 0; }, list: list, drawing: function (d, lang) { return TEXT[d].draw[lang].map(spoken); }, cover: cover, BOOK: BOOK };
+  return { open: open, lines: lines, voiced: voiced, has: function (d, lang) { return list(lang).indexOf(d) >= 0; }, list: list, drawing: function (d, lang) { return TEXT[d].draw[lang].map(spoken); }, cover: cover, BOOK: BOOK };
 })();
 if (typeof module !== 'undefined') module.exports = Tales;

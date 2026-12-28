@@ -3,6 +3,7 @@
 // without a tale, a new tale comes by itself on its path, the next one waits two or three paths, and none comes from five years on.
 // Age 5 to 8: the album has every tale open from the start.
 // DIGIT=1, 2, 4 to 9 or 0: another tale. In Hebrew 2 and 7 are other stories: a hare's shoe, a tortoise with painted dots.
+// A Hebrew tale that the narrator has not read yet (TalesHe.VOICED) is sung without a choice; WAY=read then turns the sound off.
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
 // [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height]
 const { chromium } = require('playwright');
@@ -47,7 +48,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
   }
 
   /* the tale itself: the child first chooses between the song and the reading */
-  const digit = process.env.DIGIT || '3', sing = process.env.WAY === 'sing', sung = await T('Pack.has("song-" + songOf("' + digit + '"))'), way = async w => {
+  const digit = process.env.DIGIT || '3', sing = process.env.WAY === 'sing', sung = await T('Pack.has("song-" + songOf("' + digit + '"))'), voiced = await T('Tales.voiced("' + digit + '", LANG)'), way = async w => {
+    if (!voiced) { await p.waitForSelector('.tl-win[data-page="1"]'); ok(!await p.$('.tl-pick'), 'a choice though the narrator has not read it'); return; }
     if (!sung) { ok(!await p.$('.tl-pick'), 'a choice without a song'); return; }
     await p.waitForSelector('.tl-pick'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => { const f = document.querySelector('.tl-field').getBoundingClientRect(), h = document.querySelector('.tl-hero').getBoundingClientRect();
@@ -55,6 +57,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
     await shot('pick'); await p.click('[data-way="' + w + '"]');
   };
   ok(!await p.$('[data-tale]') && !!await p.$('#btn-tales'), 'the button of tales on the levels screen');
+  if (!voiced && !sing) await T('muted = true');
+  const said0 = await p.evaluate(() => window.__said.length);
   await T('void ZL_tale("' + digit + '")');
   /* both hands with all their fingers are inside the picture, with room for the swaying (2.99: the left hand of Nine was cut by the edge) */
   await p.waitForSelector('.tl-hero image');
@@ -113,7 +117,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     const ys = new Set(); t.querySelectorAll('span').forEach(s => [...s.getClientRects()].forEach(r => ys.add(Math.round(r.top / 6)))); window.__rows = Math.max(window.__rows, ys.size); }).observe(document.body, { subtree: true, childList: true }); });
   for (let n = 1; n <= 7; n++) {
     await pageIs(n);
-    if (n === 1) { await p.waitForFunction(() => document.querySelector('.is-arcs'), null, { timeout: 9000 }); await p.waitForTimeout(sing ? 900 : 3400); await shot('page1'); }
+    if (n === 1) { await p.waitForFunction(() => document.querySelector('.is-arcs'), null, { timeout: 15000 }); await p.waitForTimeout(sing ? 900 : 3400); await shot('page1'); }
     /* the last phrase of the page is on: everything it tells about is there */
     await p.waitForFunction(() => { const s = document.querySelector('.tl-win').getAttribute('data-step').split('/'); return s[0] === s[1]; }, null, { timeout: 30000 });
     const v = await see(); seen[n] = v; ok(JSON.stringify(v) === JSON.stringify(want[n]), 'page ' + n + ': ' + JSON.stringify(v));
@@ -161,6 +165,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.waitForTimeout(100); ok(await isDone(), 'not taken at the last dot'); await p.mouse.up(); await p.waitForTimeout(500);
   ok(await p.evaluate(() => !!document.querySelector('.tl-pad.is-done')), 'the drawn digit was not taken'); await shot('draw2');
   await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 15000 });
+  if (!voiced) { ok(await p.evaluate(() => window.__said.length) === said0, 'the synthesizer reads the tale: ' + await p.evaluate(n => window.__said.slice(n, n + 3).join(' | '), said0)); await T('muted = false'); }
   ok(await T('P.signs["' + digit + '"].told') === 1, 'not counted as told'); ok(await T('S.phase') === 'start', 'phase ' + await T('S.phase'));
 
   /* the album: what was heard is open, the rest is dark */
@@ -217,7 +222,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   }); }); }); ST = keep[0]; S.level = keep[1]; P.signs = keep[2]; return out; })()`);
   ok(!wrong.length, 'signs: ' + wrong.join('; '));
   /* what is said about drawing the digit is in the narrator's own voice */
-  { const old = await T('Tales.list(LANG).reduce(function (a, d) { return a.concat(Tales.drawing(d, LANG)); }, [ruHe("Споём или почитаем?", "נָשִׁיר אוֹ נִקְרָא?")]).filter(function (x) { return !MyVoice.plan(LANG, x); })'); ok(!old.length, 'the drawing is not recorded: ' + old.join(' | ')); }
+  { const old = await T('Tales.list(LANG).filter(function (d) { return Tales.voiced(d, LANG); }).reduce(function (a, d) { return a.concat(Tales.drawing(d, LANG), ruHe("Споём или почитаем?", "נָשִׁיר אוֹ נִקְרָא?")); }, []).filter(function (x) { return !MyVoice.plan(LANG, x); })'); ok(!old.length, 'the drawing is not recorded: ' + old.join(' | ')); }
   /* what the narrator says is in the list of recordings */
   const missing = process.env.VOICE ? await T('Tales.lines(LANG).concat([]).filter(function (x) { return !MyVoice.plan(LANG, x); })') : [];
   ok(!missing.length, 'not recorded: ' + missing.join(' | '));

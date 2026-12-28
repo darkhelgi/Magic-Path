@@ -57,11 +57,18 @@ var Desktop = (function () {
       }, 300);
     });
   }
-  function update() {
+  /* 3.8: first the pictures, songs and phrases that have changed, then a small installer without them. If anything
+     goes wrong on the way, the whole installer is downloaded, as before */
+  function load(light) {
     var ch = new T.Channel();
-    ch.onmessage = function (pc) { done = pc; words(); };
+    ch.onmessage = function (pc) { done = light ? 50 + Math.round(pc / 2) : pc; words(); };
+    return call('update_download', { progress: ch, light: light });
+  }
+  function update() {
     done = 0; set('load');
-    call('update_download', { progress: ch }).then(function () { set('ready'); return calm(); })
+    Pack.list(version).then(function (mods) { return Pack.stock(mods, function (k) { done = Math.round(k * 50); words(); }); })
+      .then(function () { return load(true); })
+      .catch(function (e) { console.info('[update]', e); done = 0; words(); return load(false); }).then(function () { set('ready'); return calm(); })
       .then(function () { return call('update_install'); })
       .catch(function (e) { console.warn('[update]', e); bar.title = String(e); set('fail'); });
   }

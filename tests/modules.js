@@ -8,7 +8,7 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
   if (page.split(mark).length !== 2) throw new Error('hook place not found');
   page = page.replace(mark, () => '  window.__t = function (c) { return eval(c); };\n' + mark);
   const mods = JSON.parse(page.match(/TROPINKA_MODULES = (\{.*?\});<\/script>/)[1]), names = m => [].concat(...Object.values(m)).map(f => f[0]);
-  const files = {}; fs.readdirSync(path.join(dir, 'm')).forEach(n => { files[n] = fs.readFileSync(path.join(dir, 'm', n)); });
+  const files = {}; fs.readdirSync(path.join(dir, 'm')).filter(n => !/^list-/.test(n)).forEach(n => { files[n] = fs.readFileSync(path.join(dir, 'm', n)); });
   if (names(mods).sort().join() !== Object.keys(files).sort().join()) bad.push('the list of files and the folder differ');
   names(mods).forEach(n => { if (!n.includes(crypto.createHash('sha256').update(files[n]).digest('hex').slice(0, 16))) bad.push(n + ': the name does not follow from the contents'); });
 
@@ -17,6 +17,7 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
   const web = http.createServer((q, r) => {
     const n = q.url.split('?')[0].replace(/^\/(m\/)?/, '');
     if (!n) { r.setHeader('Content-Type', 'text/html; charset=utf-8'); asked.push('page'); return r.end(html); }
+    if (q.url.startsWith('/site/m/')) return far(n.replace('site/m/', ''), r);
     if (!q.url.startsWith('/m/')) { r.writeHead(404); return r.end(); }
     asked.push(n);
     const h = how(n);
@@ -26,6 +27,13 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
     if (!files[n] || h === 'gone') { r.writeHead(404); return r.end(); }
     r.setHeader('Cache-Control', 'no-store'); r.end(files[n]);
   });
+  /* the site, as the Windows program sees it */
+  let distant = [], list = null; const far = (n, r) => {
+    r.setHeader('Access-Control-Allow-Origin', '*'); distant.push(n);
+    if (n === 'list-9.10.json' && list) return r.end(JSON.stringify(list));
+    if (!list || !files[n]) { r.writeHead(404); return r.end(); }
+    r.end(files[n]);
+  };
   await new Promise(r => web.listen(0, '127.0.0.1', r));
   const url = 'http://127.0.0.1:' + web.address().port + '/', b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const look = () => { const a = asked; asked = []; return a; }, mine = l => l.filter(n => n !== 'page');
@@ -130,8 +138,35 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
     if (await T(p, 'DB.players.length === 1 && DB.current === DB.players[0].id && DB.players[0].name') !== (he ? 'מיה' : 'Мия')) bad.push('upgrade: no record');
     told.kept = [was, await p.evaluate(() => localStorage.length)]; await c.close();
   }
+  /* 8. the Windows program: the full installer has every part inside, an update brings the page alone and the changed parts come from the site */
+  async function windows() {
+    const c = await start(), wait = async (what, f, sec) => { for (let i = 0; i < sec * 5; i++) { if (await f().catch(() => false)) return true; await new Promise(r => setTimeout(r, 200)); } bad.push('windows: ' + what); return false; };
+    await c.addInitScript(s => {
+      window.TROPINKA_SITE = s; window.__calls = [];
+      const invoke = (cmd, a) => { __calls.push(cmd + (a && a.light !== undefined ? ':' + a.light : '')); return Promise.resolve(cmd === 'update_check' && !sessionStorage.getItem('updated') ? '9.10.0' : undefined); };
+      window.__TAURI__ = { core: { invoke, Channel: function () {} } };
+    }, url + 'site/');
+    let p = await visit(c, 'windows'); await player(p, 6); await p.waitForSelector('.newver .u-go'); await p.waitForTimeout(6000);
+    if (distant.length) bad.push('windows: the full program asked the site for ' + distant); if ((await kept(p)).length) bad.push('windows: the full program keeps its parts twice');
+    /* the site does not answer: the whole installer */
+    await p.click('.newver .u-go'); await wait('no full installer when the site is silent', async () => (await p.evaluate(() => __calls)).includes('update_download:false'), 5);
+    /* two parts are new */
+    const next = JSON.parse(JSON.stringify(mods)), fresh = [];
+    for (const id of ['art-potion', 'voice-he']) { const was = next[id][0][0], n = was.replace(/[0-9a-f]{16}/, 'f'.repeat(16)), d = Buffer.concat([files[was]]); files[n] = d; next[id][0] = [n, d.length]; fresh.push(n); }
+    list = next; distant = []; await p.reload(); await p.waitForSelector('.newver .u-go'); await p.click('.newver .u-go');
+    await wait('no light update', async () => (await p.evaluate(() => __calls)).includes('update_install'), 40);
+    const calls = await p.evaluate(() => __calls); if (!calls.includes('update_download:true') || calls.includes('update_download:false')) bad.push('windows: the update was not light: ' + calls);
+    if (distant.filter(n => !/^list/.test(n)).sort().join() !== fresh.sort().join()) bad.push('windows: from the site came ' + distant.length + ' files: ' + distant.slice(0, 5));
+    const k = await kept(p); if (names(next).some(n => !k.includes(n))) bad.push('windows: before the update not everything is in the store');
+    /* the light program without the internet */
+    list = null; distant = []; asked = []; html = page.replace(JSON.stringify(mods), () => JSON.stringify(next)).replace('window.TROPINKA_MODULES = ', () => 'window.TROPINKA_LIGHT = 1; window.TROPINKA_MODULES = ');
+    await p.evaluate(() => sessionStorage.setItem('updated', 1)); await p.reload(); await p.waitForSelector('#btn-go'); await p.waitForTimeout(4000); await T(p, 'void runPotion(null,true)'); await p.waitForSelector(box, { timeout: 5000 }).catch(() => bad.push('windows: the potion does not open after the update'));
+    if (distant.length || mine(look()).length) bad.push('windows: after the update something is still missing: ' + distant.slice(0, 5));
+    const clips = await p.evaluate(() => MyVoice.packCount()); if (clips < 1000) bad.push('windows: only ' + clips + ' phrases after the update');
+    html = page; await c.close();
+  }
   const only = process.env.ONLY;
-  for (const f of [visits, games, troubles, old, upgrade]) if (!only || only === f.name) await f().catch(e => bad.push(f.name + ': ' + String(e).slice(0, 400)));
+  for (const f of [visits, games, troubles, old, upgrade, windows]) if (!only || only === f.name) await f().catch(e => bad.push(f.name + ': ' + String(e).slice(0, 400)));
   console.log(JSON.stringify({ lang, bad, errs, told }, null, 1));
   await b.close(); web.close(); process.exit(bad.length || errs.length ? 1 : 0);
 })();

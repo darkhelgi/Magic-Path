@@ -9,14 +9,14 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **3.7** (сказки о цифрах и колыбельная на иврите). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **3.8** (программа для Windows обновляется по частям, как сайт с 3.6). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
 ## Как устроен репозиторий
 
-Для планшета, Windows и Android игра — **один HTML-файл** (~110 МБ, внутри весь код, шрифты и картинки), его можно открыть без интернета.
-На сайте та же игра лежит **по частям**, см. «Сайт и части».
+Для планшета и Android игра — **один HTML-файл** (~110 МБ, внутри весь код, шрифты и картинки), его можно открыть без интернета.
+На сайте и в программе для Windows та же игра лежит **по частям**, см. «Сайт и части».
 В репозитории этот файл разложен на части, чтобы было видно, что меняется от версии к версии:
 
 ```
@@ -60,7 +60,7 @@ tools/paper_art.py  лист бумаги и фон страниц → src/art/p
 tools/puzzle_art.py картинки для пазлов из живописи игры → src/art/puzzles.json (нужен Pillow)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
 android/            приложение для Android: окно, которое показывает dist/index.html
-windows/            программа для Windows: окно, которое показывает dist/index.html, установщик и автообновление
+windows/            программа для Windows: окно, которое показывает dist/site (игру по частям), установщик и автообновление
 packaging/windows/  прежний архив для Windows (Install.cmd открывает игру в Edge, сам не обновляется)
 supabase/           база общего рейтинга и облака: schema.sql и инструкция
 tests/              проверки на Playwright
@@ -102,7 +102,7 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 Свой Chrome можно указать переменной `CHROME=/путь/к/chrome`.
 
 ```
-node tests/modules.js dist/site ru shots/modules               # игра по частям: первый вход, обновление, обрыв связи (после build.py --site; ru или he; ONLY=visits — одна часть)
+node tests/modules.js dist/site ru shots/modules               # игра по частям: первый вход, обновление, обрыв связи (после build.py --site; ru или he; ONLY=visits — одна часть; ONLY=windows — обновление программы)
 node tests/splash.js dist/index.html ru shots/splash          # заставка первой страницы: форма не закрывает детей и пещеру (ru или he)
 node tests/pause.js dist/index.html ru 3                      # новое задание полсекунды не принимает ответа
 node tests/lang.js dist/index.html                            # язык нового игрока по браузеру, выбранный кнопкой язык остаётся
@@ -202,7 +202,7 @@ cd android && ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-d
 
 ## Программа для Windows
 
-Папка `windows/`: окно на Tauri 2, внутри которого лежит `dist/index.html`. Устроена так же, как в Гео. Ставится без прав
+Папка `windows/`: окно на Tauri 2, внутри которого лежит `dist/site`. Устроена так же, как в Гео. Ставится без прав
 администратора, интернет для игры не нужен. Версия берётся из `GAME_VERSION`: 2.72 становится 2.72.0.
 
 **Где взять.** При каждом изменении игры в `main` GitHub собирает установщик, проверяет его на настоящей Windows и выкладывает
@@ -215,6 +215,11 @@ https://github.com/darkhelgi/magic-path/releases/download/windows/Magic-Path-set
 игра сама закрывается и открывается снова, игроки остаются. Новой считается только версия с бо́льшим `GAME_VERSION`.
 Не на Cloudflare, как в Гео, потому что там файл не может быть больше 25 МБ.
 
+**Лёгкое обновление (с 3.8).** Рядом с полным установщиком лежит лёгкий, `Magic-Path_<версия>_light.exe`: в нём программа и страница
+игры без папки `m/`. По кнопке «Обновить» игра берёт с сайта список частей новой версии (`m/list-<версия>.json`), собирает у себя
+все части (свои копирует, изменившиеся скачивает) и только потом ставит лёгкий установщик. Если на любом шаге что-то не вышло,
+скачивается полный. Версии до 3.8 знают только `latest.json` и один раз скачивают полный установщик.
+
 **Ключ обновлений.** Программа ставит только то, что подписано нашим ключом. Закрытый ключ лежит в секрете репозитория
 `TAURI_SIGNING_PRIVATE_KEY` (Settings → Secrets and variables → Actions), открытый — в `windows/tauri.conf.json`.
 Без секрета установщик собирается, но не выкладывается. Если закрытый ключ потерять, установленные программы больше не обновятся.
@@ -223,8 +228,9 @@ https://github.com/darkhelgi/magic-path/releases/download/windows/Magic-Path-set
 **Собрать у себя** (на Windows, нужны [Rust и Visual Studio Build Tools](https://v2.tauri.app/start/prerequisites/)):
 
 ```
-python tools/build.py
+python tools/build.py --site
 cd windows && npm ci && npm run build        # target/release/bundle/nsis/*-setup.exe
+npm run build:light                          # то же место, лёгкое обновление
 ```
 
 Что нельзя менять: `identifier` (`com.magicpath.game`) и `productName` в `windows/tauri.conf.json` (по ним Windows находит

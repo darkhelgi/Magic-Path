@@ -108,7 +108,8 @@ var Geo = (function () {
       case 'rhomb': return turn([[0, -1.6], [1, 0], [0, 1.6], [-1, 0]], old ? one([0, 0, 90, 30], r) : one([0, 90], r));
       case 'para': var sk = one([0.8, -0.8], r); return turn([[sk, 0], [2.2 + sk, 0], [2.2, 1.2], [0, 1.2]], one([0, 0, 10, -10], r));
       case 'trap': return turn(one([[[0.6, 0], [1.6, 0], [2.2, 1.1], [0, 1.1]], [[0, 0], [1.2, 0], [2.2, 1.2], [0, 1.2]]], r), one([0, 0, 0, 180, 12], r));
-      case 'quad': return turn(one([[[0.2, 0.3], [2, 0], [2.4, 1.7], [0, 1.4]], [[0.8, 0], [2.2, 0.6], [1.7, 2], [0, 1.5]], [[1, 0], [2, 0.7], [1, 2.4], [0, 0.7]]], r), tilt);
+      /* clearly no rhombus, square or trapezium, however it is turned: the child hears "a four-sided shape" and must not see a known one */
+      case 'quad': return turn(one([[[0, 0.5], [1.8, 0.6], [1.8, 1.4], [0.7, 2.1]], [[0.5, 0.5], [1.7, 0.9], [1.9, 1.6], [0.3, 1.7]], [[0.7, 0.7], [1.4, 0.4], [1.9, 2.1], [0.4, 2.1]]], r), tilt);
       case 'star': return turn(star(), one([0, 0, 10, -10], r));
       case 'pent': return old && r() < 0.35 ? turn([[0, 0.8], [1, 0], [2, 0.8], [2, 2], [0, 2]], tilt) : turn(reg(5), tilt);
       default: return turn(reg({ hex: 6, hept: 7, oct: 8 }[k]), k === 'oct' ? 22.5 : one([0, 30, tilt], r));

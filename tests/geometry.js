@@ -13,6 +13,19 @@ const Geo = require('../src/js/079_geometry.js');
     ok(Geo.solve(f.out, f.p, f.ends).some(w => w.length === f.p.length && w.every(m => Math.abs(m.x) + Math.abs(m.y) < 1e-6)), 'no way to build ' + f.id);
     ok(Geo.SHAPES[f.n], 'no name ' + f.n);
   }
+  /* what a drawing looks like, told from its outline alone */
+  const looks = svg => {
+    const g = svg.slice(svg.indexOf('<g '), svg.indexOf('</g>')), m = g.match(/<path d="([^"]+)"/);
+    if (!m) return [g.includes('<circle') ? 'circle' : 'oval'];
+    const q = m[1].match(/-?[\d.]+/g).map(Number), p = []; for (let i = 0; i < q.length; i += 2) p.push([q[i], q[i + 1]]);
+    if (p.length !== 4) return [{ 3: 'triangle', 5: 'pent', 6: 'hex', 7: 'hept', 8: 'oct' }[p.length]];
+    const e = p.map((a, i) => [p[(i + 1) % 4][0] - a[0], p[(i + 1) % 4][1] - a[1]]), l = e.map(v => Math.hypot(v[0], v[1]));
+    const turned = (i, j) => { const a = Math.abs(Math.atan2(e[i][1], e[i][0]) - Math.atan2(e[j][1], e[j][0])) * 180 / Math.PI % 180; return Math.min(a, 180 - a); };
+    const same = Math.max(...l) / Math.min(...l) < 1.05, right = turned(0, 1) > 88, a = turned(0, 2), b = turned(1, 3);
+    if (a < 3 && b < 3) return [same ? (right ? 'square' : 'rhomb') : right ? 'rect' : 'para'];
+    if (a < 3 || b < 3) return ['trap'];
+    return a > 15 && b > 15 && Math.max(...l) / Math.min(...l) > 1.7 ? ['quad'] : ['quad close to a known shape'];
+  };
   const said = {}; Geo.lines(lang).forEach(l => { said[l] = 1; });
   const heard = s => s.match(/[^.!?]+[.!?]?/g).map(x => x.trim()).every(x => said[x]) || said[s];
   for (let st = 1; st <= 5; st++) for (let level = 1; level <= 5; level++) for (const sub of Geo.SUBS) for (let i = 0; i < 400; i++) {
@@ -26,6 +39,12 @@ const Geo = require('../src/js/079_geometry.js');
       ok(t.options.length >= 3, 'few answers ' + who);
       /* a square is a rectangle, a rhombus and a parallelogram: no second right answer */
       t.options.forEach(o => { if (o !== t.answer) ok(((t.back ? Geo.KIN[o] : Geo.KIN[t.answer]) || []).indexOf(t.back ? t.answer : o) < 0, 'two right answers ' + who + ' ' + o); });
+    }
+    if (sub === 'corners' || sub === 'sides') {
+      /* the shape drawn is the shape named, and "a four-sided shape" never looks like a rhombus, a square or a trapezium */
+      const k = t.key.split(':')[1], S = Geo.SHAPES[k], he = lang === 'he';
+      ok(t.ok.split(' ').includes(he ? S.he[2] : S.ru[1]) && t.no === t.ok && t.prompt.includes('data-shape="' + k + '"'), 'wrong name ' + who + ' ' + t.ok);
+      ok(looks(t.prompt).includes(k), 'drawn as ' + looks(t.prompt) + ' ' + who);
     }
     if (sub === 'build') ok(t.build.fig.p.length >= 2 && t.build.fig.p.length <= 4, 'parts ' + who);
   }

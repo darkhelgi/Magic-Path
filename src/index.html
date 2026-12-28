@@ -118,11 +118,13 @@
 <script id="html2canvas">@@INLINE js/vendor/html2canvas-pro.min.js@@</script>
 <script id="bug">@@INLINE js/080_bug.js@@</script>
 <script id="ratename">@@INLINE js/081_ratename.js@@</script>
-<script type="application/octet-stream" id="voice-pack">@@VOICEPACK@@</script>
 
 <!-- before the game: a child who comes back lands on this page at once -->
 <script type="application/json" id="art-start">@@INLINE art/start.json@@</script>
 <script>@@INLINE js/08_main.js@@</script>
+<!-- after the game: 38 MB of the narrator's voice must not hold up the first page and its buttons -->
+<script type="application/octet-stream" id="voice-pack">@@VOICEPACK@@</script>
+<script>MyVoice.ready();</script>
 <script type="application/json" id="art-cave">@@INLINE art/cave.json@@</script>
 <script type="application/json" id="art-forest">@@INLINE art/forest.json@@</script>
 <script type="application/json" id="art-hero">@@INLINE art/hero.json@@</script>

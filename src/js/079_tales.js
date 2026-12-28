@@ -947,7 +947,7 @@ var Tales = (function () {
   };
   var NS = 'http://www.w3.org/2000/svg', parts = null;
   function art() {
-    if (!parts) { var el = document.getElementById('art-tales'); parts = JSON.parse(el.textContent); el.parentNode.removeChild(el); }
+    if (!parts) parts = Pack.json('art-tales');
     return parts;
   }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }

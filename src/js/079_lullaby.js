@@ -29,7 +29,7 @@ var Lullaby = (function () {
   var FLY = FLIES.map(function (p, i) { return 143.9 + i * 0.62; }), LIT = [155.9, 159, 159.45, 159.75, 160.05, 160.35, 160.65, 160.95, 161.25];
   var art = null;
   function pictures() {
-    if (!art) { var el = document.getElementById('art-lullaby'); art = JSON.parse(el.textContent); el.parentNode.removeChild(el); }
+    if (!art) art = Pack.json('art-lullaby');
     return art;
   }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }

@@ -51,3 +51,9 @@
 @media (prefers-reduced-motion: reduce) { .sc-turn, .sc-bolt, .sc-end-rope, .sc-rays, .sc-wide, .sc-shut { transition: none; } .sc-end { animation: none; } }
 @media (max-width: 560px) { .sc-title { font-size: 1.05rem; } .sc-head { padding: .5em .7em 0; gap: .5em; } .sc-listen, .sc-close { width: 46px; height: 46px; } }
 @media (max-height: 520px), (max-width: 560px) { .sc-end { font-size: 1rem; padding: .4em .8em; gap: .2em 1em; } .sc-end .go { font-size: 1.2rem; padding: .4em 1.4em; } .sc-eq { font-size: 1.7rem; } .sc-end .bl-prize canvas { width: 72px; height: 90px; } }
+/* the pictures of a game are still on their way */
+.pk-card { position: relative; display: grid; justify-items: center; gap: 18px; padding: 44px 40px 30px; border-radius: 26px; background: #fbf3dc; color: #3b2412; font-size: 1.3rem; font-weight: 500; text-align: center; }
+.pk-card p { margin: 0; }
+.pk-card .sc-close { position: absolute; top: 8px; inset-inline-end: 8px; background: rgba(59, 36, 18, .1); }
+.pk-turn { width: 64px; height: 64px; border: 8px solid #e2c78e; border-top-color: #b4552d; border-radius: 50%; animation: pk-turn 1s linear infinite; }
+@keyframes pk-turn { to { transform: rotate(360deg); } }

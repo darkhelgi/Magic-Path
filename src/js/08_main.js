@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.6';
+  var GAME_VERSION = '3.7';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -2888,9 +2888,9 @@
     panel.innerHTML = page('album', he ? 'הַסִּפּוּרִים <span>שֶׁלִּי</span>' : 'Мои <span>сказки</span>',
       '<p>' + (he ? 'נִשְׁמְעוּ: ' + told.length + ' מִתּוֹךְ ' + all.length + '. ' : 'Прослушано: ' + told.length + ' из ' + all.length + '. ') +
         (nextTale() ? (he ? 'סִפּוּר חָדָשׁ מְחַכֶּה עַל הַשְּׁבִיל.' : 'Новая сказка ждёт на тропинке.') : '') + '</p>' +
-      '<div class="tgrid">' + (Lullaby.has(LANG) ? card('sleep', Lullaby.title, '<img class="is-lull" alt="" draggable="false" src="' + Lullaby.cover() + '">', true) : '') +
+      '<div class="tgrid">' + (Lullaby.has(LANG) ? card('sleep', Lullaby.title(LANG), '<img class="is-lull" alt="" draggable="false" src="' + Lullaby.cover() + '">', true) : '') +
       all.map(function (d) {
-        var c = Tales.cover(d);
+        var c = Tales.cover(d, LANG);
         return card(d, taleTitle(d), '<img alt="" draggable="false" src="' + c.bg + '"><img class="is-hero" alt="" draggable="false" src="' + c.hero + '">', taleOpen(d));
       }).join('') + '</div>');
     Array.prototype.forEach.call(panel.querySelectorAll('[data-tale]'), function (b) {
@@ -7009,12 +7009,12 @@
       return r;
     });
   }
-  function runLullaby() { return withPack(['art-lullaby', !muted && 'song-sleep'], true, lullabyGame, {}); }
+  function runLullaby() { return withPack(['art-lullaby', !muted && 'song-' + songOf('sleep')], true, lullabyGame, {}); }
   function lullabyGame() {
     var back = S.phase;
     setPhase('tale'); Voice.stop();
-    return Lullaby.open({ song: muted ? null : Song.of('sleep'), reduce: reduceMotion, stop: function () { Song.stop(); }, listenIcon: ICON_SPEAK,
-      listenLabel: 'Послушать ещё раз', closeLabel: 'Закрыть', nextLabel: 'Дальше' }).then(function (r) { if (S.phase === 'tale') setPhase(back); return r; });
+    return Lullaby.open({ lang: LANG, song: muted ? null : Song.of(songOf('sleep')), reduce: reduceMotion, stop: function () { Song.stop(); }, listenIcon: ICON_SPEAK,
+      listenLabel: ruHe('Послушать ещё раз', 'לְהַקְשִׁיב שׁוּב'), closeLabel: ruHe('Закрыть', 'סְגִירָה'), nextLabel: ruHe('Дальше', 'הָלְאָה') }).then(function (r) { if (S.phase === 'tale') setPhase(back); return r; });
   }
   function taleTitle(d) { return LANG === 'he' ? 'סִפּוּר עַל הַסִּפְרָה ' + d : 'Сказка про цифру ' + d; }
   function meetTale(mine, d) {
@@ -7482,7 +7482,7 @@
     if (!warming) warming = ['hero', 'forest', 'monsters', 'mountain', 'cave'].reduce(function (p, n) { return p.then(quiet).then(function () { return Pack.warm('art-' + n); }); }, Promise.resolve());
     var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'song-740'];
     if (tales.length) all.push('art-tales');
-    if (Lullaby.has(lang)) all.push('art-lullaby', 'song-sleep');
+    if (Lullaby.has(lang)) all.push('art-lullaby', 'song-' + songOf('sleep'));
     tales.forEach(function (d) { all.push('song-' + songOf(d)); });
     warming.then(function () { if (lang === LANG) Pack.keep(all); });
   }

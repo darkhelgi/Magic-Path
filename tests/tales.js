@@ -78,8 +78,10 @@ const fs = require('fs'), os = require('os'), path = require('path');
       Song.play = function (d, s) { from = s; t0 = Date.now(); on = true; return Promise.resolve(true); }; Song.time = function () { return on ? from + (Date.now() - t0) / 1000 * 3 : -1; }; })()`);
   }
   const pageIs = n => p.waitForFunction(n => { const w = document.querySelector('.tl-win'); return w && w.getAttribute('data-page') === String(n); }, n, { timeout: 60000 });
-  const see = () => p.evaluate(digit => {
+  const see = () => p.evaluate(([digit, he]) => {
     const s = JSON.parse(document.querySelector('.tl-win').getAttribute('data-state')), n = q => document.querySelectorAll(q).length;
+    if (he && digit === '2') return [s.girl, s.pot, s.boot, s.shoe, s.walk, s.dusk];
+    if (he && digit === '7') return [s.tort, s.dots.join(), s.hands, s.fly, s.walk, s.dusk];
     if (digit === '1') return [s.night, s.beast.join(), s.lamp, s.house, s.moon];
     if (digit === '2') return [s.a, s.b, s.flower, s.rock, s.dusk];
     if (digit === '4') return [s.land, s.ants.join()];
@@ -90,8 +92,11 @@ const fs = require('fs'), os = require('os'), path = require('path');
     if (digit === '9') return [s.guests, s.mood, s.cook.join(), s.six];
     if (digit === '0') return [s.table, s.cook.join(), s.guests];
     return [n('.tl-bird:not(.is-away)'), n('.tl-bird.is-wet'), n('.tl-mush:not(.is-away)'), !!n('.is-rain'), !!n('.is-sign')];
-  }, digit);
-  const want = {
+  }, [digit, lang === 'he']);
+  const want = (lang === 'he' && {
+    '2': { 1: ['', '', '', '', false, false], 2: ['sad', '', '', '', false, false], 3: ['sad', 'down', '', '', false, false], 4: ['gone', '', 'ears', '', false, false], 5: ['sad', '', '', 'peek', false, false], 6: ['two', '', '', 'on', true, false], 7: ['sleep', '', '', 'on', true, true] },
+    '7': { 1: ['', ',,,,,,', false, false, false, false], 2: ['sad', ',,,,,,', false, true, false, false], 3: ['glad', 'on,on,,,,,', false, true, false, false], 4: ['glad', 'on,on,on,on,on,on,', true, true, false, false], 5: ['glad', 'on,on,on,on,on,on,', true, true, false, false], 6: ['glad', 'on,on,on,on,on,on,on', false, true, false, false], 7: ['glad', 'on,on,on,on,on,on,on', false, true, true, true] },
+    '8': { 1: ['', ',,,,,,,', false, false], 2: ['sad', 'knot,knot,knot,knot,knot,knot,knot,knot', false, false], 3: ['sad', 'on,on,on,on,knot,knot,knot,knot', false, false], 4: ['glad', 'on,on,on,on,on,on,on,knot', false, false], 5: ['sad', 'on,on,on,on,on,on,on,leaf', true, false], 6: ['glad', 'on,on,on,on,on,on,on,on', false, true], 7: ['glad', 'on,on,on,on,on,on,on,on', false, false] } }[digit]) || {
     '1': { 1: [false, ',', '', false, false], 2: [true, 'eyes,', '', false, false], 3: [true, 'sad,eyes', '', false, false], 4: [true, 'sad,sad', '', false, false], 5: [true, 'sad,sad', 'off', false, false], 6: [true, 'glad,glad', 'on', true, false], 7: [true, 'home,sleep', 'on', true, true] },
     '2': { 1: ['', '', '', false, false], 2: ['sad', '', '', false, false], 3: ['sad', '', 'seat', false, false], 4: ['sad', 'peek', 'ground', false, false], 5: ['sad', 'loose', 'ground', false, false], 6: ['glad', 'seat', 'ground', true, false], 7: ['glad', 'seat', 'ground', true, true] },
     '4': { 1: ['', ',,,'], 2: ['tuft', 'wait,wait,wait,wait'], 3: ['tuft', 'seat,wait,wait,wait'], 4: ['tuft', 'seat,seat,seat,wait'], 5: ['tuft', 'seat,seat,seat,wait'], 6: ['tuft', 'seat,seat,seat,seat'], 7: ['home', 'home,home,home,home'] },

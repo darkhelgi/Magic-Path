@@ -7,10 +7,10 @@
    a phrase that begins with it opens a new verse: the screen shows one verse at a time. The picture is always the state S0 changed by the
    steps passed so far, so any page can be shown at once, read again or skipped. The painted parts are in art/tales.json.
    TEXT holds the words and what happens at each phrase, WORLD the picture of each tale and what its words of action do.
-   The verses are only in Russian so far; a tale without a text in the language of the game is not offered.
+   The Hebrew tales are in 079_tales-he.js; a tale without a text in the language of the game is not offered.
    Without a song a tale is read at once. The songs of 7, 8, 9 and 0 (2.88) are sung by the machine from the same texts. */
 var Tales = (function () {
-  var SING = { ru: { ask: 'Споём или почитаем?', sing: 'Споём!', read: 'Почитаем!' } };
+  var SING = { ru: { ask: 'Споём или почитаем?', sing: 'Споём!', read: 'Почитаем!' }, he: TalesHe.SING };
   var TEXT = {
     '1': {
       ru: [
@@ -31,10 +31,10 @@ var Tales = (function () {
         ['cheer', 'path', 'house', '', 'ring', '', 'fingers', 'sing'],
         ['sleep', 'moon', 'hello', 'sign', 'ring']
       ] },
-      song: { lang: 'ru', intro: 8.45,
+      song: { ru: { intro: 8.45,
         at: [[8.45, 18.54, 23.77], [28.52, 35.69, 38.05], [44.92, 49.56, 54.34, 56.45], [58.71, 63.43, 68.15, 69.05, 70.37], [72.69, 77.26],
           [94.9, 104.41, 108.92, 112.7, 114.39, 115.19, 117.4, 121.85], [126.81, 131.36, 135.7, 140.17, 153.72]],
-        end: [28.45, 44.85, 58.65, 72.6, 94.6, 126.7, 156.4] },
+        end: [28.45, 44.85, 58.65, 72.6, 94.6, 126.7, 156.4] } },
       draw: { ru: ['Обведи цифру Один пальчиком.', 'Сначала носик, потом прямая спинка.', 'Получилось!', 'Вот она, цифра Один.'] }
     },
     '2': {
@@ -56,10 +56,10 @@ var Tales = (function () {
         ['cheer', 'call', 'hop 0', 'hop 1', '', '', 'fingers', 'sing'],
         ['dusk', 'sing', 'sign', 'sing']
       ] },
-      song: { lang: 'ru', intro: 4.17,
+      song: { ru: { intro: 4.17,
         at: [[4.17, 13.66, 19.11], [23.91, 26.14, 33.3], [38.18, 42.9, 47.63, 49.94], [52.41, 56.86, 61.64], [66.4, 71.16],
           [89.62, 94.25, 95.36, 95.77, 96.33, 98.82, 103.5, 108.08], [114.23, 123.53, 130.07, 136.49]],
-        end: [23.85, 38.1, 52.3, 66.3, 89.3, 114.1, 143.2] },
+        end: [23.85, 38.1, 52.3, 66.3, 89.3, 114.1, 143.2] } },
       draw: { ru: ['Обведи цифру Два пальчиком.', 'Сначала шейка, потом хвостик.', 'Получилось!', 'Вот она, цифра Два.'] }
     },
     '3': {
@@ -73,16 +73,6 @@ var Tales = (function () {
         ['Прыг! — и крошка под грибом,\nИ у крошки тёплый дом!\n', 'Три гриба!', 'Раз!', 'Два!', 'Три!\n', 'Все сухие, посмотри!', '\nТри гриба и три пичужки —\nНе промокнут, веселушки!\n', 'Ты на пальчики смотри:\nПокажи нам тоже три!', '\n«Спасибо! Спасибо! Чик-чирик!» —\nРадостный раздался крик!'],
         ['Дождик — кап… кап… — перестал,\nСолнца лучик заиграл!', '\nВышло солнышко, сияет,\nПтички звонко напевают:\n«Чик-чирик! Чик-чирик!\nЧик-чирик!»', '\nЦифра Три с ними поёт,\nВодит дружный хоровод:\n', '«Раз, два, три — посмотри!\nЭто я, цифра Три!»', '\nВот и сказочке конец!']
       ],
-      he: [
-        ['הָיֹה הָיְתָה בַּיַּעַר הַסִּפְרָה שָׁלוֹשׁ.', 'עֲגַלְגַּלָּה וַעֲלִיזָה: קֶשֶׁת לְמַעְלָה וְקֶשֶׁת לְמַטָּה!', 'הִיא טִיְּלָה לָהּ וְשָׁרָה: ״אַחַת, שְׁתַּיִם, שָׁלוֹשׁ! אֲנִי שָׁלוֹשׁ מִכַּף רֶגֶל וְעַד רֹאשׁ!״'],
-        ['פִּתְאוֹם — טִיף! טִיף! טִיף־טִיף־טִיף!', 'יָרַד גֶּשֶׁם רָטֹב־רָטֹב!', 'הִגִּיעוּ שָׁלוֹשׁ צִפּוֹרִים.', 'אַחַת!', 'שְׁתַּיִם!', 'שָׁלוֹשׁ!', 'שָׁלוֹשׁ צִפּוֹרִים!', '״צִיף־צִיף! צִיף־צִיף! הַנּוֹצוֹת שֶׁלָּנוּ נִרְטְבוּ!״'],
-        ['בָּכְתָה צִפּוֹר אַחַת: ״צִיף־צִיף! אֵיפֹה אֶתְחַבֵּא?״', '״אַל תִּבְכִּי, צִפּוֹר!״ אָמְרָה הַסִּפְרָה שָׁלוֹשׁ.', 'טוֹפּ, טוֹפּ, טוֹפּ — וְהֵבִיאָה פִּטְרִיָּה!', 'הוֹפּ! הַצִּפּוֹר מִתַּחַת לַפִּטְרִיָּה. יָבֵשׁ וְנָעִים!'],
-        ['בָּכְתָה עוֹד צִפּוֹר: ״צִיף־צִיף! גַּם לִי! גַּם לִי!״', '״אַל תִּבְכִּי, צִפּוֹר!״ אָמְרָה הַסִּפְרָה שָׁלוֹשׁ.', 'טוֹפּ, טוֹפּ, טוֹפּ — וְהֵבִיאָה עוֹד פִּטְרִיָּה!', 'הוֹפּ! גַּם הַצִּפּוֹר הַזֹּאת מִתַּחַת לַפִּטְרִיָּה.', 'שְׁתֵּי פִּטְרִיּוֹת!', 'אַחַת!', 'שְׁתַּיִם!', 'שְׁתֵּי פִּטְרִיּוֹת — שְׁתֵּי צִפּוֹרִים יְבֵשׁוֹת!'],
-        ['נִשְׁאֲרָה הַצִּפּוֹר הֲכִי קְטַנָּה. הִיא רוֹעֶדֶת מִקֹּר: ״צִיף־צִיף… וַאֲנִי?״', 'צָרִיךְ עוֹד פִּטְרִיָּה אַחַת.', 'בּוֹאוּ נַעֲזֹר לַסִּפְרָה שָׁלוֹשׁ!'],
-        ['הוֹפּ! גַּם הַצִּפּוֹר הַקְּטַנָּה מִתַּחַת לַפִּטְרִיָּה!', 'שָׁלוֹשׁ פִּטְרִיּוֹת! בּוֹאוּ נִסְפֹּר יַחַד!', 'אַחַת!', 'שְׁתַּיִם!', 'שָׁלוֹשׁ!', 'שָׁלוֹשׁ פִּטְרִיּוֹת וְשָׁלוֹשׁ צִפּוֹרִים — אַף אַחַת לֹא נִרְטֶבֶת!', 'הַרְאוּ שָׁלוֹשׁ אֶצְבָּעוֹת, כְּמוֹ הַסִּפְרָה שָׁלוֹשׁ!', '״תּוֹדָה, תּוֹדָה, צִיף־צִיף!״'],
-        ['הַגֶּשֶׁם — טִיף… טִיף… וְנִגְמַר. יָצְאָה הַשֶּׁמֶשׁ!', 'שָׁרוּ הַצִּפּוֹרִים: ״צִיף־צִיף! צִיף־צִיף! צִיף־צִיף!״', 'וְהַסִּפְרָה שָׁלוֹשׁ שָׁרָה אִתָּן: ״אַחַת, שְׁתַּיִם, שָׁלוֹשׁ! אֲנִי שָׁלוֹשׁ מִכַּף רֶגֶל וְעַד רֹאשׁ!״', 'וְזֶה סוֹף הַסִּפּוּר!']
-      ],
-      /* what happens at each of the phrases above: "do" words are explained in ACT */
       act: { ru: [
         ['hello', 'arcs', 'hello'],
         ['rain', '', 'call', 'fly 0', 'fly 1', 'fly 2', 'shiver'],
@@ -91,23 +81,14 @@ var Tales = (function () {
         ['cold 2', 'hand 2', 'ask 2'],
         ['cheer', 'call', 'hop 0', 'hop 1', 'hop 2', '', 'dance', 'fingers', 'sing'],
         ['sun', 'sing', '', 'sign', 'dance']
-      ], he: [
-        ['hello', 'arcs', 'hello'],
-        ['rain', '', 'call', 'fly 0', 'fly 1', 'fly 2', 'call', 'shiver'],
-        ['cold 0', 'help', 'hand 0', 'over 0'],
-        ['cold 1', 'help', 'hand 1', 'over 1', '', 'hop 0', 'hop 1', ''],
-        ['cold 2', 'hand 2', 'ask 2'],
-        ['cheer', 'call', 'hop 0', 'hop 1', 'hop 2', 'dance', 'fingers', 'sing'],
-        ['sun', 'sing', 'sign', 'dance']
       ] },
       /* the same tale sung: the second at which each phrase of the Russian text begins (null: the song does not have it) and where
          the page ends; the child's step waits for the child, so the song stops there and goes on from the next page */
-      song: { lang: 'ru', intro: 8.65, said: { 'В тихой роще': 'В тихом лесе' },
+      song: { ru: { intro: 8.65, said: { 'В тихой роще': 'В тихом лесе' },
         at: [[8.65, 17.75, 22.95], [27.35, 29.75, 34.25, 37.1, 37.4, 37.65, 38.1], [45.4, 49.82, 54.4, 56.45], [63.02, 67.48, 71.95, 74.05, 78.47, 79.5, 80.05, 80.6],
           [82.75, 93.4, 95.68], [111.55, 115.98, 117.05, 117.42, 117.65, 118.08, 120.3, null, 124.58], [130.8, 135.72, 144.5, 148.8, 155.42]],
-        end: [27.3, 45.35, 62.98, 82.7, 111.2, 130.75, 165.6] },
-      draw: { ru: ['Обведи цифру Три пальчиком.', 'Дужка и ещё дужка.', 'Получилось!', 'Вот она, цифра Три.'],
-        he: ['צַיְּרוּ בָּאֶצְבַּע אֶת הַסִּפְרָה שָׁלוֹשׁ.', 'קֶשֶׁת וְעוֹד קֶשֶׁת.', 'הִצְלַחְנוּ!', 'הִנֵּה הִיא, הַסִּפְרָה שָׁלוֹשׁ.'] }
+        end: [27.3, 45.35, 62.98, 82.7, 111.2, 130.75, 165.6] } },
+      draw: { ru: ['Обведи цифру Три пальчиком.', 'Дужка и ещё дужка.', 'Получилось!', 'Вот она, цифра Три.'] }
     },
     '4': {
       ru: [
@@ -128,10 +109,10 @@ var Tales = (function () {
         ['cheer', 'call', 'hop 0', 'hop 1', 'hop 2', 'hop 3', '', 'fingers', 'sail'],
         ['home', 'shore', 'sail', 'sign', 'dance']
       ] },
-      song: { lang: 'ru', intro: 6.28,
+      song: { ru: { intro: 6.28,
         at: [[6.28, 19.08, 25.35, 31.6], [37.67, 43.78, 50.45, 56.22, 57.61, 58.05, 58.39, 59.25, 60.74], [65.29, 71.11, 77.39, 80.65], [83.4, 86.59, 89.48, 92.47, 92.93, 93.3, 93.87], [98.56, 104.88, 111],
           [141.38, 147.62, 149.07, 149.45, 149.78, 150.68, 152.15, 153.69, 159.76], [168.54, 175.01, 180.97, 187.34, 194.84]],
-        end: [37.55, 65.15, 83.3, 98.4, 141.1, 168.4, 204] },
+        end: [37.55, 65.15, 83.3, 98.4, 141.1, 168.4, 204] } },
       draw: { ru: ['Обведи цифру Четыре пальчиком.', 'Сначала уголок, потом прямая палочка.', 'Получилось!', 'Вот она, цифра Четыре.'] }
     },
     '5': {
@@ -153,10 +134,10 @@ var Tales = (function () {
         ['cheer', 'peek', 'nap 0', 'nap 1', 'nap 2', 'nap 3', 'five', 'each', 'hush', 'fingers', 'hush'],
         ['moon', 'sing', 'sign', 'hush']
       ] },
-      song: { lang: 'ru', intro: 9.83, said: { 'Снится пчёлкам сладкий мёд': 'Пчёлкам сладкий мёд приснится', 'Пять! Погладь её': 'Погладь её' },
+      song: { ru: { intro: 9.83, said: { 'Снится пчёлкам сладкий мёд': 'Пчёлкам сладкий мёд приснится', 'Пять! Погладь её': 'Погладь её' },
         at: [[9.83, 19.86, 25.59], [30.53, 35.58, 40.57, 40.96, 41.25, 41.7, 42.38, 43.02], [47.48, 52.2, 57.51, 59.92], [64.9, 67.42, 69.72, 72.44, 74.96, 75.27, 75.54, 75.99, 77.98], [79.98, 84.8, 89.79, 94.45],
           [111.93, 116.91, 119.45, 119.77, 120.03, 120.32, 121.08, 121.69, 124.37, 126.77, 129.52], [134.1, 139.24, 146.65, 154.04]],
-        end: [30.3, 47.2, 64.6, 79.7, 111.7, 133.9, 164] },
+        end: [30.3, 47.2, 64.6, 79.7, 111.7, 133.9, 164] } },
       draw: { ru: ['Обведи цифру Пять пальчиком.', 'Вниз, потом животик, а сверху козырёк.', 'Получилось!', 'Вот она, цифра Пять.'] }
     },
     '6': {
@@ -178,10 +159,10 @@ var Tales = (function () {
         ['cheer', 'leg 0', 'leg 1', 'leg 2', 'leg 3', 'leg 4', 'six', 'stamp', 'stamp', 'palm', 'fingers'],
         ['run', 'party', 'sing', 'sign', 'dance']
       ] },
-      song: { lang: 'ru', intro: 9,
+      song: { ru: { intro: 9,
         at: [[9, 17.68, 22.25], [29.02, 37.85, 38.32, 38.86, 39.11, 39.5, 39.95, 40.94], [42.26, 46.76, 51.08, 52.15, 53.46], [55.59, 60.08, 64.33, 65.83, 66.65], [73.29, 74.49, 77.6, 82.2],
           [90.87, 95.45, 95.8, 96.15, 96.5, 97, 97.53, 98.16, 99.8, 104.24, 106.59], [110.91, 115.42, 119.72, 124.16, 131.46]],
-        end: [28.7, 42.1, 55.4, 72.9, 90.6, 110.7, 147] },
+        end: [28.7, 42.1, 55.4, 72.9, 90.6, 110.7, 147] } },
       draw: { ru: ['Обведи цифру Шесть пальчиком.', 'Сначала хвостик, потом кружок.', 'Получилось!', 'Вот она, цифра Шесть.'] }
     },
     '7': {
@@ -203,10 +184,10 @@ var Tales = (function () {
         ['cheer', 'climb 0', 'climb 1', 'climb 2', 'climb 3', 'climb 4', 'climb 5', 'climb 6', 'hug', 'hug', 'fingers'],
         ['tea', 'knock', 'hello', 'sign', 'dance']
       ] },
-      song: { lang: 'ru', intro: 9.48,
+      song: { ru: { intro: 9.48,
         at: [[9.48, 18.63, 23.88], [32.3, 37.06, 41.63], [46.13, 50.67, 55.2, 56.2, 57.53], [59.76, 64.34, 68.73, 70.5, 71.14], [73.54, 78.2, 83.04],
           [105.88, 110.08, 110.4, 110.69, 110.95, 111.89, 112.26, 112.78, 113.2, 114.68, 119.34], [123.74, 128.49, 132.77, 137.59, 145.94]],
-        end: [32.05, 45.88, 59.51, 73.29, 105.6, 123.49, 157.5] },
+        end: [32.05, 45.88, 59.51, 73.29, 105.6, 123.49, 157.5] } },
       draw: { ru: ['Обведи цифру Семь пальчиком.', 'Сначала крыша, потом дорожка вниз.', 'Получилось!', 'Вот она, цифра Семь.'] }
     },
     '8': {
@@ -228,10 +209,10 @@ var Tales = (function () {
         ['cheer', 'tap 0', 'tap 1', 'tap 2', 'tap 3', 'tap 4', 'tap 5', 'tap 6', 'tap 7', 'spin', 'fingers', 'play'],
         ['fall', 'party', 'sing', 'sign', 'dance']
       ] },
-      song: { lang: 'ru', intro: 9.32,
+      song: { ru: { intro: 9.32,
         at: [[9.32, 13.9, 18.38, 22.8], [36.08, 38.27, 40.53, 44.97], [49.52, 53.91, 54.29, 56.14, 56.4, 58.33], [62.65, 67.18, 67.62, 69.38, 71.5], [76.06, 80.65],
           [107.08, 111.69, 111.99, 112.24, 112.54, 113.35, 113.91, 114.27, 114.53, 115.06, 116.19, 120.54], [125.03, 129.52, 133.99, 138.36, 154.55]],
-        end: [35.83, 49.27, 62.4, 75.81, 106.83, 124.78, 158] },
+        end: [35.83, 49.27, 62.4, 75.81, 106.83, 124.78, 158] } },
       draw: { ru: ['Обведи цифру Восемь пальчиком.', 'Сначала верхнее колечко, потом нижнее.', 'Получилось!', 'Вот она, цифра Восемь.'] }
     },
     '9': {
@@ -253,10 +234,10 @@ var Tales = (function () {
         ['cheer', 'count 0', 'count 1', 'count 2', 'count 3', 'count 4', 'count 5', 'count 6', 'count 7', '', 'count 8', 'all', 'all', 'fingers', 'all'],
         ['eat', 'both', 'sing', 'sign', 'dance']
       ] },
-      song: { lang: 'ru', intro: 10,
+      song: { ru: { intro: 10,
         at: [[10, 14.71, 19.3, 21.72, 23.99], [33.25, 35.59, 36.19, 37.98, 38.32, 40.42], [47.28, 52, 56.64, 56.94, 57.17, 58.97], [61.21, 62.51, 62.84, 63.62, 65.96, 70.59], [75.19, 75.67, 76.56, 79.84, 84.64],
           [107.95, 112.41, 112.86, 113.07, 113.45, 114.22, 114.85, 115.2, 115.53, 116.04, 117.17, 117.86, 119.46, 121.91, 126.59], [131.18, 135.67, 140.38, 145.15, 152.27]],
-        end: [33, 47.03, 60.96, 74.94, 107.7, 130.93, 157] },
+        end: [33, 47.03, 60.96, 74.94, 107.7, 130.93, 157] } },
       draw: { ru: ['Обведи цифру Девять пальчиком.', 'Сначала кружок, потом хвостик вниз.', 'Получилось!', 'Вот она, цифра Девять.'] }
     },
     '0': {
@@ -278,10 +259,10 @@ var Tales = (function () {
         ['cheer', 'look 0', 'look 1', 'none', '', 'none', 'fingers'],
         ['hello', 'dance', 'roll', 'sign', 'dance']
       ] },
-      song: { lang: 'ru', intro: 9.86,
+      song: { ru: { intro: 9.86,
         at: [[9.86, 19.51, 24.96], [34.43, 39.39, 44.19, 45.45, 45.73, 45.95, 46.62], [49.04, 53.93, 55, 56.59], [58.8, 63.89, 66.28], [68.71, 73.57, 78.53],
           [107.94, 112.74, 113.78, 115.24, 117.6, 119.85, 122.5], [127.35, 132.44, 137.11, 142.51, 154.67]],
-        end: [34.18, 48.79, 58.55, 68.46, 107.69, 127.1, 158.5] },
+        end: [34.18, 48.79, 58.55, 68.46, 107.69, 127.1, 158.5] } },
       draw: { ru: ['Обведи цифру Ноль пальчиком.', 'Веди по кругу, пока колечко не закроется.', 'Получилось!', 'Вот она, цифра Ноль.'] }
     }
   };
@@ -486,10 +467,11 @@ var Tales = (function () {
         else if (a === 'home') { st.land = 'home'; st.hero = 'hero'; }
         else if (a === 'shore') st.ants = ['home', 'home', 'home', 'home'];
       },
+      raft: 'tuft',
       behind: function (L, pic) {
-        var b = L.bench, t = L.tuft, n = L.bank, p = art().tuft;
+        var b = L.bench, t = L.tuft, n = L.bank, p = art().tuft, r = art()[this.raft];
         function at(q, body, cls) { return '<g class="' + cls + '" transform="translate(' + q[0] + ' ' + q[1] + ')">' + body + '</g>'; }
-        return at(t, pic('tuft', p.h * t[2] / p.w), 'tl-tuft') +
+        return at(t, pic(this.raft, r.h * t[2] / r.w), 'tl-tuft') +
           '<g class="tl-home">' + at(n, pic('tuft', p.h * n[2] / p.w), '') + at(L.hill, pic('hill', L.hill[2]), '') + at(L.mama, '<g class="tl-in">' + pic('mama', L.mama[2]) + '</g>', 'tl-thing tl-mama') + '</g>' +
           '<g class="tl-afloat tl-benches">' + L.seats.map(function (x) { return at([x, b[0]], '<g class="tl-in">' + pic('bench', b[1]) + '</g>', 'tl-bench'); }).join('') + '</g>';
       },
@@ -834,6 +816,8 @@ var Tales = (function () {
         guests: [[556, 878, 190], [676, 880, 176], [890, 492, 158], [1082, 492, 250]], hands: [[516, 846], [634, 842], [858, 440], [1050, 392], [700, 486]] },
       tall: { w: 900, h: 1300, hero: [288, 800, 620], board: [450, 1290, 390], cook: 101, oven: [715, 800, 330], loose: [740, 936], six: [560, 850, 250], sign: [745, 330],
         guests: [[118, 1060, 168], [116, 1284, 168], [776, 1090, 150], [786, 1288, 200]], hands: [[84, 1030], [82, 1248], [748, 1044], [758, 1208], [582, 744]] },
+      /* the second guest, and the order in which the guests come: 0 mouse, 1 the second one, 2 hedgehog, 3 bear */
+      second: 'squir', come: [0, 1, 2, 3],
       bg: 'oak9', who: 'nine', done: 'put', arcs: ['M318 176C318 16 62 16 62 176C62 340 318 340 318 176', 'M320 176C326 400 290 560 84 566'],
       start: function () { return { guests: 0, mood: 'glad', board: false, cook: ['', '', '', '', '', '', '', '', ''], hot: false, six: false, steam: false }; },
       change: function (st, a, i) {
@@ -859,7 +843,7 @@ var Tales = (function () {
         return at(L.six, pic('six', L.six[2]), 'tl-thing tl-party tl-friend') +
           at(g[2], pic('hog', g[2][2]), 'tl-thing tl-party tl-guest9', ' data-g="2"') + at(g[3], pic('bear', g[3][2]), 'tl-thing tl-party tl-guest9', ' data-g="3"') +
           at(b, pic('board', b[2]), 'tl-thing tl-board') +
-          at(g[1], pic('squir', g[1][2]), 'tl-thing tl-party tl-guest9', ' data-g="1"') + at(g[0], pic('mouseS', g[0][2], 'is-sad') + pic('mouse', g[0][2], 'is-glad'), 'tl-thing tl-party tl-guest9 is-mouse', ' data-g="0"') +
+          at(g[1], pic(W.second, g[1][2]), 'tl-thing tl-party tl-guest9', ' data-g="1"') + at(g[0], pic('mouseS', g[0][2], 'is-sad') + pic('mouse', g[0][2], 'is-glad'), 'tl-thing tl-party tl-guest9 is-mouse', ' data-g="0"') +
           '<g class="tl-ghost" data-i="8" transform="translate(' + q.join(' ') + ')">' + pic('cookie', L.cook) + '</g>' +
           [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (j) { return '<g class="tl-thing tl-drag tl-cook" data-i="' + j + '"><g class="tl-in">' + pic('cookie', L.cook) + '</g></g>'; }).join('');
       },
@@ -867,7 +851,7 @@ var Tales = (function () {
       show: function (k, st, asking, at) {
         var L = k.L, W = this, c = k.win.classList;
         c.toggle('is-steam', st.steam); c.toggle('is-board', st.board); c.toggle('is-six', st.six); c.toggle('is-hot', st.hot);
-        k.all('.tl-guest9').forEach(function (el) { var g = +el.getAttribute('data-g'); el.classList.toggle('is-away', g >= st.guests); el.classList.toggle('is-sad', st.mood === 'sad'); el.classList.toggle('is-glad', st.mood !== 'sad'); });
+        k.all('.tl-guest9').forEach(function (el) { var g = +el.getAttribute('data-g'); el.classList.toggle('is-away', W.come.indexOf(g) >= st.guests); el.classList.toggle('is-sad', st.mood === 'sad'); el.classList.toggle('is-glad', st.mood !== 'sad'); });
         k.all('.tl-cook').forEach(function (el, j) {
           var s = st.cook[j], q = s === 'on' ? W.spot(L, j) : s === 'hand' ? L.hands[j] : W.from(L);
           el.setAttribute('class', 'tl-thing tl-drag tl-cook' + (s ? '' : ' is-away') + (asking === j ? ' is-ask' : ''));
@@ -877,7 +861,7 @@ var Tales = (function () {
       react: function (k, a, i) {
         var g = k.all('.tl-guest9'), who = function (n) { return k.one('.tl-guest9[data-g="' + n + '"]'); }, ck = k.all('.tl-cook'), six = k.one('.tl-friend');
         if (a === 'ring') { k.sound('good'); k.move(k.hero, 'sway'); }
-        else if (a === 'guest') { k.sound('drop'); k.move(who(i), 'hop'); }
+        else if (a === 'guest') { k.sound('drop'); k.move(who(this.come[i]), 'hop'); }
         else if (a === 'hungry') k.each(g, 'shake', 120);
         else if (a === 'board') { k.sound('nope'); k.move(k.one('.tl-board'), 'hop'); }
         else if (a === 'put') k.sound(i === 8 ? 'magic' : 'drop');
@@ -945,7 +929,11 @@ var Tales = (function () {
       }
     }
   };
-  var NS = 'http://www.w3.org/2000/svg', parts = null;
+  Object.keys(TalesHe.TEXT).forEach(function (d) { var h = TalesHe.TEXT[d], t = TEXT[d]; t.he = h.text; t.act.he = h.act; t.song.he = h.song; t.draw.he = h.draw; });
+  var HEBREW = TalesHe.world(WORLD);
+  function worldOf(d, lang) { return lang === 'he' && HEBREW[d] || WORLD[d]; }
+
+  var parts = null;
   function art() {
     if (!parts) { var el = document.getElementById('art-tales'); parts = JSON.parse(el.textContent); el.parentNode.removeChild(el); }
     return parts;
@@ -973,7 +961,7 @@ var Tales = (function () {
      → promise of { done: the tale was heard to the end, drawn: the digit was drawn, helped: the child placed the mushroom } */
   function open(o) {
     return new Promise(function (resolve) {
-      var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], W = WORLD[o.digit], G = o.song && T.song && T.song.lang === o.lang ? T.song : null, Q = SING[o.lang], S = null, when = null, A = art(), H = W.who, box = document.createElement('div'), L = null, k = { hero: null, one: function (q) { return stage.querySelector(q); }, all: function (q) { return stage.querySelectorAll(q); }, pic: pic, place: place, move: move, each: each, later: later, sound: sound };
+      var T = TEXT[o.digit], pages = T[o.lang], acts = T.act[o.lang], W = worldOf(o.digit, o.lang), G = o.song && T.song[o.lang] || null, Q = SING[o.lang], S = null, when = null, A = art(), H = W.who, box = document.createElement('div'), L = null, k = { hero: null, one: function (q) { return stage.querySelector(q); }, all: function (q) { return stage.querySelectorAll(q); }, pic: pic, place: place, move: move, each: each, later: later, sound: sound };
       var choice = null, begun = false, page = 0, turn = 0, gone = false, st = start(W), asking = -1, since = 0, drag = null, res = { done: false, drawn: false, helped: false }, timers = [];
       box.className = 'tl-box' + (/\n/.test(pages.join()) ? ' is-verse' : '');
       box.innerHTML = '<div class="tl-win is-d' + o.digit + (o.reduce ? ' is-still' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
@@ -1249,21 +1237,18 @@ var Tales = (function () {
       build(); if (G) { show(true); pick(); } else read(0);
     });
   }
-  /* the languages in which the child gets tales: the Hebrew one is written and recorded, but waits until there are more of them (2.77) */
-  var SHOWN = { ru: true };
   /* nothing comes after everything else: 1 to 9, then 0 */
-  function written(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }).sort(function (a, b) { return (+a || 10) - (+b || 10); }); }
-  function list(lang) { return SHOWN[lang] ? written(lang) : []; }
+  function list(lang) { return Object.keys(TEXT).filter(function (d) { return !!TEXT[d][lang]; }).sort(function (a, b) { return (+a || 10) - (+b || 10); }); }
   /* the cover for the album: the place of the tale and its hero */
-  function cover(d) {
-    var A = art(), W = WORLD[d];
+  function cover(d, lang) {
+    var A = art(), W = worldOf(d, lang);
     return { bg: A[W.bg].src, hero: A[W.who].src };
   }
   /* every phrase of the tales, for the list of recordings */
   function lines(lang) {
     var out = [];
-    written(lang).forEach(function (d) {
-      TEXT[d][lang].concat([TEXT[d].draw[lang]], TEXT[d].song && TEXT[d].song.lang === lang ? [[SING[lang].ask]] : []).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
+    list(lang).forEach(function (d) {
+      TEXT[d][lang].concat([TEXT[d].draw[lang]], TEXT[d].song[lang] ? [[SING[lang].ask]] : []).forEach(function (p) { p.map(spoken).forEach(function (q) { if (out.indexOf(q) < 0) out.push(q); }); });
     });
     return out;
   }

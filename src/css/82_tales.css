@@ -5,7 +5,7 @@
 .tl-pick button:active { transform: translateY(5px); }
 .tl-pick button:focus-visible { outline: 5px solid #1e7a5f; outline-offset: 4px; }
 .tl-pick svg { width: min(66%, 24vh); aspect-ratio: 1; }
-.tl-pick b { font-size: clamp(19px, 3.1vh, 30px); font-weight: 700; }
+.tl-pick b { unicode-bidi: plaintext; font-size: clamp(19px, 3.1vh, 30px); font-weight: 700; }
 .is-pick .tl-next { display: none; }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .tl-pick { left: 40%; gap: 14px; } .tl-pick button { flex-basis: 190px; } }
 @media (max-aspect-ratio: 1/1) { .tl-pick { left: 5%; right: 5%; top: auto; bottom: 4%; } }
@@ -283,3 +283,37 @@ button.tcard:focus-visible { outline: 4px solid #ffd34d; outline-offset: 3px; }
 .tl-hill, .tl-roof, .tl-oven { transition: opacity .4s; }
 .is-still .tl-walk, .is-still .tl-step, .is-still .tl-ham, .is-still .tl-cook, .is-still .tl-bis { transition: none; }
 .is-still .tl-air8 g g, .is-still .tl-steam circle, .is-still .tl-ghost { animation: none !important; }
+/* the Hebrew tale about 2: a hare, her two shoes, a pot and a boot far too big */
+.tl-girl, .tl-pot, .tl-sneak { transition: transform .85s cubic-bezier(.3, .7, .3, 1), opacity .3s; }
+.tl-girl image, .tl-big image { opacity: 0; transition: opacity .35s; }
+.tl-girl.is-sad .is-sad, .tl-girl.is-glad .is-glad, .tl-girl.is-two .is-two, .tl-girl.is-sleep .is-sleep, .tl-big.is-empty .is-empty, .tl-big.is-ears .is-ears { opacity: 1; }
+.tl-big, .tl-bush, .tl-closet { opacity: 0; pointer-events: none; transition: opacity .5s; }
+.tl-big.is-empty, .tl-big.is-ears, .is-bush .tl-bush, .is-closet .tl-closet { opacity: 1; pointer-events: auto; }
+.tl-tip { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .7s ease-in; }
+.tl-pot.is-down .tl-tip { transform: rotate(68deg); }
+.tl-ring { fill: none; stroke: #ffd34d; stroke-width: 8; opacity: 0; transition: opacity .25s; pointer-events: none; filter: drop-shadow(0 0 5px #ff8a00); }
+.tl-ring.is-pair { stroke-width: 6; }
+.tl-ring.is-now { opacity: 1; }
+.is-draw .tl-closet { opacity: 0; }
+/* the Hebrew tale about 7: a grey tortoise, seven dots of paint and a brush */
+.tl-tort { transition: transform 1.6s cubic-bezier(.3, .5, .4, 1), opacity .3s; }
+.tl-brush { transition: transform .6s cubic-bezier(.3, .7, .3, 1), opacity .4s; }
+.tl-tort .is-sad, .tl-tort .is-glad { opacity: 0; transition: opacity .4s; }
+.tl-tort.is-sad .is-sad, .tl-tort.is-glad .is-glad { opacity: 1; }
+.tl-dot { transform: scale(0); transition: transform .4s .55s cubic-bezier(.3, 1.7, .5, 1); }
+.tl-dot.is-on { transform: none; }
+.tl-dot.is-pop { animation: tl-pop .6s ease-out; }
+@keyframes tl-pop { 0% { transform: none; } 40% { transform: scale(1.38); } 100% { transform: none; } }
+.tl-paint, .tl-fly7, .tl-guest7 { opacity: 0; pointer-events: none; transition: opacity .7s; }
+.is-paint .tl-paint, .is-fly .tl-fly7, .is-seen .tl-guest7 { opacity: 1; pointer-events: auto; }
+.is-d7.is-dusk .tl-gloom { background: linear-gradient(rgba(255, 128, 84, .42), rgba(255, 196, 120, .2) 48%, rgba(120, 84, 150, .14)); }
+.tl-stain { opacity: 0; pointer-events: none; transition: opacity .3s; }
+.is-stain .tl-stain { opacity: .9; }
+.is-draw .tl-guest7 { opacity: 0; }
+/* the Hebrew tale about 8: birds that dance, night and a hammock of the spider's own threads */
+.tl-bird8, .tl-bed8 { opacity: 0; pointer-events: none; transition: opacity .7s; }
+.is-birds .tl-bird8, .is-bed .tl-bed8 { opacity: 1; pointer-events: auto; }
+.is-d8.is-night .tl-gloom { opacity: .8; }
+.is-d8.is-night .tl-back { filter: brightness(.6) saturate(.75); }
+.is-d8.is-night .tl-hero, .is-d8.is-night .tl-front .tl-in { filter: brightness(.88) saturate(.9); }
+.is-still .tl-girl, .is-still .tl-pot, .is-still .tl-sneak, .is-still .tl-tort, .is-still .tl-brush, .is-still .tl-dot, .is-still .tl-tip { transition: none; }

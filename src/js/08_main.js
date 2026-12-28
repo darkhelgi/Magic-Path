@@ -2893,7 +2893,7 @@
         (nextTale() ? (he ? 'סִפּוּר חָדָשׁ מְחַכֶּה עַל הַשְּׁבִיל.' : 'Новая сказка ждёт на тропинке.') : '') + '</p>' +
       '<div class="tgrid">' + (Lullaby.has(LANG) ? card('sleep', Lullaby.title, '<img class="is-lull" alt="" draggable="false" src="' + Lullaby.cover() + '">', true) : '') +
       all.map(function (d) {
-        var c = Tales.cover(d);
+        var c = Tales.cover(d, LANG);
         return card(d, taleTitle(d), '<img alt="" draggable="false" src="' + c.bg + '"><img class="is-hero" alt="" draggable="false" src="' + c.hero + '">', taleOpen(d));
       }).join('') + '</div>');
     Array.prototype.forEach.call(panel.querySelectorAll('[data-tale]'), function (b) {
@@ -6960,10 +6960,11 @@
     return left.filter(function (d) { return P.signs[d] && P.signs[d].due; })[0] || left[0] || null;
   }
   function taleWait() { P.tales.wait = typeof window.TROPINKA_TALE_EVERY === 'number' ? window.TROPINKA_TALE_EVERY : 2 + Math.floor(Math.random() * 2); }
+  function songOf(d) { return LANG === 'he' ? 'he-' + d : d; }
   function runTale(d) {
     var he = LANG === 'he', back = S.phase;
     setPhase('tale'); Voice.stop();
-    var shown = Tales.open({ digit: d, song: muted ? null : Song.of(d), lang: LANG, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
+    var shown = Tales.open({ digit: d, song: muted ? null : Song.of(songOf(d)), lang: LANG, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
       sound: function (n) { Sfx[n](); }, title: taleTitle(d), listenIcon: ICON_SPEAK, listenLabel: he ? 'לְהַקְשִׁיב שׁוּב' : 'Послушать ещё раз',
       closeLabel: he ? 'סְגִירָה' : 'Закрыть', nextLabel: he ? 'הָלְאָה' : 'Дальше'
     });

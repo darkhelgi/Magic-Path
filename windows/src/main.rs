@@ -41,10 +41,22 @@ async fn update_check(app: tauri::AppHandle) -> Result<Option<String>, String> {
     Ok(found.map_err(|e| e.to_string())?.map(|u| u.version))
 }
 
+/// Где лежит лёгкое обновление: рядом с latest.json, под именем light.json.
+fn light_url(app: &tauri::AppHandle) -> Option<Url> {
+    let full = app.config().plugins.0.get("updater")?.get("endpoints")?.get(0)?.as_str()?;
+    Url::parse(&full.replace("latest.json", "light.json")).ok()
+}
+
 /// Скачать новую версию и проверить её подпись. В канал идут проценты.
+/// light: установщик без картинок, песен и голоса; игра просит его, когда уже собрала их у себя (Pack.stock).
 #[tauri::command]
-async fn update_download(app: tauri::AppHandle, ready: State<'_, Ready>, progress: Channel<u64>) -> Result<(), String> {
-    let found = app.updater().map_err(|e| e.to_string())?.check().await;
+async fn update_download(app: tauri::AppHandle, ready: State<'_, Ready>, progress: Channel<u64>, light: Option<bool>) -> Result<(), String> {
+    let mut builder = app.updater_builder();
+    if light == Some(true) {
+        let url = light_url(&app).ok_or("нет адреса лёгкого обновления")?;
+        builder = builder.endpoints(vec![url]).map_err(|e| e.to_string())?;
+    }
+    let found = builder.build().map_err(|e| e.to_string())?.check().await;
     let update = found.map_err(|e| e.to_string())?.ok_or("нет новой версии")?;
     let (mut got, mut said) = (0u64, 0u64);
     let bytes = update

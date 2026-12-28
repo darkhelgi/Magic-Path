@@ -1,12 +1,14 @@
 /* The heavy parts of the game (pictures, songs, the narrator's voice) are packs: art-hero, song-3, voice-ru …
-   In the one-file build (tablet file, Windows, Android) a pack lies in the page as <script id="art-hero">.
+   In the one-file build (tablet file, Android) a pack lies in the page as <script id="art-hero">.
    On the site the page is small and a pack is a few files in m/, each named by its contents: TROPINKA_MODULES says which.
    A file once fetched is kept by the browser (CacheStorage), so after an update only the files that changed are fetched:
-   tools/build.py cuts the packs so that a new picture or a new phrase changes one small file. */
+   tools/build.py cuts the packs so that a new picture or a new phrase changes one small file.
+   The Windows program (3.7) has the page of the site inside. Its full installer brings m/ too; an update is a light installer
+   without m/ (TROPINKA_LIGHT), and before it is put in, stock() gathers every file of the new version in the browser's store. */
 var Pack = (function () {
   'use strict';
   var MODS = window.TROPINKA_MODULES || null, STORE = 'tropinka-modules', DIR = 'm/', AT_ONCE = 4;
-  var got = {}, given = {}, asked = {}, jobs = {}, queue = [], busy = 0, held = false, stale = null, store = null;
+  var got = {}, given = {}, asked = {}, jobs = {}, queue = [], busy = 0, held = false, stocking = false, stale = null, store = null;
 
   /* ---------- the one-file build: the packs stand in the page ---------- */
   function parsed() { return document.readyState !== 'loading'; }
@@ -31,16 +33,29 @@ var Pack = (function () {
       var t = setTimeout(end, ms); window.addEventListener('online', end);
     });
   }
-  function download(f, tries) {
-    return fetch(DIR + f[0]).then(function (r) {
+  function program() { return !!window.__TAURI__; }
+  function full() { return program() && !window.TROPINKA_LIGHT; }
+  function site() { return window.TROPINKA_SITE || 'https://darkhelgi.github.io/Magic-Path/'; }
+  function from(place, f) {
+    return fetch(place + f[0]).then(function (r) {
       /* the page is older than the site: this file is not there any more */
-      if (r.status === 404 && stale) stale();
+      if (r.status === 404 && stale && !program()) stale();
       if (!r.ok) throw new Error(r.status);
       return r.arrayBuffer();
     }).then(function (ab) {
       if (ab.byteLength !== f[1]) throw new Error('not the whole file'); /* a sign-in page of a public network, for example */
-      return cache().then(function (c) { return c && c.put(DIR + f[0], new Response(ab.slice(0))); }).catch(function () { /* no room: it will be fetched again next time */ }).then(function () { return ab; });
-    }).catch(function () { return pause(Math.min(60000, 2000 * Math.pow(2, tries))).then(function () { return download(f, tries + 1); }); });
+      return ab;
+    });
+  }
+  function put(f, ab) { return cache().then(function (c) { if (!c) throw new Error('no store'); return c.put(DIR + f[0], new Response(ab.slice(0))); }); }
+  function fromSite(f) {
+    return from(program() ? site() + DIR : DIR, f).then(function (ab) {
+      return put(f, ab).catch(function () { /* no room: it will be fetched again next time */ }).then(function () { return ab; });
+    });
+  }
+  function download(f, tries) {
+    /* what lies in the program itself is not stored a second time */
+    return (full() ? from(DIR, f).catch(function () { return fromSite(f); }) : fromSite(f)).catch(function () { return pause(Math.min(60000, 2000 * Math.pow(2, tries))).then(function () { return download(f, tries + 1); }); });
   }
   function next() {
     /* the page itself comes first: until it is here whole, the packs would only take the line from it */
@@ -128,13 +143,43 @@ var Pack = (function () {
         var here = {}, live = {};
         l.forEach(function (r) { here[r.url.slice(r.url.lastIndexOf('/') + 1)] = r; });
         Object.keys(MODS).forEach(function (id) { MODS[id].forEach(function (f) { live[f[0]] = 1; }); });
-        var miss = []; ids.forEach(function (id) { (MODS[id] || []).forEach(function (f) { if (!here[f[0]]) miss.push(f); }); });
+        var miss = []; if (!full()) (program() ? Object.keys(MODS) : ids).forEach(function (id) { (MODS[id] || []).forEach(function (f) { if (!here[f[0]]) miss.push(f); }); });
         function lane() { return miss.length ? file(miss.shift(), 0).then(lane) : null; }
         return Promise.all([lane(), lane(), lane()]).then(function () {
-          Object.keys(here).forEach(function (n) { if (!live[n]) c.delete(here[n]); });
+          /* not while the parts of the next version are being gathered: to this page they are strangers */
+          if (!stocking) Object.keys(here).forEach(function (n) { if (!live[n]) c.delete(here[n]); });
         });
       });
     }).catch(function () {});
   }
-  return { parts: !!MODS, has: has, ready: ready, need: need, warm: warm, json: json, load: load, bytes: bytes, each: each, keep: keep, onStale: function (f) { stale = f; } };
+  /* everything a new version needs (mods: its list of files) goes into the store; said(part done, 0..1). Fails if anything is missing */
+  function stock(mods, said) {
+    stocking = true;
+    return cache().then(function (c) {
+      if (!c || !MODS) throw new Error('no store');
+      return c.keys().then(function (l) {
+        var here = {}, own = {}, miss = [], all = 0, got = 0;
+        l.forEach(function (r) { here[r.url.slice(r.url.lastIndexOf('/') + 1)] = 1; });
+        if (full()) Object.keys(MODS).forEach(function (id) { MODS[id].forEach(function (f) { own[f[0]] = 1; }); });
+        Object.keys(mods).forEach(function (id) { mods[id].forEach(function (f) { if (!here[f[0]]) { miss.push(f); all += f[1]; } }); });
+        function one(f, tries) {
+          return from(own[f[0]] ? DIR : site() + DIR, f).catch(function (e) {
+            if (tries >= 3) throw e;
+            return pause(1500 * tries).then(function () { return one(f, tries + 1); });
+          });
+        }
+        function lane() {
+          var f = miss.shift();
+          return f ? one(f, 1).then(function (ab) { return put(f, ab); }).then(function () { got += f[1]; if (said) said(got / all); return lane(); }) : null;
+        }
+        return Promise.all([lane(), lane(), lane()]);
+      });
+    }).then(function () {});
+  }
+  /* the list of files of a version, from the site */
+  function list(version) {
+    if (!MODS) return Promise.reject(new Error('all in one file'));
+    return fetch(site() + DIR + 'list-' + version + '.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  return { parts: !!MODS, stock: stock, list: list, has: has, ready: ready, need: need, warm: warm, json: json, load: load, bytes: bytes, each: each, keep: keep, onStale: function (f) { stale = f; } };
 })();

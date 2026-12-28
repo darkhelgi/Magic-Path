@@ -43,6 +43,11 @@ def sound(m):
         return base64.b64encode(f.read()).decode('ascii')
 
 
+def game_version():
+    ver = re.search(r"GAME_VERSION = '([0-9.]+)'", read(os.path.join(SRC, 'js', '08_main.js')))
+    return ver.group(1) if ver else 'dev'
+
+
 def inline_page(name, page=None):
     page = page or read(os.path.join(SRC, name))
 
@@ -182,6 +187,9 @@ def build_site(site):
     for name in ('admin.html', 'privacy.html', 'delete-account.html', 'recorder.html'):
         if os.path.exists(os.path.join(DIST, name)):
             shutil.copy(os.path.join(DIST, name), site)
+    # по этому списку программа для Windows узнаёт, чего ей не хватает для новой версии
+    with open(os.path.join(site, 'm', 'list-%s.json' % game_version()), 'w', encoding='utf-8', newline='') as f:
+        f.write(compact(modules))
     files = [f for parts in modules.values() for f in parts]
     print('сайт: %s (страница %.1f МБ, частей %d, %.1f МБ)' % (site, len(html.encode('utf-8')) / 1e6, len(files), sum(f[1] for f in files) / 1e6))
 
@@ -189,8 +197,7 @@ def build_site(site):
 def build_html():
     html, n = inline_page('index.html')
     html = html.replace('@@VOICEPACK@@', voice_pack()).replace('@@MODULES@@', 'null')
-    ver = re.search(r"GAME_VERSION = '([0-9.]+)'", read(os.path.join(SRC, 'js', '08_main.js')))
-    return html, n, ver.group(1) if ver else 'dev'
+    return html, n, game_version()
 
 
 def zips(html, ver):

@@ -15,7 +15,7 @@ const { chromium } = require('playwright'), fs = require('fs'), os = require('os
   const sizes = { tablet: [1280, 800], upright: [800, 1280], phone: [390, 844], small: [360, 640], lying: [844, 390], desk: [1366, 768], wide: [1920, 1080] };
   await Promise.all(Object.entries(sizes).filter(([n]) => !process.env.SIZES || process.env.SIZES.split(',').includes(n)).map(([n, wh]) => run(n, wh).catch(e => bad.push(n + ': ' + String(e).split('\n')[0]))));
   async function run(n, [width, height]) {
-    const p = await (await b.newContext({ viewport: { width, height } })).newPage(), T = c => p.evaluate(c => window.__t(c), c);
+    const p = await (await b.newContext({ locale: 'ru-RU', viewport: { width, height } })).newPage(), T = c => p.evaluate(c => window.__t(c), c);
     const ok = (c, m) => { if (!c) bad.push(n + ': ' + m); }, shot = async k => { if (out) await p.screenshot({ path: out + '-' + lang + '-' + n + '-' + k + '.png' }); };
     p.on('pageerror', e => errs.push(n + ': ' + String(e).slice(0, 300)));
     await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); } catch (e) {} Element.prototype.requestFullscreen = () => Promise.reject(new Error('off in the test'));
@@ -68,6 +68,7 @@ const { chromium } = require('playwright'), fs = require('fs'), os = require('os
       await close('.sc-box', 'scales'); await shot('scales'); await p.click('.sc-box .sc-close'); await p.waitForTimeout(700); ok(await p.$('.games') && await day('sc') === 0, 'the scales left at once count nothing');
       await close('.bl-box', 'balloons'); await shot('balloons'); await p.click('.bl-box .bl-close'); await p.waitForTimeout(700); ok(!!await p.$('.games'), 'back from the balloons');
       await close('.pz-box', 'puzzle'); await p.click('.pz-box .sc-close'); await p.waitForTimeout(700); ok(!!await p.$('.games'), 'back from the puzzle');
+      await close('.po-box', 'potion'); await shot('potion'); await p.click('.po-box .sc-close'); await p.waitForTimeout(700); ok(!!await p.$('.games') && await day('po') === 0, 'back from the potion');
       ok(await T('[P.wands, P.items.length].join()') === left, 'a gift from the page of mini-games');
       await T('today().sc = 5, renderGames()'); ok(await p.$eval('[data-game="scales"]', e => e.dataset.rest === '1'), 'the rest is not shown'); await p.click('[data-game="scales"]'); await p.waitForTimeout(300);
       ok(!await p.$('.sc-box') && await p.isVisible('#idle-note'), 'a sixth game of scales'); await shot('rest');

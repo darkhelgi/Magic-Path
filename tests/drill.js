@@ -7,11 +7,11 @@ const { chromium } = require('playwright');
 (async () => {
   const [file, lang, age, out] = process.argv.slice(2), carry = process.env.CARRY === '1', secs = +(process.env.SECS || 240);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.addInitScript(() => {
     try { localStorage.setItem('zl-myvoice', 'off'); } catch (e) {} /* the recorded voice does not pass through speechSynthesis */
-    window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_SCALES_P = 0; window.TROPINKA_GEO_P = 0; window.__said = [];
+    window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_SCALES_P = window.TROPINKA_POTION_P = 0; window.TROPINKA_GEO_P = 0; window.__said = [];
     const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); };
   });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);

@@ -29,7 +29,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   try {
     // a tablet with two kids who played on earlier days, and a third who never played
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+    const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.addInitScript(u => { window.TROPINKA_CLOUD_URL = u; window.TROPINKA_CLOUD_KEY = 'test'; }, URL);
     await p.goto('file://' + path.resolve(GAME)); await p.waitForTimeout(1500);

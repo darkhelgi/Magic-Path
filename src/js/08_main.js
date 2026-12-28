@@ -6,20 +6,20 @@
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  var MISS_FLICKER = 5, MISS_LOSE = 7, FIND_RUN = 6, LUCK_RUN = 5, LUCK_CHANCE = 0.18;
+  var MISS_FLICKER = 5, MISS_LOSE = 7, FIND_RUN = 6, LUCK_RUN = 5, LUCK_CHANCE = 0.05;
   var CLEAN_FOR_MOUNT = 3, CLEAN_SLIPS = 2, CLEAN_FOR_RARE = 5;
   var MOUNT_GAP = 3, COACH_CHANCE = 0.12;
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '2.92';
+  var GAME_VERSION = '3.3';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
   /* the site of the game: the privacy policy and the deletion page live there */
   var SITE_URL = 'https://darkhelgi.github.io/Magic-Path/';
   var CONTACT_MAIL = 'magicpath.game@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
-  var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, HOLD_MS = 5000;
+  var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, CHEST_SLIPS = 4, CHEST_WANDS = 0.5, HOLD_MS = 5000, HINT_MS = 2500;
   /* level 1 counts up to 10, each next level adds 5; three passed forests open the next level */
   /* Age stages (2.27): 1 — 3 years, 2 — 4 years, 3 — 5 years, 4 — 6–7 years (first grade), 5 — 8+ (for now as stage 4).
      Stages 1–2 count small sums on pictures; stage 2 also meets the first letters. */
@@ -90,7 +90,7 @@
   function fresh() {
     return { phase: 'start', level: 1, opened: 0, done: 0, total: BASE, errors: 0, right: 0, gloom: 0, streak: 0,
       history: [], task: null, recent: [], kinds: [], lastStats: [], gone: [], flags: {}, born: Date.now(), signBack: null, found: null, redo: [], drillAt: DRILL_FIRST, drills: 0,
-      miss: 0, run: 0, mount: null };
+      miss: 0, run: 0, mount: null, wands: 0 };
   }
   var S = fresh();
   var run = 0;
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station', 'potion', 'chest'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -212,7 +212,7 @@
   if (DB.current && kidsOf().indexOf(DB.players.filter(function (q) { return q.id === DB.current; })[0]) < 0) DB.current = '';
   var P = DB.current ? clean(DB.data[DB.current]) : blank();
   tr.girl = function () { return !!(P && P.hero && P.hero.gender === 'girl'); };
-  function store() { return Saves.write(DB); }
+  function store() { keepLang(); return Saves.write(DB); }
   function save() { if (DB.current) { DB.data[DB.current] = P; store(); } }
   function playerName() {
     for (var i = 0; i < DB.players.length; i++) if (DB.players[i].id === DB.current) return DB.players[i].name;
@@ -281,7 +281,7 @@
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
      every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45),
-     every puzzle put together 3 (2.84), every train met at the station 3 (2.89).
+     every puzzle put together 3 (2.84), every train met at the station 3 (2.89), every potion brewed 3 (2.95).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   var RANK_NAMES = [
     ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
@@ -305,7 +305,7 @@
   function xpOf(d) {
     var right = 0;
     Object.keys(d.days || {}).forEach(function (k) { right += (d.days[k] && d.days[k].r) | 0; });
-    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0) + 3 * ((d.station && d.station.g) | 0);
+    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0) + 3 * ((d.station && d.station.g) | 0) + 3 * ((d.potion && d.potion.g) | 0);
   }
   function rankOf(xp) { var r = RANKS[0]; RANKS.forEach(function (x) { if (xp >= x.xp) r = x; }); return r; }
   function rankPct(xp) {
@@ -506,6 +506,8 @@
         tone(130.81, 1.14, 0.8, 'triangle', 0.1);
       },
       drop: function () { tone(659.25, 0, 0.12, 'triangle', 0.18); tone(987.77, 0.07, 0.16, 'triangle', 0.16); },
+      plop: function () { tone(330, 0, 0.09, 'sine', 0.2); tone(220, 0.05, 0.12, 'sine', 0.2); },
+      boil: function () { for (var i = 0; i < 16; i++) tone(130 + Math.random() * 190, 0.2 + i * 0.2 + Math.random() * 0.12, 0.09, 'sine', 0.13); },
       nope: function () { tone(220, 0, 0.22, 'sine', 0.22); tone(196, 0.12, 0.26, 'sine', 0.2); },
       tick: function () { tone(1500, 0, 0.04, 'square', 0.04); },
       /* a steam whistle: a short one and a long one */
@@ -669,7 +671,7 @@
     return {
       /* a list is read phrase by phrase with a short pause between, so "…равно семь" and the next words do not run together */
       say: function (text) {
-        if (muted) return Promise.resolve(false);
+        if (muted || document.hidden) return Promise.resolve(false);
         var my = ++turn;
         if (!Array.isArray(text)) return one(text);
         /* every sentence on its own: "Правильный ответ: 7. 3 плюс 4…" must not be read as "семь и три десятых" */
@@ -2447,11 +2449,12 @@
     { id: 'scales', day: 'sc', name: ['Весы', 'מֹאזְנַיִם'], play: function () { return runScales(true).then(function (r) { return r.opened; }); } },
     { id: 'train', day: 'tr', from: 4, name: ['Паровоз', 'רַכֶּבֶת'],
       play: function () { var n = (P.station || {}).g | 0; return runStation(null, true).then(function () { return ((P.station || {}).g | 0) > n; }); } },
-    { id: 'puzzle', day: 'pz', name: ['Пазлы', 'פָּאזֶלִים'], play: function () { return puzzleTime(); } }
+    { id: 'puzzle', day: 'pz', name: ['Пазлы', 'פָּאזֶלִים'], play: function () { return puzzleTime(); } },
+    { id: 'potion', day: 'po', from: 3, name: ['Зелье', 'שִׁקּוּי'], play: function () { return runPotion().then(function (r) { return r.cooked; }); } }
   ];
   function renderGames() {
     setPhase('rating');
-    var list = GAMES.filter(function (g) { return ST >= (g.from || 1); }), he = LANG === 'he';
+    var list = GAMES.filter(function (g) { return ST >= (g.from || 1); }), he = LANG === 'he', open = false;
     panel.innerHTML = page('games', he ? 'מִשְׂחָקִים <span>קְטַנִּים</span>' : 'Мини-<span>игры</span>',
       '<div class="shelf is-big">' + list.map(function (g) {
         return shelfItem(g.id === 'puzzle' ? 'btn-puzzle' : '', startPic(g.id), g.name[he ? 1 : 0], 'data-game="' + g.id + '"' + ((today()[g.day] | 0) >= GAMES_A_DAY ? ' data-rest="1"' : ''));
@@ -2460,10 +2463,13 @@
     Array.prototype.forEach.call(panel.querySelectorAll('[data-game]'), function (b) {
       b.addEventListener('click', function () {
         var g = list.filter(function (x) { return x.id === b.getAttribute('data-game'); })[0], kid = DB.current, mine = run;
+        if (open) return; /* the second of two quick taps */
         Sfx.unlock(); Voice.stop();
         if ((today()[g.day] | 0) >= GAMES_A_DAY) { gameRest(g.id); return; }
         S.level = clamp(chosenLevel, 1, topLevel());
+        open = true;
         g.play().then(function (done) {
+          open = false;
           if (kid !== DB.current || mine !== run) return;
           /* the puzzles count themselves */
           if (done && g.id !== 'puzzle') { var d = today(); d[g.day] = (d[g.day] | 0) + 1; save(); }
@@ -3438,7 +3444,7 @@
         }).join('') + '</div></div>';
     });
     if (Hero.Paint.rigOn) {
-      /* the rig's wardrobe as pictures: each tile shows the hero wearing that thing; an empty tile takes it off */
+      /* the rig's wardrobe as pictures: a hat or a thing for the hand by itself (2.96), an outfit on the hero; an empty tile takes it off */
       var RM = Hero.Paint.meta('rg_rig'), RS = rigInit(), EQ = Hero.Paint.rigEq(), mine = function (it) { return !RS || RS.owned.indexOf(it.id) >= 0; };
       var HI = Hero.Paint.meta('rg_h_info');
       var W8i = h.gender !== 'girl' ? Hero.Paint.meta('rg_w8_info') : null, G8i = h.gender === 'girl' ? Hero.Paint.meta('rg_g8_info') : null;
@@ -3487,6 +3493,7 @@
     function repaint() {
       Hero.paint(big, h, 'full');
       Array.prototype.forEach.call(panel.querySelectorAll('canvas.ptile'), function (c) {
+        if (c.hasAttribute('data-thing')) { drawThing(c, { id: c.getAttribute('data-thing'), slot: c.getAttribute('data-slot') }); return; }
         Hero.paint(c, JSON.parse(c.getAttribute('data-h')), c.getAttribute('data-f'));
       });
     }
@@ -3529,8 +3536,11 @@
       }
       if (!b.classList.contains('is-text') && !b.classList.contains('is-swatch')) {
         var c = document.createElement('canvas');
-        c.className = 'ptile'; c.setAttribute('data-h', JSON.stringify(copy)); c.setAttribute('data-f', focus);
-        b.appendChild(c);
+        if (row === 'rigeq' && (rs === 'hat' || rs === 'prop')) {
+          if (rid && thingKey({ id: rid, slot: rs })) { c.setAttribute('data-thing', rid); c.setAttribute('data-slot', rs); }
+          else if (!rid) { b.innerHTML = '<svg class="pnone" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><path d="M13 35 35 13"/></svg>'; c = null; }
+        }
+        if (c) { c.className = 'ptile'; c.setAttribute('data-h', JSON.stringify(copy)); c.setAttribute('data-f', focus); b.appendChild(c); }
       }
       b.addEventListener('click', function () {
         if (row === 'gender') {
@@ -3865,11 +3875,12 @@
   }
 
   /* ---------- things that help find things on the trail ---------- */
-  var FINDERS = { magnifier: 0.08, compass: 0.06, treasuremap: 0.06, glasses: 0.03, round: 0.03 };
-  var LIGHT_HELP = 0.04, HELP_CAP = 0.2;
+  /* a find is 5% without help and never more than 10% with it (Oleg, 27.12.2026) */
+  var FINDERS = { magnifier: 0.05, compass: 0.03, treasuremap: 0.03, glasses: 0.02, round: 0.02 };
+  var LIGHT_HELP = 0.02, HELP_CAP = 0.05;
   /* the painted hero carries one thing in the hand: a magnifier, a compass, a map or a light helps to find things */
-  var PROP_HELP = { magnifier: 0.08, spyglass: 0.08, compass: 0.06, map: 0.06, lantern: 0.04, torch: 0.04, crystal: 0.04 };
-  function helperName(id) { var it = Hero.byId(id); return it ? tr(it.name) : (rigName(id) || id); }
+  var PROP_HELP = { magnifier: 0.05, spyglass: 0.05, compass: 0.03, map: 0.03, lantern: 0.02, torch: 0.02, crystal: 0.02 };
+  function helperName(id) { var it = Hero.byId(id); return (Hero.Paint.rigOn && rigName(id)) || (it ? tr(it.name) : id); }
   function helpers() {
     if (Hero.Paint.rigOn && P && P.rig) {
       var pr = Hero.Paint.rigEq().prop;
@@ -4244,12 +4255,38 @@
     if (R.owned.indexOf(it.id) < 0) R.owned.push(it.id);
     R.eq[it.slot] = it.id; Hero.Paint.useEq(R.eq); save();
   }
-  var READ_WORD = {"p": {"lantern": ["фонарь", "פָּנָס"], "torch": ["факел", "לַפִּיד"], "scroll": ["свиток", "מְגִלָּה"], "magnifier": ["лупа", "זְכוּכִית"], "key": ["ключ", "מַפְתֵּחַ"], "compass": ["компас", "מַצְפֵּן"], "map": ["карта", "מַפָּה"], "wand": ["палочка", "שַׁרְבִיט"], "net": ["сачок", "רֶשֶׁת"], "bottle": ["бутылка", "בַּקְבּוּק"], "umbrella": ["зонтик", "מִטְרִיָּה"], "fishing_rod": ["удочка", "חַכָּה"], "sword": ["меч", "חֶרֶב"], "flower": ["ромашка", "פֶּרַח"], "lollipop": ["леденец", "סֻכָּרִיָּה"], "shield": ["щит", "מָגֵן"], "butterfly_jar": ["бабочка", "פַּרְפַּר"], "spyglass": ["труба", "מִשְׁקֶפֶת"], "bell": ["колокол", "פַּעֲמוֹן"], "feather": ["перо", "נוֹצָה"], "balloon": ["шарик", "בָּלוֹן"], "pinwheel": ["вертушка", "שַׁבְשֶׁבֶת"], "carrot": ["морковка", "גֶּזֶר"], "book": ["книжка", "סֵפֶר"], "teddy": ["мишка", "דֻּבִּי"], "basket": ["корзинка", "סַל"], "watering_can": ["лейка", "מַזְלֵף"], "apple": ["яблоко", "תַּפּוּחַ"], "flute": ["дудочка", "חָלִיל"], "crystal": ["кристалл", "גָּבִישׁ"]}, "hat": {"boy": {"hat_01": ["кепка", "כּוֹבַע"], "hat_02": ["кепка", "כּוֹבַע"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["шляпа", "מִגְבַּעַת"], "hat_07": ["шапка", "כּוֹבַע"], "hat_08": ["ушанка", "כּוֹבַע חֹרֶף"]}, "girl": {"hat_01": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_02": ["берет", "כּוּמְתָּה"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["берет", "כּוּמְתָּה"], "hat_07": ["шляпа", "מִגְבַּעַת"], "hat_08": ["шапка", "כּוֹבַע חֹרֶף"]}}, "o": {"o01": ["исследователь", "חוֹקֵר"], "o02": ["рыцарь", "אַבִּיר"], "o03": ["пират", "פִּירָט"], "o04": ["волшебник", "קוֹסֵם"], "o05": ["зима", "חֹרֶף"], "o06": ["дождик", "גֶּשֶׁם"], "o07": ["спорт", "סְפּוֹרְט"], "o08": ["ковбой", "קָאוּבּוֹי"], "o09": ["космонавт", "אַסְטְרוֹנָאוּט"], "o10": ["лучник", "קַשָּׁת"], "o11": ["пижама", "פִּיגָ׳מָה"], "o12": ["праздник", "חַג"], "o13": ["исследовательница", "חוֹקֶרֶת"], "o14": ["принцесса", "נְסִיכָה"], "o15": ["фея", "פֵּיָה"], "o16": ["волшебница", "קוֹסֶמֶת"], "o17": ["зима", "חֹרֶף"], "o18": ["дождик", "גֶּשֶׁם"], "o19": ["спорт", "סְפּוֹרְט"], "o20": ["лето", "קַיִץ"], "o21": ["космонавт", "אַסְטְרוֹנָאוּטִית"], "o22": ["лучница", "קַשָּׁתִית"], "o23": ["пижама", "פִּיגָ׳מָה"], "o24": ["балерина", "בָּלֶרִינָה"]}};
+  var READ_WORD = {"p": {"lantern": ["фонарь", "פָּנָס"], "torch": ["факел", "לַפִּיד"], "scroll": ["свиток", "מְגִלָּה"], "magnifier": ["лупа", "זְכוּכִית"], "key": ["ключ", "מַפְתֵּחַ"], "compass": ["компас", "מַצְפֵּן"], "map": ["карта", "מַפָּה"], "wand": ["палочка", "שַׁרְבִיט"], "net": ["сачок", "רֶשֶׁת"], "bottle": ["бутылка", "בַּקְבּוּק"], "umbrella": ["зонтик", "מִטְרִיָּה"], "fishing_rod": ["удочка", "חַכָּה"], "sword": ["меч", "חֶרֶב"], "flower": ["ромашка", "פֶּרַח"], "lollipop": ["леденец", "סֻכָּרִיָּה"], "shield": ["щит", "מָגֵן"], "butterfly_jar": ["бабочка", "פַּרְפַּר"], "spyglass": ["труба", "מִשְׁקֶפֶת"], "bell": ["колокол", "פַּעֲמוֹן"], "feather": ["перо", "נוֹצָה"], "balloon": ["шарик", "בָּלוֹן"], "pinwheel": ["вертушка", "שַׁבְשֶׁבֶת"], "carrot": ["морковка", "גֶּזֶר"], "book": ["книжка", "סֵפֶר"], "teddy": ["мишка", "דֻּבִּי"], "basket": ["корзинка", "סַל"], "watering_can": ["лейка", "מַזְלֵף"], "apple": ["яблоко", "תַּפּוּחַ"], "flute": ["дудочка", "חָלִיל"], "crystal": ["кристалл", "גָּבִישׁ"], "drum": ["барабан", "תֹּף"], "guitar": ["гитара", "גִּיטָרָה"], "kite": ["змей", "עֲפִיפוֹן"], "top": ["юла", "סְבִיבוֹן"], "flag": ["флаг", "דֶּגֶל"], "bucket": ["ведро", "דְּלִי"], "shovel": ["лопата", "אֵת"], "brush": ["кисть", "מִכְחוֹל"], "broom": ["метла", "מַטְאֲטֵא"], "hammer": ["молоток", "פַּטִּישׁ"], "mushroom": ["гриб", "פִּטְרִיָּה"], "rose": ["роза", "וֶרֶד"], "leaf": ["лист", "עָלֶה"], "shell": ["ракушка", "צֶדֶף"], "pumpkin": ["тыква", "דְּלַעַת"], "cup": ["кубок", "גָּבִיעַ"], "mirror": ["зеркало", "מַרְאָה"], "clock": ["часы", "שָׁעוֹן"], "gift": ["подарок", "מַתָּנָה"], "icecream": ["мороженое", "גְּלִידָה"]}, "hat": {"boy": {"hat_01": ["кепка", "כּוֹבַע"], "hat_02": ["кепка", "כּוֹבַע"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["шляпа", "מִגְבַּעַת"], "hat_07": ["шапка", "כּוֹבַע"], "hat_08": ["ушанка", "כּוֹבַע חֹרֶף"]}, "girl": {"hat_01": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_02": ["берет", "כּוּמְתָּה"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["берет", "כּוּמְתָּה"], "hat_07": ["шляпа", "מִגְבַּעַת"], "hat_08": ["шапка", "כּוֹבַע חֹרֶף"]}}, "o": {"o01": ["исследователь", "חוֹקֵר"], "o02": ["рыцарь", "אַבִּיר"], "o03": ["пират", "פִּירָט"], "o04": ["волшебник", "קוֹסֵם"], "o05": ["зима", "חֹרֶף"], "o06": ["дождик", "גֶּשֶׁם"], "o07": ["спорт", "סְפּוֹרְט"], "o08": ["ковбой", "קָאוּבּוֹי"], "o09": ["космонавт", "אַסְטְרוֹנָאוּט"], "o10": ["лучник", "קַשָּׁת"], "o11": ["пижама", "פִּיגָ׳מָה"], "o12": ["праздник", "חַג"], "o13": ["исследовательница", "חוֹקֶרֶת"], "o14": ["принцесса", "נְסִיכָה"], "o15": ["фея", "פֵּיָה"], "o16": ["волшебница", "קוֹסֶמֶת"], "o17": ["зима", "חֹרֶף"], "o18": ["дождик", "גֶּשֶׁם"], "o19": ["спорт", "סְפּוֹרְט"], "o20": ["лето", "קַיִץ"], "o21": ["космонавт", "אַסְטְרוֹנָאוּטִית"], "o22": ["лучница", "קַשָּׁתִית"], "o23": ["пижама", "פִּיגָ׳מָה"], "o24": ["балерина", "בָּלֶרִינָה"]}};
   /* the short word a first grader reads for a find: "меч", not "Деревянный меч" */
   function hasWord(o) { var g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl'; return !!(READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id]); }
   function readWord(o) {
     var i = LANG === 'he' ? 1 : 0, g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl', w = READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id];
     return w ? w[i] : tr(o.name);
+  }
+  /* 2.96: a thing is shown by itself, not on a piece of the hero: what the hand holds and the hat alone,
+     only an outfit on the whole hero. True when there was something to draw */
+  function thingKey(it) {
+    var k = it.slot === 'prop' ? 'rg_p_' + it.id : it.slot === 'hat' ? 'r2_' + (P && P.hero && P.hero.gender === 'girl' ? 'girl' : 'boy') + '_item_' + it.id : '';
+    return k && Hero.Paint.meta(k) ? k : '';
+  }
+  function drawThing(pc, it) {
+    var key = thingKey(it), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!key) {
+      var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = '';
+      if (it.slot) { hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id; }
+      Hero.paint(pc, hh, 'full'); return true;
+    }
+    var m = Hero.Paint.meta(key), im = Hero.Paint.pic(key + '_f'), c = pc.getContext('2d');
+    /* sharp on any screen; a canvas whose height follows from its own size keeps that size */
+    if (!pc.closest('.is-pics') && pc.clientWidth) { pc.width = Math.round(pc.clientWidth * dpr); pc.height = Math.round(pc.clientHeight * dpr); }
+    c.clearRect(0, 0, pc.width, pc.height); if (!im) return false;
+    var pad = pc.width * 0.125, k = Math.min((pc.width - pad) / m.w, (pc.height - pad) / m.h);
+    c.imageSmoothingQuality = 'high'; c.drawImage(im, (pc.width - m.w * k) / 2, (pc.height - m.h * k) / 2, m.w * k, m.h * k);
+    return true;
+  }
+  /* the pictures decode a little later on a tablet: drawn again until they are there */
+  function showThing(pc, it) {
+    var tries = 0;
+    (function again() { drawThing(pc, it); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
   }
   /* ages 3–4 cannot read yet (2.61): the narrator names the find and the child taps the same picture among three;
      a miss only takes the wrong picture away, so the find is never lost */
@@ -4278,21 +4315,10 @@
       }).join('') + '</div></div>';
     document.body.appendChild(box); settle(box.querySelector('.fwords'));
     var pc = $('find-pic'), tries = 0;
-    /* a thing for the hand is shown by itself, big; a hat or an outfit on the hero */
-    function drawPic(pc, it) {
-      if (it.slot !== 'prop') {
-        var hh = JSON.parse(JSON.stringify(P.hero)); hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id;
-        Hero.paint(pc, hh, it.slot === 'outfit' ? 'full' : 'rg_' + it.slot); return;
-      }
-      var m = Hero.Paint.meta('rg_p_' + it.id), im = m && Hero.Paint.pic('rg_p_' + it.id + '_f'), c = pc.getContext('2d');
-      c.clearRect(0, 0, pc.width, pc.height); if (!im) return;
-      var k = Math.min((pc.width - 30) / m.w, (pc.height - 30) / m.h);
-      c.imageSmoothingQuality = 'high'; c.drawImage(im, (pc.width - m.w * k) / 2, (pc.height - m.h * k) / 2, m.w * k, m.h * k);
-    }
     (function again() {
       if (!pc.isConnected) return;
-      drawPic(pc, it);
-      Array.prototype.forEach.call(box.querySelectorAll('.fword canvas'), function (c, i) { drawPic(c, picks[i]); });
+      drawThing(pc, it);
+      Array.prototype.forEach.call(box.querySelectorAll('.fword canvas'), function (c, i) { drawThing(c, picks[i]); });
       if (++tries < 10) setTimeout(again, tries < 4 ? 250 : 700);
     })();
     function ask() {
@@ -4447,7 +4473,7 @@
     var won = S.phase === 'won', n = Math.min(passedAt(S.level), FORESTS), he = LANG === 'he';
     var prize = '', signs = '', goal = '', hint = '';
     if (won) {
-      /* what the chest gave: the hero wearing it (or riding it), with one word */
+      /* what the chest gave: the thing itself (or the hero on the animal), with one word */
       if (S.mount || S.found) {
         var what = S.mount ? S.mount.name : S.found.name;
         var say = S.mount ? tr('Вот это удача! В сундуке ездовое животное: ') + tr(what) + '!' : tr('В сундуке нашлась новая вещь: ') + tr(what) + '!';
@@ -4456,9 +4482,10 @@
         prize = chip(ico('open') + '<b style="font-size:2rem">' + S.opened + '</b>', tr('Открыт уровень ') + S.opened + (ST <= 2 ? '' : tr(': примеры до ') + levelMax(S.opened)) + '!', 'prize');
       }
       if ((S.found || S.mount) && S.opened) prize += chip(ico('open') + '<b style="font-size:1.6rem">' + S.opened + '</b>', tr('Открыт уровень ') + S.opened + '.');
-    } else {
-      var wands = ''; for (var w = 0; w < WANDS_PER_CHEST; w++) wands += ico('wand');
-      prize = chip(ico('chest') + wands, tr('Зато в сундуке ') + WANDS_PER_CHEST + tr(' палочки-выручалочки. Каждая убирает один неверный ответ.'), 'prize');
+    }
+    if (S.wands) {
+      var wands = ''; for (var w = 0; w < S.wands; w++) wands += ico('wand');
+      prize += chip(ico('chest') + wands, won ? wandsGot(S.wands) : tr('Зато в сундуке ') + S.wands + tr(' палочки-выручалочки. Каждая убирает один неверный ответ.'), 'prize');
     }
     /* a new rank (2.28) */
     if (S.rankUp) prize += chip('<b class="rank-ico">' + S.rankUp.icon + '</b><b>' + tr(S.rankUp.name) + '</b>',
@@ -4527,15 +4554,11 @@
     });
     var pc = $('end-prize');
     if (pc) {
-      var hh = JSON.parse(JSON.stringify(P.hero)), foc = 'full';
-      if (S.mount) hh.mount = S.mount.id;
-      else if (S.found && S.found.slot && Hero.Paint.rigOn) {
-        /* the new thing is shown on the hero standing on the ground, even when the hero rides */
-        hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[S.found.slot] = S.found.id;
-        foc = S.found.slot === 'outfit' ? 'full' : 'rg_' + S.found.slot;
-      }
-      var tries = 0;
-      (function again() { Hero.paint(pc, hh, foc); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
+      if (S.mount || !(S.found && S.found.slot && Hero.Paint.rigOn)) {
+        var hh = JSON.parse(JSON.stringify(P.hero)), tries = 0;
+        if (S.mount) hh.mount = S.mount.id;
+        (function again() { Hero.paint(pc, hh, 'full'); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
+      } else showThing(pc, S.found);
     }
     if (S.found || S.mount) $('btn-hero').addEventListener('click', function () { renderHero(); });
     $('btn-levels').addEventListener('click', toStart);
@@ -4624,6 +4647,7 @@
             '<button type="button" class="tool" id="btn-import-ok"><span>' + (he ? 'כן, לטעון' : 'Да, загрузить') + '</span></button>';
           $('btn-import-ok').addEventListener('click', function () {
             if (!pending) return;
+            keepLang();
             if (!Saves.write(pending)) {
               note.textContent = he ? 'לא נטען: אין מקום בדפדפן. הנתונים הקודמים נשארו.' : 'Не загрузилось: в браузере нет места. Прежние данные остались.';
               return;
@@ -4970,8 +4994,8 @@
       subject(o[0] === '+' ? 'plus' : 'minus', o[1], Math.round(sum / bands), seen, body + '<p class="hint">' + o[2] + '</p>');
     });
     /* the clock and the shekel coins (2.38) are for the older ones, the chest on the scales (2.45) is a task of its own; the rest of the picture tasks began with the youngest */
-    var older = ['clock', 'station', 'coins', 'scales'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
-    subject('life', ruHe('Часы, монеты, весы', 'שעון, מטבעות, משקל'), lk.pc, lk.seen, lk.body);
+    var older = ['clock', 'station', 'coins', 'scales', 'potion'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
+    subject('life', ruHe('Часы, монеты, весы, рецепты', 'שעון, מטבעות, משקל, מתכונים'), lk.pc, lk.seen, lk.body);
     subject('geometry', ruHe('Геометрия', 'גאומטריה'), lg.pc, lg.seen, lg.body); /* 2.47, goes through all ages */
     if (P.puzzle && ((P.puzzle.g | 0) || (P.puzzle.t || []).length)) { var pz = Puzzle.fix(P.puzzle); subject('puzzle', ruHe('Пазлы', 'פאזלים'), Math.round(100 * (pz.n - Puzzle.LEAST + 1) / (Puzzle.MOST - Puzzle.LEAST + 1)), 1, puzzleHtml(pz), pz.n + ruHe(' ' + ruNoun(pz.n, ['часть', 'части', 'частей']), ' חלקים')); }
     subject('look', ruHe('Цвета, формы, узоры', 'צבעים, צורות ודגמים'), ll.pc, ll.seen, ll.body);
@@ -5174,20 +5198,43 @@
     $('parents-body').innerHTML = '';
     if (cameFrom && cameFrom.focus) cameFrom.focus();
   }
-  /* the parents' page opens only after the button is held for five seconds */
+  /* the parents' page opens only after the button is held for five seconds; a press let go too early
+     leaves the words "hold for 5 seconds" on the button for a while (2.98). The seconds are counted in digits, 5 to 1 (3.2):
+     where Windows or a tablet has its animations off, the golden strip does not run */
   (function () {
-    var btn = $('btn-parents'), label = $('parents-label'), timer = 0;
+    var btn = $('btn-parents'), label = $('parents-label'), timer = 0, hint = 0, tick = 0, mouse = false;
+    function plain() { clearTimeout(hint); clearInterval(tick); hint = 0; btn.classList.remove('is-holding', 'is-armed'); label.textContent = tr('Родителям'); }
     function start() {
       if (timer) return;
-      btn.classList.add('is-holding'); label.textContent = tr('Держите 5 секунд');
-      timer = setTimeout(function () { stop(); openParents(); }, HOLD_MS);
+      var left = HOLD_MS / 1000;
+      function count() { label.textContent = ruHe('Держите: ', 'להחזיק: ') + left; }
+      plain(); btn.classList.add('is-holding'); count();
+      tick = setInterval(function () { if (left > 1) { left--; count(); } }, 1000);
+      timer = setTimeout(function () { timer = 0; plain(); deafClick(); openParents(); }, HOLD_MS);
     }
     function stop() {
       if (!timer) return;
-      clearTimeout(timer); timer = 0;
-      btn.classList.remove('is-holding'); label.textContent = tr('Родителям');
+      clearTimeout(timer); clearInterval(tick); timer = 0;
+      btn.classList.remove('is-holding'); btn.classList.add('is-armed'); label.textContent = tr('Держите 5 секунд'); fade();
     }
-    btn.addEventListener('pointerdown', start);
+    /* the words stay under a waiting mouse: the button must not shrink away from it just before the next press */
+    function fade() { hint = setTimeout(function () { if (mouse && btn.matches(':hover')) fade(); else plain(); }, HINT_MS); }
+    /* The page opens under a finger (or an Enter key) that is still down. Letting go is a click for the browser, and it
+       lands on whatever lies there now: since 2.90 that was "back to the game", and the page shut at once.
+       So clicks are not heard until the press is over. */
+    function deafClick() {
+      var off = 0;
+      function mute(e) { e.preventDefault(); e.stopPropagation(); }
+      function up() { clearTimeout(off); off = setTimeout(end, 350); }
+      function end() {
+        clearTimeout(off);
+        document.removeEventListener('click', mute, true); document.removeEventListener('pointerdown', end, true);
+        ['pointerup', 'pointercancel', 'keyup'].forEach(function (ev) { document.removeEventListener(ev, up, true); });
+      }
+      document.addEventListener('click', mute, true); document.addEventListener('pointerdown', end, true);
+      ['pointerup', 'pointercancel', 'keyup'].forEach(function (ev) { document.addEventListener(ev, up, true); });
+    }
+    btn.addEventListener('pointerdown', function (e) { mouse = e.pointerType === 'mouse'; start(); });
     ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(function (ev) { btn.addEventListener(ev, stop); });
     btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
     btn.addEventListener('keyup', stop);
@@ -5445,6 +5492,8 @@
       ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
+    /* the enchantress of the potion game (2.95): every phrase is recorded whole */
+    Potion.lines(LANG).forEach(function (q) { add(S_TALE, q); });
     Puzzle.lines(LANG).forEach(function (q) { add(S_LOOK, q); });
     /* the station (2.89): the phrases whole, the time in them is a piece of its own */
     var stationLines = Station.lines(LANG, stationNames());
@@ -5745,7 +5794,6 @@
   window.__tropinkaVoiceLines = voiceLines;
   window.__tropinkaBalloonGame = balloonGame; /* for tests/signs.js */
   window.__tropinkaFind = function (id) { return readFind({ it: rigLeft().filter(function (o) { return o.id === id || o.slot === id; })[0] }, run); }; /* for tests/find.js */
-  MyVoice.ready();
 
   function rightText(t, praise) {
     if (t.kind === 'look') return praise + ' ' + t.ok;
@@ -5855,7 +5903,7 @@
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {
     var to = LANG === 'he' ? 'ru' : 'he', btn = this;
-    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'puzzle' || S.phase === 'station' || S.phase === 'tale';
+    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'puzzle' || S.phase === 'station' || S.phase === 'potion' || S.phase === 'tale';
     if (!mid || Date.now() - langArmed < 3000) { langArmed = 0; setLang(to); return; }
     /* in the middle of a path the switch asks once more: the path starts over */
     langArmed = Date.now();
@@ -5893,7 +5941,7 @@
     /* on a path without the scales and without a tale one of the bigger games may stand, at a step of its own */
     S.flags.gAt = -1;
     if (S.flags.sAt < 0 && S.flags.tAt < 0) {
-      var games = PATH_GAMES.filter(function (g) { return ST >= g.from && ST <= (g.to || 5); }), gm = games[Math.floor(Math.random() * games.length)];
+      var games = PATH_GAMES.filter(function (g) { return ST >= g.from && ST <= (g.to || 5) && window[g.test] !== 0; }), gm = games[Math.floor(Math.random() * games.length)];
       if (gm && Math.random() < (typeof window[gm.test] === 'number' ? window[gm.test] : PATH_GAME)) {
         S.flags.game = gm;
         do { S.flags.gAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.gAt === S.flags.mAt || S.flags.gAt === S.flags.bAt);
@@ -5935,7 +5983,7 @@
     shape: ['формы', 'צוּרוֹת'], dsame: ['такая же цифра', 'אוֹתָהּ סִפְרָה'], dname: ['цифры по названию', 'סְפָרוֹת לְפִי שֵׁם'],
     lsame: ['такая же буква', 'אוֹתָהּ אוֹת'], lname: ['буквы по названию', 'אוֹתִיּוֹת לְפִי שֵׁם'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
     mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
-    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], station: ['поставить стрелки часов', 'לְכַוֵּן אֶת מְחוֹגֵי הַשָּׁעוֹן'],
+    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], station: ['поставить стрелки часов', 'לְכַוֵּן אֶת מְחוֹגֵי הַשָּׁעוֹן'], potion: ['сварить зелье по рецепту', 'לְבַשֵּׁל לְפִי מַתְכּוֹן'],
     geo: ['названия фигур', 'שְׁמוֹת הַצּוּרוֹת'], corners: ['сколько углов', 'כַּמָּה פִּנּוֹת'], sides: ['сколько сторон', 'כַּמָּה צְלָעוֹת'],
     build: ['собрать фигуру из частей', 'הַרְכָּבַת צוּרָה מֵחֲלָקִים'] };
   /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
@@ -6635,7 +6683,7 @@
     if (got) { P.balloons.items = (P.balloons.items | 0) + 1; save(); }
     return got;
   }
-  /* a new thing for the hero, shown on the hero; null when everything is already found */
+  /* a new thing for the hero; null when everything is already found */
   function thingPrize() {
     var it = award();
     if (!it) return null;
@@ -6645,12 +6693,7 @@
     var name = tr(it.name);
     return { html: '<div class="bl-prize"><canvas width="200" height="250"></canvas><b>' + esc(name) + '</b></div>',
       say: (LANG === 'he' ? 'וְהִנֵּה פְּרָס: ' : 'А вот и подарок: ') + name + '!',
-      paint: function (card) {
-        var pc = card.querySelector('canvas'), hh = JSON.parse(JSON.stringify(P.hero)), foc = 'full';
-        if (rig && it.slot) { hh.mount = ''; hh.rigEq = JSON.parse(JSON.stringify(Hero.Paint.rigEq())); hh.rigEq[it.slot] = it.id; }
-        var tries = 0;
-        (function again() { Hero.paint(pc, hh, foc); if (++tries < 10 && pc.isConnected) setTimeout(again, tries < 4 ? 250 : 700); })();
-      } };
+      paint: function (card) { showThing(card.querySelector('canvas'), it); } };
   }
   function runBalloons(prize, own) {
     var gm = own || balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
@@ -6754,7 +6797,8 @@
   var PATH_GAME = 0.5;
   var PATH_GAMES = [
     { from: 1, to: 2, test: 'TROPINKA_PUZZLE_P', meet: function (mine) { meetPuzzle(mine); } },
-    { from: 4, to: 5, test: 'TROPINKA_STATION_P', meet: function (mine) { meetStation(mine); } }
+    { from: 4, to: 5, test: 'TROPINKA_STATION_P', meet: function (mine) { meetStation(mine); } },
+    { from: 3, test: 'TROPINKA_POTION_P', meet: function (mine) { meetPotion(mine); } }
   ];
   /* ---------- the puzzle (2.84), see 079_puzzle.js ----------
      On the path of the youngest and, five times a day, from the page of mini-games at any age. From five years on it starts with more parts. A puzzle on the path may bring a thing for the hero.
@@ -6798,6 +6842,52 @@
     });
   }
   try { window.ZL_puzzle = function () { meetPuzzle(run); }; } catch (e) {}   /* for the automatic checks */
+  /* ---------- the potion recipe (2.95) ----------
+     P.potion: g — brewed potions, m — mistakes, got — how many times each of the thirty was brewed, rec — its last recipe (for the diary),
+     ok — by the stage of age: how many were brewed at the first try. The age comes from the child's profile and nobody picks the
+     level: whatever the level of the path, the recipes begin with the simple ones, two good potions open the next level */
+  function potionRec() {
+    var c = P.potion && typeof P.potion === 'object' ? P.potion : (P.potion = {});
+    ['got', 'rec', 'ok'].forEach(function (k) { if (!c[k] || typeof c[k] !== 'object') c[k] = {}; });
+    c.g = c.g | 0; c.m = c.m | 0;
+    return c;
+  }
+  var POTION_STEP = 2, POTION_LEVELS = 3;
+  function potionLevel() { return Math.min(POTION_LEVELS, 1 + Math.floor((potionRec().ok[ST] | 0) / POTION_STEP)); }
+  var lastPotion = -1;
+  function pickPotion() {
+    var got = potionRec().got, all = [], left;
+    for (var i = 0; i < Potion.COUNT; i++) if (i !== lastPotion) all.push(i);
+    left = all.filter(function (i) { return !got[i]; });
+    return (lastPotion = pickOf(left.length && Math.random() < 0.85 ? left : all));
+  }
+  function runPotion(id) {
+    var he = LANG === 'he', back = S.phase, st = ST, q = Potion.make(st, potionLevel(), Math.random), n = id == null ? pickPotion() : id;
+    setPhase('potion'); Voice.stop();
+    var shown = Potion.open({ recipe: q, potion: n, fresh: !potionRec().got[n], lang: LANG, pictures: ST <= 3, reduce: reduceMotion,
+      voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); }, sound: function (k) { Sfx[k](); }, listenIcon: ICON_SPEAK,
+      closeLabel: he ? 'סְגִירָה' : 'Закрыть', listenLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', nextLabel: he ? 'הָלְאָה' : 'Дальше' });
+    settle(document.querySelector('.po-box'));
+    return shown.then(function (r) {
+      Voice.stop();
+      var c = potionRec();
+      c.m += r.errs;
+      if (r.cooked) {
+        if (!r.errs) c.ok[st] = (c.ok[st] | 0) + 1;
+        c.g++; c.got[n] = (c.got[n] | 0) + 1; c.rec[n] = Potion.pack(q);
+        /* right — brewed at the first try */
+        learn('look:potion', !r.errs); tally('look:potion', !r.errs);
+      }
+      save();
+      if (S.phase === 'potion') setPhase(back);
+      return r;
+    });
+  }
+  function meetPotion(mine) {
+    if (mine !== run) return;
+    runPotion().then(function () { if (mine === run) newTask(); });
+  }
+  try { window.ZL_potion = function (id) { var mine = run; runPotion(id).then(function () { if (mine === run) newTask(); }); }; } catch (e) {}   /* for the automatic checks */
   /* ---------- the station with a broken clock (2.89), see 079_station.js ----------
      From six years on. The child picks nothing: the task goes by the age in the profile and by P.station, which Station.grow() keeps
      (games played, level, the run of easy or hard ones). At 7:40, a rare surprise, the passengers dance to a recording. */
@@ -7038,6 +7128,13 @@
     newTask();
   }
 
+  /* 2.96: what waits in the chest at the end of a passed path. With four mistakes or fewer it is always a new thing;
+     with more it is half the time three wands, which take wrong answers away, but never on two paths in a row.
+     Wands also come when every thing is already found. Tests may set window.TROPINKA_WANDS_P */
+  function chestThing() {
+    var p = typeof window.TROPINKA_WANDS_P === 'number' ? window.TROPINKA_WANDS_P : CHEST_WANDS;
+    return S.errors <= CHEST_SLIPS || !!(P.chest && P.chest.w) || Math.random() >= p;
+  }
   function finish(mine) {
     wait(reduceMotion ? 100 : 700).then(function () {
       if (mine !== run) return;
@@ -7049,7 +7146,9 @@
         P.sinceMount++;
         P.clean = S.errors <= CLEAN_SLIPS ? P.clean + 1 : 0;
         P.perfect = S.errors === 0 ? P.perfect + 1 : 0;
-        S.found = award();
+        S.found = chestThing() ? award() : null;
+        S.wands = S.found ? 0 : WANDS_PER_CHEST;
+        P.wands += S.wands; P.chest = { w: S.wands ? 1 : 0 };
         S.mount = awardMount(S.level);
         if (S.mount) { P.clean = 0; if (S.mount.need >= CLEAN_FOR_RARE) P.perfect = 0; }
         if (ST <= 2) {
@@ -7061,7 +7160,7 @@
         } else P.passed[S.level] = (P.passed[S.level] || 0) + 1;
         if (ST > 2 && S.level === P.level && levelReady(S.level) && P.level < LEVELS) S.bossDue = true;
         P.fails[S.level] = 0;
-      } else { P.wands += WANDS_PER_CHEST; P.clean = 0; P.perfect = 0; P.fails[S.level] = (P.fails[S.level] || 0) + 1; }
+      } else { S.wands = WANDS_PER_CHEST; P.wands += S.wands; P.clean = 0; P.perfect = 0; P.fails[S.level] = (P.fails[S.level] || 0) + 1; }
       S.dayPaths = ++today().n;
       var rk = rankOf(xpOf(P));
       /* a player from before 2.28 gets the rank already earned without a celebration */
@@ -7084,7 +7183,7 @@
         Sfx.fanfare();
         endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') + (S.errors ? ' ' + effort('win') : '').replace(/^ $/, '') +
           (S.mount ? tr(' Вот это удача! В сундуке ездовое животное: ') + tr(S.mount.name) + '!'
-            : S.found ? tr(' В сундуке нашлась новая вещь: ') + tr(S.found.name) + '!' : tr(' В сундуке золотая звезда.')) +
+            : S.found ? tr(' В сундуке нашлась новая вещь: ') + tr(S.found.name) + '!' : ' ' + wandsGot(S.wands)) +
           (S.opened ? tr(' Открыт уровень ') + S.opened + (ST <= 2 ? '' : tr(': примеры до ') + levelMax(S.opened)) + '!' : ''));
       } else {
         Sfx.magic();
@@ -7118,7 +7217,7 @@
         if (pr && pr.then) asked = pr.then(done, function () { asked = null; }); else done();
       } catch (e) {}
     }
-    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'puzzle', 'station', 'tale'].indexOf(S.phase) < 0) enter(); }
+    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'puzzle', 'station', 'potion', 'tale'].indexOf(S.phase) < 0) enter(); }
     /* resolves when the browser's note no longer covers the page; at once when there is none */
     function quiet() {
       return Promise.race([Promise.resolve(asked), wait(1500)]).then(function () { return wait(Math.max(0, noteTill - Date.now())); });
@@ -7138,9 +7237,10 @@
   /* the path goes on under the exit window, so a find or the balloons may have opened there meanwhile */
   function goHome() {
     toStart();
-    var find = document.querySelector('.findbox'), balloons = document.querySelector('.bl-box .bl-close, .tl-box .tl-close, .pz-box .sc-close, .st-box .sc-close');
+    var find = document.querySelector('.findbox');
     if (find) find.remove();
-    if (balloons) balloons.click();
+    /* .sc-box is the window of the scales, the potion, the puzzles and the station */
+    Array.prototype.forEach.call(document.querySelectorAll('.bl-box .bl-close, .tl-box .tl-close, .sc-box .sc-close'), function (b) { b.click(); });
   }
   function exitAsk() {
     if (document.querySelector('.exitbox')) return;
@@ -7252,6 +7352,8 @@
     }, 3000);
   });
   Voice.onChange(updateSound);
+  /* the narrator falls silent when the tab is hidden, the tablet is locked or another app is opened */
+  document.addEventListener('visibilitychange', function () { if (document.hidden) Voice.stop(); });
 
   /* fifteen minutes without a move and the traveller goes back to the start of the forest */
   var IDLE_MS = 15 * 60 * 1000, lastMove = Date.now();

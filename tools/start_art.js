@@ -1,11 +1,11 @@
 // Картинки кнопок страницы-карты и мини-игр (2.90) → src/art/start.json. Всё собрано из живописи, которая уже есть
 // в игре: пазлы, монстрики, весы, паровоз. Дневник, шарики и кубок нарисованы здесь же.
-// node tools/start_art.js [папка для просмотра PNG]      (нужен Playwright)
+// node tools/start_art.js [папка для просмотра PNG]      (нужен Playwright); ONLY=potion рисует одну картинку, остальные не трогает
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const ART = path.join(__dirname, '..', 'src', 'art'), OUT = path.join(ART, 'start.json'), SIZE = 224;
 const read = n => { const f = process.env['ART_' + n.toUpperCase()] || path.join(ART, n + '.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; };
 const url = v => { v = Array.isArray(v) ? v[0] : v.src || v; return v.startsWith('data:') ? v : 'data:image/webp;base64,' + v; };
-const puz = Object.fromEntries(read('puzzles').map(p => [p.id, url(p.src)])), mon = read('monsters').data, sc = read('scales'), st = read('station');
+const puz = Object.fromEntries(read('puzzles').map(p => [p.id, url(p.src)])), mon = read('monsters').data, sc = read('scales'), st = read('station'), po = read('potion');
 
 /* a part of a picture 880 × 660: x, y — its corner, s — its side */
 const crop = (id, x, y, s, more) => `<svg x="0" y="0" width="240" height="240" viewBox="${x} ${y} ${s} ${s}" ${more || ''}><image href="${puz[id]}" width="880" height="660"/></svg>`;
@@ -54,12 +54,15 @@ const PICS = {
   puzzle: crop('ladybug', 130, 20, 620) + seams,
   train: st && `<g filter="url(#bl)" transform="translate(-16 -16) scale(1.134)">${crop('bees', 200, 60, 560)}</g><g filter="url(#sh)">${img(st.steam, 58, 22, 62, 48)}${img(st.steam, 98, 8, 46, 35)}
     <rect x="0" y="196" width="240" height="9" fill="#5b5f68"/><path d="M8 208h22M48 208h22M88 208h22M128 208h22M168 208h22M208 208h22" stroke="#7b4a22" stroke-width="10"/>
-    ${img(st.engine, 8, 58, 224, 136)}${img(st.bigwheel, 162, 146, 52, 52)}${img(st.bigwheel, 108, 146, 52, 52)}${img(st.wheel, 66, 160, 38, 38)}</g>`
+    ${img(st.engine, 8, 58, 224, 136)}${img(st.bigwheel, 162, 146, 52, 52)}${img(st.bigwheel, 108, 146, 52, 52)}${img(st.wheel, 66, 160, 38, 38)}</g>`,
+  /* the cauldron over the fire in the cottage, two bottles rise from it */
+  potion: `<g filter="url(#bl)" transform="translate(-16 -16) scale(1.134)"><svg x="0" y="0" width="240" height="240" viewBox="300 100 760 760"><image href="${url(po.room)}" width="1920" height="1080"/></svg></g>
+    <g filter="url(#sh)">${img(po.fire1, 40, 158, 160, 80)}${img(po.pot, 24, 84, 192, 130)}</g><g filter="url(#sh)">${img(po.b4, 34, 8, 78, 100, 'transform="rotate(-12 73 58)"')}${img(po.b14, 128, 8, 78, 100, 'transform="rotate(12 167 58)"')}</g>`
 };
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage(), old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {}, res = {};
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage({ locale: 'ru-RU' }), old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {}, res = {};
   for (const [k, v] of Object.entries(PICS)) {
-    if (!v) { if (old[k]) res[k] = old[k]; continue; } /* без станции паровоз остаётся прежним */
+    if (!v || process.env.ONLY && process.env.ONLY !== k) { if (old[k]) res[k] = old[k]; continue; } /* без станции паровоз остаётся прежним */
     await p.setContent(`<body style="margin:0"><svg id="a" xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 240 240"><defs>${soft}</defs>${v}</svg>`);
     await p.waitForTimeout(250);
     const png = await (await p.$('#a')).screenshot({ type: 'png' });

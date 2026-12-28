@@ -10,12 +10,14 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lv-')), tmp = path.join(dir, 'index.html');
   fs.writeFileSync(tmp, html.replace(mark, () => '  window.__t = function (c) { return eval(c); };\n' + mark));
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   const ok = (c, m) => { if (!c) bad.push(m); };
-  await p.addInitScript(l => { window.TROPINKA_SCALES_P = 0; try { localStorage.setItem('zl-lang', l); } catch (e) {} window.TROPINKA_BALLOONS_P = 0;
+  await p.addInitScript(l => { window.TROPINKA_SCALES_P = window.TROPINKA_POTION_P = 0; try { localStorage.setItem('zl-lang', l); } catch (e) {} window.TROPINKA_BALLOONS_P = 0;
     const S = window.speechSynthesis; if (S) S.speak = u => setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 10); }, lang);
-  await p.goto('file://' + tmp); await p.waitForTimeout(2000);
+  const web = require('http').createServer((q, r) => { if (q.url !== '/') { r.writeHead(404); return r.end(); } r.setHeader('Content-Type', 'text/html; charset=utf-8'); fs.createReadStream(tmp).pipe(r); }); await new Promise(r => web.listen(0, '127.0.0.1', r));
+  /* over http: a page opened from a file sometimes finds its storage empty after a reload in the test browser */
+  await p.goto('http://127.0.0.1:' + web.address().port + '/'); await p.waitForTimeout(2000);
   if (lang === 'he' && await p.evaluate(() => LANG !== 'he')) { await p.click('#btn-lang'); await p.waitForTimeout(1500); }
   const T = c => p.evaluate(c => window.__t(c), c);
   const shot = async n => { if (out) await p.screenshot({ path: out + '-' + lang + '-' + n + '.png' }); };
@@ -92,6 +94,6 @@ const fs = require('fs'), os = require('os'), path = require('path');
   res.old = await T('(function () { var keep = P, o = JSON.parse(JSON.stringify(blank())); delete o.small; o.passed = { 1: 7 }; o.prog = { "look:color": { p: 100, r: 0, w: 0 } }; ST = 1; P = clean(o); var r = [topLevel(), passedAt(1), smallPct(1)]; P = keep; setStage(); return r; })()');
   ok(res.old.join() === '1,7,8', 'old save');
   console.log(JSON.stringify({ errs, bad, res }, null, 1));
-  await b.close(); fs.rmSync(dir, { recursive: true });
+  await b.close(); web.close(); fs.rmSync(dir, { recursive: true });
   if (errs.length || bad.length) process.exit(1);
 })();

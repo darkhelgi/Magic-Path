@@ -31,6 +31,7 @@ button { font-family: inherit; }
 #app {
   height: 100%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a long name in the bar must not push the page wider than the screen */
   grid-template-rows: auto minmax(150px, 40%) minmax(0, 1fr);
 }
 
@@ -72,6 +73,10 @@ button { font-family: inherit; }
   .brand { display: none; }
   .steps .long { display: none; }
   .steps .short { display: inline; }
+}
+@media (max-width: 640px) {
+  .steps { display: block; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: .95rem; }
+  .bar .tool { padding: 0 10px; }
 }
 .tool {
   display: inline-flex;
@@ -315,6 +320,28 @@ table.week th { color: var(--mist); font-weight: 500; }
   .write-side { justify-items: center; }
   .write-side .question, .write-side .feedback { text-align: center; }
 }
+/* a phone held upright: the task, then the sample beside the pad, then the buttons, all in sight at once */
+@media (max-width: 640px) and (orientation: portrait) {
+  .write { grid-template-columns: 1fr auto auto 1fr; gap: 8px 6px; }
+  .write-side { display: contents; }
+  .write-side :is(h2, .question, .row, .feedback) { grid-column: 1 / -1; }
+  .write-side h2 { order: 1; font-size: 1.9rem; }
+  .write-side .question { order: 2; line-height: 1.25; }
+  .sample { order: 3; grid-column: 2; min-width: 0; padding: 4px 10px; font-size: 3.4rem; }
+  .write .pad { order: 4; grid-column: 3; width: min(30vh, 56vw); height: min(30vh, 56vw); }
+  .write .pad:first-child:not(:has(+ .write-side .sample)) { grid-column: 1 / -1; }
+  .write-side .row { order: 5; flex-wrap: nowrap; justify-content: center; margin-top: 4px; }
+  .write-side .row .go { min-height: 56px; padding: 0 26px; font-size: 1.4rem; }
+  .write-side .row .listen { width: 56px; min-height: 56px; padding: 0; justify-content: center; }
+  .write-side .row .listen span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the picture is enough, the word stays for a screen reader */
+  .write-side .row #btn-erase { min-height: 56px; }
+  .write-side .feedback { order: 6; min-height: 0; font-size: 1.1rem; }
+}
+@media (max-width: 640px) and (max-height: 700px) and (orientation: portrait) { #app[data-phase="monster"]:has(.write) { grid-template-rows: auto 27% minmax(0, 1fr); } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .write .pad { width: min(50vh, 300px); height: min(50vh, 300px); }
+  .write-side { gap: 8px; } .write-side .row > button { min-height: 56px; }
+}
 .feedback { min-height: 1.6em; margin: 0; text-align: center; font-size: 1.3rem; font-weight: 500; }
 @keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
 @keyframes glow { 50% { box-shadow: 0 7px 0 #b98f1c, 0 0 0 14px rgba(255, 211, 77, .18); } }
@@ -490,6 +517,8 @@ html[lang="he"] .findbox .fword, .findbox .fword:lang(he) { min-height: 84px; fo
 }
 .pick.is-text { background: rgba(180, 210, 198, .08); }
 .pick canvas { display: block; width: 100%; height: 100%; }
+/* the tile that takes a hat or a thing off (2.96) */
+.pick .pnone { display: block; width: 60%; height: 60%; margin: auto; fill: none; stroke: #8aa595; stroke-width: 4; stroke-linecap: round; }
 .pick.is-text { width: auto; height: 48px; padding: 0 16px; font-size: 1.05rem; font-weight: 500; }
 .pick.is-wide { width: 150px; height: 104px; }
 .pick.is-shape { width: 108px; height: 108px; }
@@ -598,7 +627,7 @@ html[lang="he"] .findbox .fword, .findbox .fword:lang(he) { min-height: 84px; fo
   font: 700 1.2rem var(--font-body);
   font-variant-numeric: tabular-nums;
 }
-#btn-parents { touch-action: none; -webkit-touch-callout: none; }
+#btn-parents { font-variant-numeric: tabular-nums; touch-action: none; -webkit-touch-callout: none; }
 .tool.is-holding {
   border-color: var(--firefly);
   background: linear-gradient(to right, rgba(255, 211, 77, .4) 50%, transparent 50%) 100% 0 / 200% 100%;
@@ -676,6 +705,6 @@ html[lang="he"] .findbox .fword, .findbox .fword:lang(he) { min-height: 84px; fo
 }
 @media (prefers-reduced-motion: reduce) {
   .answer.is-wrong, .answer.is-answer { animation: none; }
-  .tool.is-holding { animation: none; background: rgba(255, 211, 77, .25); }
+  .tool.is-holding { animation: none; background: linear-gradient(rgba(255, 211, 77, .25), rgba(255, 211, 77, .25)); }
 }
   .copy{position:fixed;right:10px;bottom:6px;margin:0;font-size:11px;opacity:.75;color:inherit;pointer-events:none;z-index:5}

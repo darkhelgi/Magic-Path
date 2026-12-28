@@ -98,6 +98,7 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   const parents = async () => {
     await p.run(() => { const b = document.getElementById('btn-parents'); ['pointerdown', 'mousedown'].forEach(t => b.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, isPrimary: true, button: 0 }))); });
     await p.seen('#acc-pass'); await p.run(() => { const b = document.getElementById('btn-parents'); ['pointerup', 'mouseup'].forEach(t => b.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, isPrimary: true, button: 0 }))); });
+    await wait(600); /* since 2.98 clicks are not heard for 350 ms after the press is let go */
     await p.fill('#acc-pass', 'secret77'); await p.click('#acc-form .is-main'); await p.click('#ptab-family');
   };
   const note = () => p.run(() => document.getElementById('backup-note').textContent);
@@ -112,7 +113,7 @@ const start = () => sh('am start -W -n ' + APP + '/com.magicpath.game.MainActivi
   await back(); ok(!await p.see('#parents') && inFront(), 'back closes the parents page');
 
   /* away and back; the system stops the app; leaving */
-  sh('input keyevent 3'); await wait(1500); ok(!inFront(), 'the home button leaves the app'); start(); await wait(1500);
+  sh('input keyevent 3'); const t1 = Date.now(), left = await until(() => !inFront(), 'the home screen', 15000); ok(left, 'the home button leaves the app after ' + (Date.now() - t1) + ' ms'); start(); await wait(1500);
   ok(inFront() && await p.run(() => document.getElementById('app').getAttribute('data-phase')) === 'play', 'the path waits for the child');
   p.close(); const errs = p.errs.slice(); sh('am force-stop ' + APP); start(); p = await page();
   ok(await until(() => p.run(() => { const q = document.getElementById('panel'); return !!q && /K/.test(q.textContent) && !document.getElementById('acc-new'); }), 'the player'), 'the player is there after the app was stopped');

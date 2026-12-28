@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), path = require('path');
   const [file, lang, out] = process.argv.slice(2), bad = [], errs = [], ok = (c, m) => { if (!c) bad.push(m); };
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), url = 'file://' + path.resolve(file);
   async function dev(init) {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true }), p = await ctx.newPage();
+    const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 }, acceptDownloads: true }), p = await ctx.newPage();
     p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
     await ctx.route(/supabase\.co/, r => r.abort());
     await p.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); });

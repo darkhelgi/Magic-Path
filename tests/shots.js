@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 (async () => {
   const [file, lang, out] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const p = await (await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(l => { if (l === 'he') localStorage.setItem('zl-lang', 'he'); }, lang);
   await p.goto(/^(https?|file):/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);

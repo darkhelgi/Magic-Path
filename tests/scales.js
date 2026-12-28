@@ -6,10 +6,10 @@ const { chromium } = require('playwright');
 (async () => {
   const [file, lang, age, out, level, width, height, how] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ viewport: { width: +(width || 1280), height: +(height || 800) } });
+  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: +(width || 1280), height: +(height || 800) } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => {
-    window.TROPINKA_SCALES_P = 1; window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_GEO_P = 0; window.__said = [];
+    window.TROPINKA_SCALES_P = 1; window.TROPINKA_POTION_P = 0; window.TROPINKA_BALLOONS_P = 0; window.TROPINKA_GEO_P = 0; window.__said = [];
     const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); };
   });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(1500);

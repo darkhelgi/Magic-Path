@@ -17,6 +17,7 @@
 <style id="method-css">@@INLINE css/70_method.css@@</style>
 <style id="parents-css">@@INLINE css/80_parents.css@@</style>
 <style id="scales-css">@@INLINE css/80_scales.css@@</style>
+<style id="potion-css">@@INLINE css/84_potion.css@@</style>
 <style id="tales-css">@@INLINE css/82_tales.css@@</style>
 <style id="station-css">@@INLINE css/81_station.css@@</style>
 <style id="diary-css">@@INLINE css/83_diary.css@@</style>
@@ -107,6 +108,7 @@
 <script id="windows-bridge">@@INLINE js/083_windows.js@@</script>
 <script id="account-pass">@@INLINE js/079_account.js@@</script>
 <script id="scales">@@INLINE js/079_scales.js@@</script>
+<script id="potion">@@INLINE js/079_potion.js@@</script>
 <script id="puzzle">@@INLINE js/079_puzzle.js@@</script>
 <script id="station">@@INLINE js/079_station.js@@</script>
 <script id="tales">@@INLINE js/079_tales.js@@</script>
@@ -116,16 +118,19 @@
 <script id="html2canvas">@@INLINE js/vendor/html2canvas-pro.min.js@@</script>
 <script id="bug">@@INLINE js/080_bug.js@@</script>
 <script id="ratename">@@INLINE js/081_ratename.js@@</script>
-<script type="application/octet-stream" id="voice-pack">@@VOICEPACK@@</script>
 
 <!-- before the game: a child who comes back lands on this page at once -->
 <script type="application/json" id="art-start">@@INLINE art/start.json@@</script>
 <script>@@INLINE js/08_main.js@@</script>
+<!-- after the game: 38 MB of the narrator's voice must not hold up the first page and its buttons -->
+<script type="application/octet-stream" id="voice-pack">@@VOICEPACK@@</script>
+<script>MyVoice.ready();</script>
 <script type="application/json" id="art-cave">@@INLINE art/cave.json@@</script>
 <script type="application/json" id="art-forest">@@INLINE art/forest.json@@</script>
 <script type="application/json" id="art-hero">@@INLINE art/hero.json@@</script>
 <script type="application/json" id="art-monsters">@@INLINE art/monsters.json@@</script>
 <script type="application/json" id="art-mountain">@@INLINE art/mountain.json@@</script>
+<script type="application/json" id="art-potion">@@INLINE art/potion.json@@</script>
 <script type="application/json" id="art-puzzles">@@INLINE art/puzzles.json@@</script>
 <script type="application/json" id="art-scales">@@INLINE art/scales.json@@</script>
 <script type="application/json" id="art-station">@@INLINE art/station.json@@</script>

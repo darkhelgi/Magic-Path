@@ -9,13 +9,13 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **2.92** (все страницы в одном стиле: старая бумага на фоне нарисованного леса). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **3.3** (исправления после полного аудита: старт, телефоны, окна мини-игр). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
 ## Как устроен репозиторий
 
-Игра — **один HTML-файл** (~34 МБ, внутри весь код, шрифты и картинки), его можно открыть без интернета.
+Игра — **один HTML-файл** (~110 МБ, внутри весь код, шрифты и картинки), его можно открыть без интернета.
 В репозитории этот файл разложен на части, чтобы было видно, что меняется от версии к версии:
 
 ```
@@ -37,6 +37,7 @@ src/
   js/079_lullaby.js  колыбельная из альбома сказок: слова по секундам песни, картинки куплетов
   js/079_diary.js    дневник приключений: книга с закладками «Монстрики» и «Зелья» (зелья появятся вместе с window.Potion)
   js/079_scales.js   мини-игра «Сундук с весами»: задания по возрасту и окошко с весами
+  js/079_potion.js   мини-игра «Рецепт зелья»: 30 зелий, рецепты по возрасту, домик волшебницы
   js/079_puzzle.js   пазлы для 3–4 лет: когда добавлять части, как резать картинку, окошко (картинки собирает tools/puzzle_art.py)
   js/079_station.js  мини-игра «Станция»: стрелки часов на нужное время, поезда, танец в 7:40 (песня song/740.mp3)
   js/081_ratename.js имена для общего рейтинга: два списка слов на двух языках (новые слова только в конец)
@@ -49,7 +50,7 @@ src/
   css/              шрифты, основной стиль, стили возраста, званий и шариков; первая страница с картой в 94_home.css; общий вид всех страниц («Бумага») в 97_paper.css, он стоит последним
   art/splash.webp   заставка первой страницы (метка @@IMAGE путь@@); раскладка в css/95_splash.css
   song/*.mp3        песни-сказки про цифры 1–6 и колыбельная sleep.mp3 (метка @@SOUND путь@@)
-  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, станция и поезд (station.json), значки первой страницы (start.json), карта уровней (map.webp), сказки (tales.json), колыбельная (lullaby.json)
+  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, домик волшебницы и бутылочки (potion.json), станция и поезд (station.json), значки первой страницы (start.json), карта уровней (map.webp), сказки (tales.json), колыбельная (lullaby.json)
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 tools/start_art.js  значки первой страницы и мини-игр из живописи игры → src/art/start.json
 tools/paper_art.py  лист бумаги и фон страниц → src/art/paper.webp, world.webp (нужны numpy и Pillow)
@@ -82,6 +83,7 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 ```
 node tests/splash.js dist/index.html ru shots/splash          # заставка первой страницы: форма не закрывает детей и пещеру (ru или he)
 node tests/pause.js dist/index.html ru 3                      # новое задание полсекунды не принимает ответа
+node tests/lang.js dist/index.html                            # язык нового игрока по браузеру, выбранный кнопкой язык остаётся
 node tests/exit.js dist/index.html ru shots/exit              # окно выхода и возврат на заглавный экран
 node tests/tasks.js src/js                                   # генерация заданий, без браузера
 node tests/bot.js dist/index.html 1280 800 ru 60 shots/ru     # бот играет 60 секунд (ru или he)
@@ -97,8 +99,11 @@ node tests/consent.js dist/index.html ru                     # первый эк
 node tests/saves.js dist/index.html ru                       # сохранения: нет места, повреждённая запись, запасная копия (ru или he)
 node tests/drill.js dist/index.html he 7 shots/drill      # трудная буква иврита: игра с шариками
 node tests/scales.js dist/index.html ru 7 shots/scales         # сундук с весами (ru или he, возраст 3–8)
+node tests/potion.js dist/index.html ru 7 shots/potion         # рецепт зелья (ru или he, возраст 5–8, потом уровень, ширина, высота, drag); WALK=1 доходит до домика по тропинке
 node tests/home.js dist/index.html ru shots/home              # первая страница: карта, полка, мини-игры на семи размерах экрана (ru или he)
+node tests/hold.js dist/index.html ru shots/hold              # кнопка «Родителям»: удержание мышью, пальцем и клавишей на шести экранах (ru или he)
 node tests/board.js dist/index.html ru shots/board            # доска героев: все дети нарисованы и каждый в своей одежде (ru или he)
+node tests/focus.js dist/index.html ru shots/focus            # рамка выбранного поля или кнопки нигде не обрезана: все страницы и окна клавишей Tab (ru или he; дальше экраны tablet,phone,lying)
 node tests/puzzle.js dist/index.html ru 3 shots/puzzle         # пазлы: правила роста, пять пазлов подряд пальцем и касаниями (ru или he, возраст 3–4; дальше ширина, высота, число частей)
 node tests/station_path.js dist/index.html ru 7 shots/station  # станция со сломанными часами на тропинке, рост уровня и 7:40 (ru или he, возраст 7 или 8; дальше ширина, высота)
 node tests/answers.js dist/index.html 1280 800 ru 3 shots/answers  # размер цифр и букв на кнопках ответов (ширина, высота, язык, возраст)
@@ -115,6 +120,9 @@ node tests/android.js <файл .apk>                             # само п�
 
 Первого игрока игра создаёт только после аккаунта родителя. Тесты делают его строкой `await require('./parent')(p);`
 перед вводом имени: аккаунт остаётся в браузере теста, на сервер ничего не уходит.
+
+Без выбранного языка игра открывается на языке браузера, поэтому тесты открывают страницу с `locale: 'ru-RU'`,
+а иврит включают сами.
 
 Вместо пути к файлу ботам можно дать адрес, например `http://localhost:8000/`.
 

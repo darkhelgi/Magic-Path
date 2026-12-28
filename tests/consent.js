@@ -8,7 +8,7 @@ async function run(part) {
   const dump = async () => (await fetch(url + '/__dump', key)).json(), last = [];
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   async function dev(seed, stats, l) {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); p.setDefaultTimeout(9000); last.push(p);
+    const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); p.setDefaultTimeout(9000); last.push(p);
     p.on('pageerror', e => errs.push(String(e).slice(0, 300))); p.sent = 0; p.on('request', r => { if (/rpc\/tropinka_stat$/.test(r.url())) p.sent++; });
     await p.addInitScript(u => { window.TROPINKA_CLOUD_URL = u; window.TROPINKA_CLOUD_KEY = 'test'; Element.prototype.requestFullscreen = () => Promise.reject(new Error('off')); }, url);
     await p.goto('file://' + path.resolve(file)); await p.waitForSelector('#acc-new');

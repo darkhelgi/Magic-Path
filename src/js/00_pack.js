@@ -47,15 +47,16 @@ var Pack = (function () {
     if (!parsed()) { if (!held) { held = true; whenParsed().then(next); } return; }
     while (busy < AT_ONCE && queue.length) { busy++; queue.shift().go(); }
   }
-  /* one file; first: before those that wait */
-  function file(f, first) {
+  function stand(j) { for (var i = 0; i < queue.length && queue[i].rank >= j.rank; i++); queue.splice(i, 0, j); }
+  /* one file; rank: 2 the child waits for it, 1 the path will need it soon, 0 in its turn */
+  function file(f, rank) {
     var j = jobs[f[0]];
     if (j) {
-      var i = first ? queue.indexOf(j) : -1;
-      if (i > 0) { queue.splice(i, 1); queue.unshift(j); }
+      var i = rank > j.rank ? queue.indexOf(j) : -1;
+      if (i >= 0) { queue.splice(i, 1); j.rank = rank; stand(j); }
       return j.done;
     }
-    j = jobs[f[0]] = {};
+    j = jobs[f[0]] = { rank: rank };
     j.done = new Promise(function (ok) {
       j.go = function () {
         cache().then(function (c) { return c && c.match(DIR + f[0]); }).then(function (r) { return r && r.arrayBuffer(); }).catch(function () { return null; })
@@ -63,7 +64,7 @@ var Pack = (function () {
           .then(function (ab) { busy--; delete jobs[f[0]]; ok(ab); next(); });
       };
     });
-    if (first) queue.unshift(j); else queue.push(j);
+    stand(j);
     next();
     return j.done;
   }
@@ -82,13 +83,14 @@ var Pack = (function () {
   /* it can be taken at once */
   function ready(id) { return !!got[id] || !!given[id] || (!MODS && standing(id)); }
   /* a promise that the pack has come; without the internet it waits until there is one */
-  function need(id) {
+  function need(id, now) {
     if (ready(id)) return Promise.resolve();
     if (!MODS) return whenHere(id);
     if (!MODS[id]) return Promise.reject(new Error('no pack ' + id));
-    if (!asked[id]) {
+    if (asked[id]) { if (now) MODS[id].forEach(function (f) { if (jobs[f[0]]) file(f, 2); }); }
+    else {
       asked[id] = Promise.all(MODS[id].map(function (f) {
-        return file(f, true).then(function (ab) { return /\.json$/.test(f[0]) ? JSON.parse(new TextDecoder().decode(ab)) : ab; });
+        return file(f, now ? 2 : 1).then(function (ab) { return /\.json$/.test(f[0]) ? JSON.parse(new TextDecoder().decode(ab)) : ab; });
       })).then(function (parts) { got[id] = parts; delete asked[id]; });
     }
     return asked[id];
@@ -115,7 +117,7 @@ var Pack = (function () {
     if (!MODS) {
       return whenHere(id).then(function () { var el = document.getElementById(id), t = el ? el.textContent.trim() : ''; return t ? f(binary(t)) : null; });
     }
-    return Promise.all((MODS[id] || []).map(function (q) { return file(q).then(f); }));
+    return Promise.all((MODS[id] || []).map(function (q) { return file(q, 0).then(f); }));
   }
   /* quietly fetch what is not in the store yet, in this order, and then drop the files of older versions */
   function keep(ids) {
@@ -127,7 +129,7 @@ var Pack = (function () {
         l.forEach(function (r) { here[r.url.slice(r.url.lastIndexOf('/') + 1)] = r; });
         Object.keys(MODS).forEach(function (id) { MODS[id].forEach(function (f) { live[f[0]] = 1; }); });
         var miss = []; ids.forEach(function (id) { (MODS[id] || []).forEach(function (f) { if (!here[f[0]]) miss.push(f); }); });
-        function lane() { return miss.length ? file(miss.shift()).then(lane) : null; }
+        function lane() { return miss.length ? file(miss.shift(), 0).then(lane) : null; }
         return Promise.all([lane(), lane(), lane()]).then(function () {
           Object.keys(here).forEach(function (n) { if (!live[n]) c.delete(here[n]); });
         });

@@ -6801,7 +6801,7 @@
         over = true; clearTimeout(show); clearTimeout(give); if (box) box.remove();
         ok(here && mine === run && S.phase === back);
       }
-      Promise.all(ids.map(Pack.need)).then(function () { end(true); }, function () { end(false); });
+      Promise.all(ids.map(function (id) { return Pack.need(id, true); })).then(function () { end(true); }, function () { end(false); });
     }).then(function (here) { return here ? play() : none; });
   }
   /* own: from the page of mini-games, without a gift */

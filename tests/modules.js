@@ -50,7 +50,7 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
   const kept = p => p.evaluate(async () => (await (await caches.open('tropinka-modules')).keys()).map(r => r.url.split('/').pop()));
   let tales = true; /* the language has them */
   /* everything this language needs is in the store */
-  const need = m => Object.keys(m).filter(k => k !== 'voice-' + (he ? 'ru' : 'he') && !(he && /^song-(\d|sleep)$|lullaby/.test(k) || !he && /^song-he/.test(k) || !tales && /tales/.test(k)));
+  const need = m => Object.keys(m).filter(k => k !== 'voice-' + (he ? 'ru' : 'he') && !(he && /^song-(\d|sleep)$/.test(k) || !he && /^song-he/.test(k) || !tales && /tales/.test(k)));
   const all = async (p, m, what) => {
     const want = need(m).reduce((l, k) => l.concat(m[k].map(f => f[0])), []);
     for (let i = 0; i < 240; i++) { const k = await kept(p); if (want.every(n => k.includes(n))) return k; await p.waitForTimeout(250); }
@@ -104,14 +104,14 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
     await p.waitForSelector('.pk-box', { state: 'detached', timeout: 12000 }).catch(() => bad.push('path: the game does not give way')); told.gaveWay = Date.now() - t0;
     await p.waitForTimeout(800); if (await T(p, 'S.phase') !== 'play') bad.push('path: no next task, phase ' + await T(p, 'S.phase'));
     await T(p, 'toStart()'); shut = false; await p.evaluate(() => window.dispatchEvent(new Event('online')));
-    for (const [g, call] of [['scales', 'runScales(true)'], ['puzzle', 'puzzleTime()'], ['potion', 'runPotion(null,true)'], ['station', 'runStation(null,true)']].concat(!tales ? [] : he ? [['tale', 'runTale("3",true)']] : [['tale', 'runTale("3",true)'], ['lullaby', 'runLullaby()']])) {
+    for (const [g, call] of [['scales', 'runScales(true)'], ['puzzle', 'puzzleTime()'], ['potion', 'runPotion(null,true)'], ['station', 'runStation(null,true)']].concat(!tales ? [] : [['tale', 'runTale("3",true)'], ['lullaby', 'runLullaby()']])) {
       await T(p, 'void ' + call); await p.waitForSelector(box, { timeout: 30000 }).catch(() => bad.push(g + ': did not open')); await p.waitForTimeout(500); await shot(p, g);
       const broken = await p.evaluate(s => [...document.querySelectorAll(s)].flatMap(e => [...e.querySelectorAll('img')]).filter(i => i.complete && !i.naturalWidth && i.getAttribute('src')).length, box); if (broken) bad.push(g + ': ' + broken + ' broken pictures');
       await T(p, 'goHome()'); await p.waitForTimeout(400);
       if (await p.$(box)) bad.push(g + ': does not close');
     }
     if (tales) { await p.click('#btn-tales'); await p.waitForSelector('.tcard', { timeout: 20000 }).catch(() => bad.push('the album did not open')); await p.waitForTimeout(400); await shot(p, 'album'); }
-    if (!he) { await T(p, 'void Song.play("1",0).then(function(r){window.__song=r})'); await p.waitForFunction(() => window.__song !== undefined, null, { timeout: 15000 }).catch(() => {}); if (await p.evaluate(() => window.__song) !== true) bad.push('the song does not play'); }
+    { await T(p, 'void Song.play(songOf("1"),0).then(function(r){window.__song=r})'); await p.waitForFunction(() => window.__song !== undefined, null, { timeout: 15000 }).catch(() => {}); if (await p.evaluate(() => window.__song) !== true) bad.push('the song does not play'); }
     how = () => null; await c.close();
   }
   /* 5. a public network answers with its own page, the line breaks: the files come later and nothing wrong is kept */

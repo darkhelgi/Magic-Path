@@ -57,7 +57,7 @@ var Desktop = (function () {
       }, 300);
     });
   }
-  /* 3.7: first the pictures, songs and phrases that have changed, then a small installer without them. If anything
+  /* 3.8: first the pictures, songs and phrases that have changed, then a small installer without them. If anything
      goes wrong on the way, the whole installer is downloaded, as before */
   function load(light) {
     var ch = new T.Channel();

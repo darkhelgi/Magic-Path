@@ -3,7 +3,7 @@
    On the site the page is small and a pack is a few files in m/, each named by its contents: TROPINKA_MODULES says which.
    A file once fetched is kept by the browser (CacheStorage), so after an update only the files that changed are fetched:
    tools/build.py cuts the packs so that a new picture or a new phrase changes one small file.
-   The Windows program (3.7) has the page of the site inside. Its full installer brings m/ too; an update is a light installer
+   The Windows program (3.8) has the page of the site inside. Its full installer brings m/ too; an update is a light installer
    without m/ (TROPINKA_LIGHT), and before it is put in, stock() gathers every file of the new version in the browser's store. */
 var Pack = (function () {
   'use strict';

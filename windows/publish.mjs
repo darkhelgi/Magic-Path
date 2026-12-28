@@ -2,8 +2,8 @@
 //   Magic-Path_<версия>_setup.exe  то, что ставит автообновление
 //   Magic-Path-setup.exe           тот же файл под постоянным именем, для ссылки на скачивание
 //   latest.json                    какая версия последняя и её подпись; программа читает его при запуске
-//   Magic-Path_<версия>_light.exe и light.json  то же, но без картинок, песен и голоса: их программа с версии 3.7
-//                                  берёт у себя, а изменившиеся скачивает с сайта. Версии до 3.7 знают только latest.json
+//   Magic-Path_<версия>_light.exe и light.json  то же, но без картинок, песен и голоса: их программа с версии 3.8
+//                                  берёт у себя, а изменившиеся скачивает с сайта. Версии до 3.8 знают только latest.json
 // Запуск: node windows/publish.mjs <папка с *-setup.exe и .sig, внутри папка light с такими же> <куда>
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

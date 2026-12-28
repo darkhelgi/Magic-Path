@@ -1,5 +1,4 @@
 
-/* the game is one file: its pictures sit in the JSON blocks at the end of the page */
 var ZLS = (function () {
   /* saves belong to the folder the game file sits in (2.26): a game unpacked into a new folder starts with no players,
      a new version put into the same folder keeps them. Files opened from disk share one browser storage, so the folder
@@ -38,34 +37,5 @@ var ZLS = (function () {
       keys.forEach(function (k2) { s.setItem(P + k2.slice(OLD.length), s.getItem(k2)); });
       return keys.length > 0;
     }
-  };
-})();
-(function () {
-  var ids = {"art/cave.json": "art-cave", "art/forest.json": "art-forest", "art/hero.json": "art-hero", "art/monsters.json": "art-monsters", "art/mountain.json": "art-mountain"}, cache = {}, real = window.fetch ? window.fetch.bind(window) : null;
-  /* a pack is read once; its text is then dropped from the page so it does not sit in memory twice */
-  function read(id) {
-    if (cache[id]) return cache[id];
-    var el = document.getElementById(id); if (!el) return null;
-    cache[id] = JSON.parse(el.textContent); el.parentNode.removeChild(el);
-    return cache[id];
-  }
-  /* while the child types a name, the packs are read one by one in quiet moments, so the path opens without a pause */
-  function ahead() {
-    var order = ['art-hero', 'art-forest', 'art-monsters', 'art-mountain', 'art-cave'], i = 0;
-    var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 200); };
-    function next() { if (i >= order.length) return; read(order[i++]); setTimeout(function () { idle(next, { timeout: 2000 }); }, 300); }
-    setTimeout(function () { idle(next, { timeout: 2000 }); }, 800);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ahead); else ahead();
-  window.fetch = function (u) {
-    var id = typeof u === 'string' && ids[u];
-    if (!id) return real ? real.apply(null, arguments) : Promise.reject(new Error('offline'));
-    return new Promise(function (ok, no) {
-      function go() {
-        if (!read(id)) { no(new Error('missing ' + id)); return; }
-        ok({ ok: true, status: 200, json: function () { return Promise.resolve(cache[id]); } });
-      }
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);
-    });
   };
 })();

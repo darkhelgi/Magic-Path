@@ -144,15 +144,10 @@ var Station = (function () {
   var PART = 16; /* beats of one speed */
   function timeOf(b) { for (var i = 0, t = 0; ; i++) { var v = 60 / TUNE.bpm[i]; if (b <= PART || i === TUNE.bpm.length - 1) return t + b * v; t += PART * v; b -= PART; } }
   function beatOf(s) { for (var i = 0, b = 0; ; i++) { var d = PART * 60 / TUNE.bpm[i]; if (s <= d || i === TUNE.bpm.length - 1) return b + s * TUNE.bpm[i] / 60; s -= d; b += PART; } }
-  /* the recording from the page: <script id="song-740"> with base64 of the mp3 -> a promise of an AudioBuffer or null */
+  /* the recording (the pack song-740, an mp3) -> a promise of an AudioBuffer or null */
   function song(ac) {
-    return new Promise(function (ok) {
-      var n = document.getElementById('song-740'), b, u, i;
-      if (!n || !ac) { ok(null); return; }
-      b = atob(n.textContent.trim()); u = new Uint8Array(b.length);
-      for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-      ac.decodeAudioData(u.buffer, ok, function () { ok(null); });
-    });
+    if (!ac || !Pack.has('song-740')) return Promise.resolve(null);
+    return Pack.bytes('song-740').then(function (b) { return new Promise(function (ok) { ac.decodeAudioData(b, ok, function () { ok(null); }); }); });
   }
   /* rec: the recording, if it is ready; -> { beat(): where the dance is now, stop() } */
   function music(ac, out, rec) {
@@ -189,7 +184,7 @@ var Station = (function () {
      The pictures are Oleg's (Nano Banana sheets S-1 … S-4 cut by cut_station.py): src/art/station.json holds for every part
      src and box [x, y, w, h] in units of the game around its joint; for the cars "holes" (the windows), for the clock "face" (the radius of the pale face). */
   var ART = null;
-  function art() { if (!ART) { var n = document.getElementById('art-station'); ART = n ? JSON.parse(n.textContent) : {}; } return ART; }
+  function art() { if (!ART) ART = Pack.json('art-station'); return ART; }
   /* every picture stands once in <defs>, the scene only refers to it; of the later trains only the one that comes is needed */
   function defs(train) { var a = art(); return '<defs>' + Object.keys(a).filter(function (n) { return a[n].box && (!/^\w-/.test(n) || n.slice(0, 2) === train); }).map(function (n) { var b = a[n].box; return '<image id="st-p-' + n + '" href="' + a[n].src + '" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>'; }).join('') + '</defs>'; }
   function pic(n, attr) { return '<use href="#st-p-' + n + '"' + (attr ? ' ' + attr : '') + '/>'; }

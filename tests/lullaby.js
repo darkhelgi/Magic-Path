@@ -1,18 +1,20 @@
 // The lullaby in the album of tales (2.74): open from the start; the song sounds, pictures and lines follow its clock, any verse can be skipped.
-// node tests/lullaby.js dist/index.html [shots/lull] [width] [height]
+// [LANG_=he] node tests/lullaby.js dist/index.html [shots/lull] [width] [height]
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 (async () => {
-  const [file, out, width, height] = process.argv.slice(2);
+  const [file, out, width, height] = process.argv.slice(2), he = process.env.LANG_ === 'he';
+  /* seconds of the song: before the last firefly, the first star, the last star, the end; the second line of the first verse */
+  const [FLIES, STAR, STARS, END, SECOND] = he ? [158, 165.5, 172.8, 232.5, 'מִי עוֹד לֹא הָלַךְ לִישֹׁן?'] : [146.5, 155, 161, 214, 'Тихо в сказочном лесу.'];
   const html = fs.readFileSync(file, 'utf8'), mark = '  if (hot && hot.ready) hot.ready(boot);';
   if (html.split(mark).length !== 2) throw new Error('hook place not found');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-')), tmp = path.join(dir, 'index.html');
   fs.writeFileSync(tmp, html.replace(mark, () => '  window.__t = function (c) { return eval(c); };\n' + mark));
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  const p = await b.newPage({ locale: 'ru-RU', viewport: { width: +(width || 1280), height: +(height || 800) }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true });
+  const p = await b.newPage({ locale: he ? 'he-IL' : 'ru-RU', viewport: { width: +(width || 1280), height: +(height || 800) }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   const ok = (c, m) => { if (!c) bad.push(m); };
-  await p.addInitScript(() => { try { localStorage.setItem('zl-lang', 'ru'); localStorage.setItem('zl-myvoice', 'off'); } catch (e) {} });
+  await p.addInitScript(l => { try { localStorage.setItem('zl-lang', l); localStorage.setItem('zl-myvoice', 'off'); } catch (e) {} }, he ? 'he' : 'ru');
   await p.goto('file://' + tmp); await p.waitForTimeout(1500);
   const T = c => p.evaluate(c => window.__t(c), c), shot = async n => { if (out) await p.screenshot({ path: out + '-' + n + '.png' }); };
   await require('./parent')(p);
@@ -35,15 +37,15 @@ const fs = require('fs'), os = require('os'), path = require('path');
   /* the fireflies and the stars come out in their time */
   const at = async s => { await T(`(function () { var f = Song.play; Song.play = function (d) { Song.play = f; return f(d, ${s}); }; })()`); await p.click('.tl-listen'); };
   const lit = q => p.evaluate(q => document.querySelectorAll(q).length, q);
-  await at(146.5); await p.waitForFunction(() => document.querySelectorAll('.ll-fly.is-on').length === 8, null, { timeout: 9000 }); await p.waitForTimeout(2000); await shot('8');
-  await at(155); await p.waitForFunction(() => document.querySelectorAll('.ll-star.is-on').length === 1, null, { timeout: 5000 }); ok(await lit('.ll-star') === 9, 'nine stars');
-  await at(161); await p.waitForFunction(() => document.querySelectorAll('.ll-star.is-on').length === 9, null, { timeout: 5000 }); await p.waitForTimeout(800); await shot('9');
+  await at(FLIES); await p.waitForFunction(() => document.querySelectorAll('.ll-fly.is-on').length === 8, null, { timeout: 9000 }); await p.waitForTimeout(2000); await shot('8');
+  await at(STAR); await p.waitForFunction(() => document.querySelectorAll('.ll-star.is-on').length === 1, null, { timeout: 5000 }); ok(await lit('.ll-star') === 9, 'nine stars');
+  await at(STARS); await p.waitForFunction(() => document.querySelectorAll('.ll-star.is-on').length === 9, null, { timeout: 5000 }); await p.waitForTimeout(800); await shot('9');
   /* at the end it closes by itself, back into the album; closed by hand, the song stops */
-  await at(214); await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 12000 }); ok(await p.$('.tgrid') && await T('Song.time()') < 0, 'the end');
+  await at(END); await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 12000 }); ok(await p.$('.tgrid') && await T('Song.time()') < 0, 'the end');
   await p.waitForTimeout(300); await p.click('[data-tale="sleep"]'); await p.waitForFunction(() => window.__t('Song.time() > 0.5'), null, { timeout: 20000 });
   await p.click('.tl-close'); await p.waitForTimeout(300); ok(!await p.$('.tl-box') && await T('Song.time()') < 0, 'the song goes on after closing');
   /* with the sound off the pictures go on by a clock */
-  await T('muted = true'); await p.click('[data-tale="sleep"]'); await p.waitForTimeout(400); await p.click('.tl-next'); await p.waitForTimeout(3500);
-  ok(await T('Song.time()') < 0 && await p.evaluate(() => document.querySelector('.tl-text .is-on').textContent) === 'Тихо в сказочном лесу.', 'without the sound'); await p.click('.tl-close');
+  await T('muted = true'); await p.click('[data-tale="sleep"]'); await p.waitForTimeout(400); await p.click('.tl-next'); await p.waitForTimeout(he ? 5000 : 3500);
+  ok(await T('Song.time()') < 0 && await p.evaluate(() => document.querySelector('.tl-text .is-on').textContent) === SECOND, 'without the sound'); await p.click('.tl-close');
   console.log(JSON.stringify({ size: [width, height], errs, bad, lines: seen.length })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

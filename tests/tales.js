@@ -1,8 +1,8 @@
 // Tales about living digits (2.74): hears the tale about 3 page by page, brings the mushroom to the last bird, draws the digit;
-// then opens the album of tales, where only this one (and the lullaby in Russian) is open; then on the path: a missed digit returns
+// then opens the album of tales, where only this one and the lullaby are open; then on the path: a missed digit returns
 // without a tale, a new tale comes by itself on its path, the next one waits two or three paths, and none comes from five years on.
 // Age 5 to 8: the album has every tale open from the start.
-// DIGIT=1, 2, 4 to 9 or 0: another tale (they are only in Russian).
+// DIGIT=1, 2, 4 to 9 or 0: another tale. In Hebrew 2 and 7 are other stories: a hare's shoe, a tortoise with painted dots.
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
 // [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height]
 const { chromium } = require('playwright');
@@ -31,13 +31,10 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(700); await shot('0-levels');
 
   /* from five years on: the whole album is open, and nothing comes by itself on the path */
-  if (+age >= 5 && lang === 'he') {
-    ok(!await p.$('#btn-tales'), 'a button of tales in Hebrew'); console.log(JSON.stringify({ lang, age, errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
-  }
   if (+age >= 5) {
     ok(await T('ST') > 2, 'the stage'); await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album-all');
     const all = await T('Tales.list(LANG).join()'), row = () => p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard.is-dark').length].join('|'));
-    ok(await row() === (lang === 'ru' ? 'sleep,' : '') + all + '|0', 'the open album ' + await row());
+    ok(await row() === 'sleep,' + all + '|0', 'the open album ' + await row());
     for (const d of all.split(',')) {
       await p.click('[data-tale="' + d + '"]'); await p.waitForSelector('.tl-win.is-d' + d); await p.waitForTimeout(100); if (await p.$('[data-way="read"]')) await p.click('[data-way="read"]');
       for (let i = 0; i < 6; i++) { await p.waitForTimeout(120); await p.click('.tl-next'); }
@@ -49,15 +46,15 @@ const fs = require('fs'), os = require('os'), path = require('path');
     console.log(JSON.stringify({ lang, age, size: [width, height], errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
   }
 
-  /* the tale itself: in Russian the child first chooses between the song and the reading */
-  const digit = process.env.DIGIT || '3', sing = process.env.WAY === 'sing', sung = await T('!!document.getElementById("song-' + digit + '")'), way = async w => {
-    if (lang !== 'ru' || !sung) { ok(!await p.$('.tl-pick'), 'a choice without a song'); return; }
+  /* the tale itself: the child first chooses between the song and the reading */
+  const digit = process.env.DIGIT || '3', sing = process.env.WAY === 'sing', sung = await T('Pack.has("song-" + songOf("' + digit + '"))'), way = async w => {
+    if (!sung) { ok(!await p.$('.tl-pick'), 'a choice without a song'); return; }
     await p.waitForSelector('.tl-pick'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => { const f = document.querySelector('.tl-field').getBoundingClientRect(), h = document.querySelector('.tl-hero').getBoundingClientRect();
       return [...document.querySelectorAll('.tl-pick button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom && r.width > 90 && (r.left >= h.right - h.width * 0.15 || r.top >= h.bottom - h.height * 0.1); }); }), 'the choice does not fit');
     await shot('pick'); await p.click('[data-way="' + w + '"]');
   };
-  ok(!await p.$('[data-tale]') && !!await p.$('#btn-tales') === (lang === 'ru'), 'the button of tales on the levels screen');
+  ok(!await p.$('[data-tale]') && !!await p.$('#btn-tales'), 'the button of tales on the levels screen');
   await T('void ZL_tale("' + digit + '")');
   /* both hands with all their fingers are inside the picture, with room for the swaying (2.99: the left hand of Nine was cut by the edge) */
   await p.waitForSelector('.tl-hero image');
@@ -161,17 +158,10 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 15000 });
   ok(await T('P.signs["' + digit + '"].told') === 1, 'not counted as told'); ok(await T('S.phase') === 'start', 'phase ' + await T('S.phase'));
 
-  /* in Hebrew there are no tales for the child yet: neither the button nor a tale on the path */
-  if (lang === 'he') {
-    ok(!await p.$('#btn-tales'), 'a button of tales in Hebrew');
-    ok(await T('(function () { P.signs = {}; P.tales = { wait: 0 }; for (var i = 0; i < 30; i++) { startGame(); if (S.flags.tAt !== -1) return false; } return true; })()'), 'a tale on the path in Hebrew');
-    const no = process.env.VOICE ? await T('Tales.lines(LANG).filter(function (x) { return !MyVoice.plan(LANG, x); })') : []; ok(!no.length, 'not recorded: ' + no.join(' | '));
-    console.log(JSON.stringify({ lang, age, digit, size: [width, height], errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
-  }
   /* the album: what was heard is open, the rest is dark */
   await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album');
   const cards = await p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard').length]);
-  ok(cards[0] === (lang === 'ru' ? 'sleep,' : '') + digit && cards[1] === (lang === 'ru' ? 11 : 1), 'album ' + JSON.stringify(cards));
+  ok(cards[0] === 'sleep,' + digit && cards[1] === 11, 'album ' + JSON.stringify(cards));
   ok(await p.evaluate(() => { const g = document.querySelector('.tgrid'); return document.documentElement.scrollWidth <= innerWidth && g.scrollWidth <= g.clientWidth + 1; }), 'the album is wider than the screen');
 
   /* any page can be skipped, read again and closed */
@@ -222,7 +212,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   }); }); }); ST = keep[0]; S.level = keep[1]; P.signs = keep[2]; return out; })()`);
   ok(!wrong.length, 'signs: ' + wrong.join('; '));
   /* what is said about drawing the digit is in the narrator's own voice */
-  if (lang === 'ru') { const old = await T('Tales.list(LANG).reduce(function (a, d) { return a.concat(Tales.drawing(d, LANG)); }, ["Споём или почитаем?"]).filter(function (x) { return !MyVoice.plan(LANG, x); })'); ok(!old.length, 'the drawing is not recorded: ' + old.join(' | ')); }
+  { const old = await T('Tales.list(LANG).reduce(function (a, d) { return a.concat(Tales.drawing(d, LANG)); }, [ruHe("Споём или почитаем?", "נָשִׁיר אוֹ נִקְרָא?")]).filter(function (x) { return !MyVoice.plan(LANG, x); })'); ok(!old.length, 'the drawing is not recorded: ' + old.join(' | ')); }
   /* what the narrator says is in the list of recordings */
   const missing = process.env.VOICE ? await T('Tales.lines(LANG).concat([]).filter(function (x) { return !MyVoice.plan(LANG, x); })') : [];
   ok(!missing.length, 'not recorded: ' + missing.join(' | '));

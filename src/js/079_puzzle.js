@@ -56,7 +56,7 @@ var Puzzle = (function () {
   function pickOf(a, r) { return a[Math.floor(r() * a.length)]; }
   var pics = null;
   function art() {
-    if (!pics) { var el = document.getElementById('art-puzzles'); pics = JSON.parse(el.textContent); el.parentNode.removeChild(el); }
+    if (!pics) pics = Pack.json('art-puzzles');
     return pics;
   }
   /* a picture not met lately; when all of this kind were met, the one met longest ago */

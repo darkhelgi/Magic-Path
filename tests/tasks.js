@@ -3,7 +3,7 @@ const fs = require('fs'), vm = require('vm');
 const dir = process.argv[2];
 const f = n => fs.readFileSync(dir + '/' + fs.readdirSync(dir).find(x => x.endsWith('_' + n + '.js')), 'utf8');
 const main = fs.readFileSync(dir + '/' + fs.readdirSync(dir).find(x => x.includes('_main')), 'utf8');
-const ctx = { console, Math, String, Object, Array, JSON, ZLS: { getItem: () => null, setItem() {} } };
+const ctx = { console, Math, String, Object, Array, JSON, navigator: { language: 'ru-RU' }, ZLS: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
 vm.runInContext(f('lang') + '\n;this.tr=tr;', ctx);
 vm.runInContext(f('logic') + '\n;this.LogicRu=LogicRu;', ctx);

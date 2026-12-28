@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.3';
+  var GAME_VERSION = '3.4';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -283,16 +283,34 @@
      every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45),
      every puzzle put together 3 (2.84), every train met at the station 3 (2.89), every potion brewed 3 (2.95).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
+  /* 3.4: the names go along the path, from a guest of the forest to the keeper of the path (they were animals and things).
+     Icon, Russian for a boy and for a girl, Hebrew for a boy and for a girl. The number of ranks stays 20: the server checks it. */
   var RANK_NAMES = [
-    ['Росток', '🌱'], ['Божья коровка', '🐞'], ['Ёжик', '🦔'], ['Зайчонок', '🐇'], ['Бельчонок', '🐿️'],
-    ['Светлячок', '✨'], ['Совёнок', '🦉'], ['Лисёнок', '🦊'], ['Оленёнок', '🦌'], ['Медвежонок', '🐻'],
-    ['Следопыт', '🐾'], ['Компас', '🧭'], ['Фонарик', '🔦'], ['Волшебная палочка', '🪄'], ['Дуб-великан', '🌳'],
-    ['Радуга', '🌈'], ['Комета', '☄️'], ['Единорог', '🦄'], ['Дракон', '🐉'], ['Корона тропинки', '👑']];
+    ['🌱', 'Гость леса', 'Гостья леса', 'אוֹרֵחַ הַיַּעַר', 'אוֹרַחַת הַיַּעַר'],
+    ['🎒', 'Походник', 'Походница', 'מְטַיֵּל', 'מְטַיֶּלֶת'],
+    ['🐾', 'Следопыт', 'Следопыт', 'גַּשָּׁשׁ', 'גַּשָּׁשִׁית'],
+    ['⛺', 'Искатель приключений', 'Искательница приключений', 'הַרְפַּתְקָן', 'הַרְפַּתְקָנִית'],
+    ['🔭', 'Зоркий глаз', 'Зоркий глаз', 'עַיִן חַדָּה', 'עַיִן חַדָּה'],
+    ['🔍', 'Исследователь', 'Исследовательница', 'חוֹקֵר', 'חוֹקֶרֶת'],
+    ['🗝️', 'Кладоискатель', 'Кладоискательница', 'מְחַפֵּשׂ הָאוֹצָרוֹת', 'מְחַפֶּשֶׂת הָאוֹצָרוֹת'],
+    ['🔦', 'Фонарщик', 'Фонарщица', 'מַדְלִיק הַפָּנָסִים', 'מַדְלִיקַת הַפָּנָסִים'],
+    ['⚡', 'Гроза монстриков', 'Гроза монстриков', 'מְגָרֵשׁ הַמִּפְלַצּוֹנִים', 'מְגָרֶשֶׁת הַמִּפְלַצּוֹנִים'],
+    ['🧭', 'Капитан похода', 'Капитан похода', 'מוֹבִיל הַמַּסָּע', 'מוֹבִילַת הַמַּסָּע'],
+    ['🪄', 'Знаток волшебных предметов', 'Знаток волшебных предметов', 'מֻמְחֶה לַחֲפָצִים קְסוּמִים', 'מֻמְחִית לַחֲפָצִים קְסוּמִים'],
+    ['🧪', 'Зельевар', 'Зельевар', 'רוֹקֵחַ הַשִּׁקּוּיִים', 'רוֹקַחַת הַשִּׁקּוּיִים'],
+    ['🧩', 'Разгадчик тайн', 'Разгадчица тайн', 'פּוֹתֵר הַתַּעֲלוּמוֹת', 'פּוֹתֶרֶת הַתַּעֲלוּמוֹת'],
+    ['🦄', 'Наездник единорога', 'Наездница единорога', 'רוֹכֵב חַד־הַקֶּרֶן', 'רוֹכֶבֶת חַד־הַקֶּרֶן'],
+    ['🧙', 'Лесной волшебник', 'Лесная волшебница', 'קוֹסֵם הַיַּעַר', 'קוֹסֶמֶת הַיַּעַר'],
+    ['🌲', 'Мастер троп', 'Мастер троп', 'אַלּוּף הַשְּׁבִילִים', 'אַלּוּפַת הַשְּׁבִילִים'],
+    ['🛡️', 'Рыцарь тропы', 'Рыцарь тропы', 'אַבִּיר הַשְּׁבִיל', 'אַבִּירַת הַשְּׁבִיל'],
+    ['🐉', 'Укротитель драконов', 'Укротительница драконов', 'מְאַלֵּף הַדְּרָקוֹנִים', 'מְאַלֶּפֶת הַדְּרָקוֹנִים'],
+    ['🌟', 'Легенда леса', 'Легенда леса', 'אַגָּדַת הַיַּעַר', 'אַגָּדַת הַיַּעַר'],
+    ['👑', 'Хранитель Заколдованной тропинки', 'Хранительница Заколдованной тропинки', 'שׁוֹמֵר הַשְּׁבִיל הַמְּכֻשָּׁף', 'שׁוֹמֶרֶת הַשְּׁבִיל הַמְּכֻשָּׁף']];
   var RANKS = (function () {
     var out = [], step = 40, sum = 0, i;
     function nice(v) { return v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 50) * 50; }
     for (i = 0; i < RANK_NAMES.length; i++) {
-      out.push({ n: i + 1, name: RANK_NAMES[i][0], icon: RANK_NAMES[i][1], xp: i ? nice(sum) : 0 });
+      out.push({ n: i + 1, icon: RANK_NAMES[i][0], xp: i ? nice(sum) : 0 });
       sum += step; step *= 1.26;
     }
     return out;
@@ -308,14 +326,16 @@
     return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0) + 3 * ((d.station && d.station.g) | 0) + 3 * ((d.potion && d.potion.g) | 0);
   }
   function rankOf(xp) { var r = RANKS[0]; RANKS.forEach(function (x) { if (xp >= x.xp) r = x; }); return r; }
+  /* the name of a rank for this child: hero is the look, it knows whether this is a boy or a girl */
+  function rankName(r, hero) { return RANK_NAMES[r.n - 1][(LANG === 'he' ? 3 : 1) + (hero && hero.gender === 'girl' ? 1 : 0)]; }
   function rankPct(xp) {
     var r = rankOf(xp), nx = RANKS[r.n];
     return nx ? Math.round(100 * (xp - r.xp) / (nx.xp - r.xp)) : 100;
   }
-  function nextRankLine(xp) {
+  function nextRankLine(xp, hero) {
     var nx = RANKS[rankOf(xp).n];
     if (!nx) return tr('самое высокое звание!');
-    return LANG === 'he' ? 'עוֹד ' + (nx.xp - xp) + ' עַד «' + tr(nx.name) + '»' : 'до звания «' + nx.name + '» ещё ' + (nx.xp - xp);
+    return LANG === 'he' ? 'עוֹד ' + (nx.xp - xp) + ' עַד «' + rankName(nx, hero) + '»' : 'до звания «' + rankName(nx, hero) + '» ещё ' + (nx.xp - xp);
   }
   function troubleKeys() { return Object.keys(P.stats).filter(function (k) { return P.stats[k] && P.stats[k].w > 0 && k.indexOf('look:') !== 0; }); }
   /* 2.35: the more often something went wrong, the more often it comes back: a key with three mistakes is three times as likely as one with one */
@@ -3326,7 +3346,7 @@
           return '<div class="card' + (my ? ' is-me' : '') + '">' + (places ? '<div class="rank">' + (n + 1) + '</div>' : '') +
             '<canvas class="face" width="180" height="150" data-w="' + n + '" role="img" aria-label="' + esc(k.name) + '"></canvas>' +
             '<b>' + esc(k.name) + '</b>' +
-            '<div class="rank-line"><span class="rank-ico">' + r.icon + '</span>' + tr(r.name) + '</div>' +
+            '<div class="rank-line"><span class="rank-ico">' + r.icon + '</span>' + rankName(r, k.face) + '</div>' +
             '<div class="sc"><span>' + STAR_PIC + (k.stars | 0) + '</span><span>' + tr('опыт ') + (k.xp | 0) + '</span></div></div>';
         }).join('') + '</div>' : '<p class="hint">' + tr('Здесь пока никого нет — стань первым!') + '</p>';
         Array.prototype.forEach.call($('world-list').querySelectorAll('canvas.face'), function (c) {
@@ -3353,10 +3373,10 @@
           '<div class="rank">' + (i + 1) + '</div>' +
           '<canvas class="face" width="180" height="150" data-i="' + i + tr('" role="img" aria-label="Герой: ') + esc(k.name) + '"></canvas>' +
           '<b>' + esc(k.name) + '</b>' +
-          '<div class="rank-line" title="' + tr('Звание') + '"><span class="rank-ico">' + k.rank.icon + '</span>' + tr(k.rank.name) + '</div>' +
+          '<div class="rank-line" title="' + tr('Звание') + '"><span class="rank-ico">' + k.rank.icon + '</span>' + rankName(k.rank, k.d.hero) + '</div>' +
           '<div class="meter-bar" title="' + tr('До следующего звания') + '"><i style="width:' + rankPct(k.xp) + '%"></i></div>' +
           '<div class="sc"><span>' + STAR_PIC + k.d.stars + '</span><span>' + ruHe('уровень ', 'רָמָה ') + k.d.level + '</span><span>' + tr('опыт ') + k.xp + '</span></div>' +
-          '<span class="sub">' + nextRankLine(k.xp) + tr(' · выучено на ') + overall(k.d) + '%</span>' +
+          '<span class="sub">' + nextRankLine(k.xp, k.d.hero) + tr(' · выучено на ') + overall(k.d) + '%</span>' +
           '</div>';
       }).join('') + '</div>' +
       tr('<p class="hint">Опыт даётся за верные ответы, пройденные тропы, находки в сундуке и встречи с монстриками. За ошибки опыт не убавляется.</p>') +
@@ -4488,8 +4508,8 @@
       prize += chip(ico('chest') + wands, won ? wandsGot(S.wands) : tr('Зато в сундуке ') + S.wands + tr(' палочки-выручалочки. Каждая убирает один неверный ответ.'), 'prize');
     }
     /* a new rank (2.28) */
-    if (S.rankUp) prize += chip('<b class="rank-ico">' + S.rankUp.icon + '</b><b>' + tr(S.rankUp.name) + '</b>',
-      tr('Новое звание: ') + tr(S.rankUp.name) + '!', 'prize rank-up');
+    if (S.rankUp) prize += chip('<b class="rank-ico">' + S.rankUp.icon + '</b><b>' + rankName(S.rankUp, P.hero) + '</b>',
+      tr('Новое звание: ') + rankName(S.rankUp, P.hero) + '!', 'prize rank-up');
     /* green and red cards: right and wrong answers */
     signs += chip('<span class="ecard ok">' + S.right + '</span><span class="ecard no">' + S.errors + '</span>',
       scoreLine(S.right, S.errors));
@@ -4933,7 +4953,7 @@
         '<p class="hint">' + (ST <= 2 ? '' : ruHe('Считаются буквы и группы примеров этого уровня. ', 'נספרות האותיות וקבוצות התרגילים של הרמה. ')) + ruHe('Когда обе полоски заполнятся, откроется уровень ', 'כששני הפסים יתמלאו, תיפתח רמה ') + (lv + 1) + '.</p>';
     }
     return nudge + '<div class="wide kid-line"><span class="kid-rank" aria-hidden="true">' + rk.icon + '</span><div><h3>' + esc(q.name) + (a ? ', ' + ageWords(a) : '') + '</h3><p>' +
-        ruHe('Уровень ', 'רמה ') + lv + ruHe(' из ', ' מתוך ') + levelCount() + ' · ' + tr('звание «') + tr(rk.name) + '»</p></div></div>' +
+        ruHe('Уровень ', 'רמה ') + lv + ruHe(' из ', ' מתוך ') + levelCount() + ' · ' + tr('звание «') + rankName(rk, P.hero) + '»</p></div></div>' +
       weekHtml() +
       '<section><h3>' + ruHe('До следующего уровня', 'עד הרמה הבאה') + '</h3><p>' + ruHe('Сейчас: примеры до ', 'עכשיו: תרגילים עד ') + levelMax(lv) + (ST <= 2 ? ', ' : tr(', буквы — ')) + teachOf(lv) + '.</p>' + next + '</section>' +
       '<section><h3>' + ruHe('Сейчас трудно', 'קשה כרגע') + '</h3>' +
@@ -5025,7 +5045,7 @@
       fold('speed', ruHe('Скорость ответа', 'מהירות תשובה'), speedHtml()) +
       fold('repeat', ruHe('Как считается прогресс и когда повторять', 'איך נמדדת ההתקדמות ומתי חוזרים'), repeatHtml()) +
       fold('finds', ruHe('Находки и награды', 'אוסף והישגים'), '<div class="tiles">' +
-        tile(rankOf(xp).icon, tr('звание «') + tr(rankOf(xp).name) + tr('», опыт ') + xp) +
+        tile(rankOf(xp).icon, tr('звание «') + rankName(rankOf(xp), P.hero) + tr('», опыт ') + xp) +
         tile(P.stars, ruHe('пройдено троп', 'שבילים הושלמו')) + tile(answered, ruHe('решено заданий', 'משימות נפתרו')) +
         tile(P.wands, ruHe('палочек-выручалочек в запасе', 'שרביטי קסם במלאי')) +
         tile(bl.p | 0, ruHe('шариков лопнуто, игр: ', 'בלונים פוצצו, משחקים: ') + (bl.g | 0) + ruHe(', промахов: ', ', החטאות: ') + (bl.m | 0)) +
@@ -5644,7 +5664,7 @@
         'Монстрик заскучал и ушёл. В следующий раз получится!', ' В сундуке золотая звезда.'].forEach(function (q) { add(S_TALE, tr(q)); });
      });
     } finally { S.level = keepS.level; S.recent = keepS.recent; tr.girl = keepGirl; ST = keepST; P.level = keepLevel; }
-    RANK_NAMES.forEach(function (r) { add(S_WORD, tr(r[0])); });
+    RANK_NAMES.forEach(function (r) { [1, 2].forEach(function (k) { add(S_WORD, r[he ? k + 2 : k]); }); });
     thingNames.forEach(function (n) { add(S_WORD, n); });
     /* tasks for the youngest: shadows, colours, shapes */
     var keepST = ST;
@@ -7181,7 +7201,7 @@
       renderEnd();
       if (won) {
         Sfx.fanfare();
-        endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + tr(S.rankUp.name) + '! ' : '') + pick('win') + (S.errors ? ' ' + effort('win') : '').replace(/^ $/, '') +
+        endSpeech = Voice.say((S.rankUp ? tr('Новое звание: ') + rankName(S.rankUp, P.hero) + '! ' : '') + pick('win') + (S.errors ? ' ' + effort('win') : '').replace(/^ $/, '') +
           (S.mount ? tr(' Вот это удача! В сундуке ездовое животное: ') + tr(S.mount.name) + '!'
             : S.found ? tr(' В сундуке нашлась новая вещь: ') + tr(S.found.name) + '!' : ' ' + wandsGot(S.wands)) +
           (S.opened ? tr(' Открыт уровень ') + S.opened + (ST <= 2 ? '' : tr(': примеры до ') + levelMax(S.opened)) + '!' : ''));

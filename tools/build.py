@@ -3,17 +3,24 @@
     python tools/build.py            -> dist/index.html (+ dist/admin.html, статистика для авторов,
                                         + dist/recorder.html, страница записи голоса рассказчика,
                                         + dist/privacy.html и dist/delete-account.html, политика и удаление аккаунта)
+    python tools/build.py --site     -> + dist/site/: то же для сайта, но игра по частям: маленькая index.html
+                                        и папка m/ с картинками, песнями и голосом
     python tools/build.py --zips     -> + dist/zakoldovannaya-tropinka-<версия>.zip
                                         + dist/zakoldovannaya-tropinka-<версия>-windows.zip
 
-Игра по-прежнему один файл: src/index.html — каркас страницы, а метки @@INLINE путь@@
+Сайт и части (3.6): браузер хранит у себя файлы из m/, имя файла — это отпечаток его содержимого. Поэтому после
+обновления семья скачивает только страницу и те части, которые изменились. Большие наборы разрезаны на куски,
+и граница между кусками зависит от самого содержимого: новая картинка или фраза меняет один кусок, а не все.
+Как страница их берёт, написано в src/js/00_pack.js.
+
+Файл для планшета, программа для Windows и приложение для Android: по-прежнему один файл, src/index.html — каркас страницы, а метки @@INLINE путь@@
 заменяются содержимым файлов из src/ (код, стили, картинки-JSON) байт в байт,
 а метки @@IMAGE путь.webp@@ — самой картинкой в base64, метки @@SOUND путь.mp3@@ — звуком в base64.
 Голос рассказчика (2.39): если есть src/voice/voice.zip (его сохраняет recorder.html), он встраивается
 в игру base64 на место метки @@VOICEPACK@@. Список фраз для recorder.html — src/voice/lines.json,
 его обновляет node tools/voice_lines.js после изменений в том, что говорит рассказчик.
 """
-import base64, os, re, sys, zipfile
+import base64, hashlib, io, json, os, re, shutil, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
@@ -36,8 +43,13 @@ def sound(m):
         return base64.b64encode(f.read()).decode('ascii')
 
 
-def inline_page(name):
-    page = read(os.path.join(SRC, name))
+def game_version():
+    ver = re.search(r"GAME_VERSION = '([0-9.]+)'", read(os.path.join(SRC, 'js', '08_main.js')))
+    return ver.group(1) if ver else 'dev'
+
+
+def inline_page(name, page=None):
+    page = page or read(os.path.join(SRC, name))
 
     def inline(m):
         return read(os.path.join(SRC, m.group(1)))
@@ -78,11 +90,114 @@ def voice_pack():
         return base64.b64encode(f.read()).decode('ascii')
 
 
+# ---------- игра по частям, для сайта ----------
+JSON_PART = 1000000   # примерный размер куска набора картинок, в знаках
+VOICE_PART = 400000   # и куска голоса, в байтах
+PACK = re.compile(r'<script type="application/(?:json|octet-stream)" id="((?:art|song)-[\w-]+|voice-pack)">@@(?:INLINE|SOUND|VOICEPACK) ?([^@]*)@@</script>\n?')
+
+
+def cuts(items, goal):
+    """Режет список [(имя, размер, вещь)] на куски около goal. После вещи кончается кусок или нет, решает её имя:
+    вещь добавили или убрали — меняется только её кусок."""
+    part = []
+    for name, size, thing in items:
+        part.append(thing)
+        if int(hashlib.sha256(name.encode('utf-8')).hexdigest()[:8], 16) % goal < size:
+            yield part
+            part = []
+    if part:
+        yield part
+
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+
+def json_parts(path):
+    data = json.loads(read(path))
+    if isinstance(data, list):
+        items = [(hashlib.sha256(compact(v).encode('utf-8')).hexdigest(), len(compact(v)), v) for v in data]
+        return [compact({'list': p}).encode('utf-8') for p in cuts(items, JSON_PART)]
+    items = []
+    for key, value in data.items():
+        if isinstance(value, dict) and len(compact(value)) > JSON_PART:
+            items += [(key + '/' + k, len(compact(v)), [key, k, v]) for k, v in value.items()]
+        else:
+            items.append((key, len(compact(value)), [key, value]))
+    return [compact({'keys': p}).encode('utf-8') for p in cuts(items, JSON_PART)]
+
+
+def voice_parts():
+    """Голос каждого языка отдельно; каждый кусок — такой же архив, как voice.zip: свой voice.json и записи."""
+    path = os.path.join(SRC, 'voice', 'voice.zip')
+    out = {'ru': [], 'he': []}
+    if not os.path.exists(path):
+        return out
+    with zipfile.ZipFile(path) as z:
+        about = json.loads(z.read('voice.json'))
+        names = set(z.namelist())
+        for lang in out:
+            items = [(c['key'], z.getinfo(c['file']).file_size, c) for c in about['clips'] if c['lang'] == lang and c['file'] in names]
+            for part in cuts(items, VOICE_PART):
+                buf, clips = io.BytesIO(), []
+                with zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED) as piece:
+                    for i, c in enumerate(part):
+                        # номер в voice.zip меняется от соседей, а в куске у записи свой номер
+                        name = '%d%s' % (i, os.path.splitext(c['file'])[1])
+                        clips.append(dict(c, file=name))
+                        piece.writestr(zipfile.ZipInfo(name), z.read(c['file']))
+                    piece.writestr(zipfile.ZipInfo('voice.json'), compact(dict(about, clips=clips)))
+                out[lang].append(buf.getvalue())
+    return out
+
+
+def build_site(site):
+    """dist/site: index.html без наборов, m/ с кусками и остальные страницы сайта."""
+    shutil.rmtree(site, ignore_errors=True)
+    os.makedirs(os.path.join(site, 'm'))
+    modules = {}
+
+    def put(pack, parts, ext):
+        modules[pack] = []
+        for data in parts:
+            name = '%s-%s.%s' % (pack, hashlib.sha256(data).hexdigest()[:16], ext)
+            with open(os.path.join(site, 'm', name), 'wb') as f:
+                f.write(data)
+            modules[pack].append([name, len(data)])
+
+    def take(m):
+        pack, path = m.group(1), os.path.join(SRC, m.group(2))
+        if pack == 'art-start':   # первая страница ребёнка нужна сразу
+            return m.group(0)
+        if pack == 'voice-pack':
+            for lang, parts in voice_parts().items():
+                put('voice-' + lang, parts, 'zip')
+        elif pack.startswith('song-'):
+            with open(path, 'rb') as f:
+                put(pack, [f.read()], 'mp3')
+        else:
+            put(pack, json_parts(path), 'json')
+        return ''
+
+    page = PACK.sub(take, read(os.path.join(SRC, 'index.html')))
+    html, _ = inline_page('index.html', page)
+    html = html.replace('@@MODULES@@', compact(modules))
+    with open(os.path.join(site, 'index.html'), 'w', encoding='utf-8', newline='') as f:
+        f.write(html)
+    for name in ('admin.html', 'privacy.html', 'delete-account.html', 'recorder.html'):
+        if os.path.exists(os.path.join(DIST, name)):
+            shutil.copy(os.path.join(DIST, name), site)
+    # по этому списку программа для Windows узнаёт, чего ей не хватает для новой версии
+    with open(os.path.join(site, 'm', 'list-%s.json' % game_version()), 'w', encoding='utf-8', newline='') as f:
+        f.write(compact(modules))
+    files = [f for parts in modules.values() for f in parts]
+    print('сайт: %s (страница %.1f МБ, частей %d, %.1f МБ)' % (site, len(html.encode('utf-8')) / 1e6, len(files), sum(f[1] for f in files) / 1e6))
+
+
 def build_html():
     html, n = inline_page('index.html')
-    html = html.replace('@@VOICEPACK@@', voice_pack())
-    ver = re.search(r"GAME_VERSION = '([0-9.]+)'", read(os.path.join(SRC, 'js', '08_main.js')))
-    return html, n, ver.group(1) if ver else 'dev'
+    html = html.replace('@@VOICEPACK@@', voice_pack()).replace('@@MODULES@@', 'null')
+    return html, n, game_version()
 
 
 def zips(html, ver):
@@ -124,6 +239,8 @@ def main():
         with open(os.path.join(DIST, 'recorder.html'), 'w', encoding='utf-8', newline='') as f:
             f.write(rec)
         print('запись голоса: %s (%.1f МБ)' % (os.path.join(DIST, 'recorder.html'), len(rec.encode('utf-8')) / 1e6))
+    if '--site' in sys.argv:
+        build_site(os.path.join(DIST, 'site'))
     if '--zips' in sys.argv:
         for p in zips(html, ver):
             print('архив:', p)

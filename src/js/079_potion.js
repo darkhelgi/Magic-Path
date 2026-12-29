@@ -154,7 +154,7 @@ var Potion = (function () {
   /* ---------- pictures ---------- */
   var parts = null;
   function art(n) {
-    if (!parts) { var el = document.getElementById('art-potion'); parts = JSON.parse(el.textContent); el.parentNode.removeChild(el); }
+    if (!parts) parts = Pack.json('art-potion');
     return parts[n];
   }
   function pic(i) { return art('b' + i).src; }

@@ -79,7 +79,7 @@ var Scales = (function () {
   /* the painted parts: { src, box: where the picture lies around its joint, in units of the game } */
   var parts = null;
   function art(name) {
-    if (!parts) { var el = document.getElementById('art-scales'); parts = JSON.parse(el.textContent); el.parentNode.removeChild(el); }
+    if (!parts) parts = Pack.json('art-scales');
     return parts[name];
   }
   function pic(name, k, cls) {

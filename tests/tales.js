@@ -1,8 +1,9 @@
 // Tales about living digits (2.74): hears the tale about 3 page by page, brings the mushroom to the last bird, draws the digit;
-// then opens the album of tales, where only this one (and the lullaby in Russian) is open; then on the path: a missed digit returns
+// then opens the album of tales, where only this one and the lullaby are open; then on the path: a missed digit returns
 // without a tale, a new tale comes by itself on its path, the next one waits two or three paths, and none comes from five years on.
 // Age 5 to 8: the album has every tale open from the start.
-// DIGIT=1, 2, 4 to 9 or 0: another tale (they are only in Russian).
+// DIGIT=1, 2, 4 to 9 or 0: another tale. In Hebrew 2 and 7 are other stories: a hare's shoe, a tortoise with painted dots.
+// A Hebrew tale that the narrator has not read yet (TalesHe.VOICED) is sung without a choice; WAY=read then turns the sound off.
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
 // [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height]
 const { chromium } = require('playwright');
@@ -31,13 +32,10 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.click('[data-age="' + age + '"]'); await p.waitForTimeout(700); await shot('0-levels');
 
   /* from five years on: the whole album is open, and nothing comes by itself on the path */
-  if (+age >= 5 && lang === 'he') {
-    ok(!await p.$('#btn-tales'), 'a button of tales in Hebrew'); console.log(JSON.stringify({ lang, age, errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
-  }
   if (+age >= 5) {
     ok(await T('ST') > 2, 'the stage'); await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album-all');
     const all = await T('Tales.list(LANG).join()'), row = () => p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard.is-dark').length].join('|'));
-    ok(await row() === (lang === 'ru' ? 'sleep,' : '') + all + '|0', 'the open album ' + await row());
+    ok(await row() === 'sleep,' + all + '|0', 'the open album ' + await row());
     for (const d of all.split(',')) {
       await p.click('[data-tale="' + d + '"]'); await p.waitForSelector('.tl-win.is-d' + d); await p.waitForTimeout(100); if (await p.$('[data-way="read"]')) await p.click('[data-way="read"]');
       for (let i = 0; i < 6; i++) { await p.waitForTimeout(120); await p.click('.tl-next'); }
@@ -49,15 +47,18 @@ const fs = require('fs'), os = require('os'), path = require('path');
     console.log(JSON.stringify({ lang, age, size: [width, height], errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
   }
 
-  /* the tale itself: in Russian the child first chooses between the song and the reading */
-  const digit = process.env.DIGIT || '3', sing = process.env.WAY === 'sing', sung = await T('!!document.getElementById("song-' + digit + '")'), way = async w => {
-    if (lang !== 'ru' || !sung) { ok(!await p.$('.tl-pick'), 'a choice without a song'); return; }
+  /* the tale itself: the child first chooses between the song and the reading */
+  const digit = process.env.DIGIT || '3', sing = process.env.WAY === 'sing', sung = await T('Pack.has("song-" + songOf("' + digit + '"))'), voiced = await T('Tales.voiced("' + digit + '", LANG)'), way = async w => {
+    if (!voiced) { await p.waitForSelector('.tl-win[data-page="1"]'); ok(!await p.$('.tl-pick'), 'a choice though the narrator has not read it'); return; }
+    if (!sung) { ok(!await p.$('.tl-pick'), 'a choice without a song'); return; }
     await p.waitForSelector('.tl-pick'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => { const f = document.querySelector('.tl-field').getBoundingClientRect(), h = document.querySelector('.tl-hero').getBoundingClientRect();
       return [...document.querySelectorAll('.tl-pick button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom && r.width > 90 && (r.left >= h.right - h.width * 0.15 || r.top >= h.bottom - h.height * 0.1); }); }), 'the choice does not fit');
     await shot('pick'); await p.click('[data-way="' + w + '"]');
   };
-  ok(!await p.$('[data-tale]') && !!await p.$('#btn-tales') === (lang === 'ru'), 'the button of tales on the levels screen');
+  ok(!await p.$('[data-tale]') && !!await p.$('#btn-tales'), 'the button of tales on the levels screen');
+  if (!voiced && !sing) await T('muted = true');
+  const said0 = await p.evaluate(() => window.__said.length);
   await T('void ZL_tale("' + digit + '")');
   /* both hands with all their fingers are inside the picture, with room for the swaying (2.99: the left hand of Nine was cut by the edge) */
   await p.waitForSelector('.tl-hero image');
@@ -81,8 +82,10 @@ const fs = require('fs'), os = require('os'), path = require('path');
       Song.play = function (d, s) { from = s; t0 = Date.now(); on = true; return Promise.resolve(true); }; Song.time = function () { return on ? from + (Date.now() - t0) / 1000 * 3 : -1; }; })()`);
   }
   const pageIs = n => p.waitForFunction(n => { const w = document.querySelector('.tl-win'); return w && w.getAttribute('data-page') === String(n); }, n, { timeout: 60000 });
-  const see = () => p.evaluate(digit => {
+  const see = () => p.evaluate(([digit, he]) => {
     const s = JSON.parse(document.querySelector('.tl-win').getAttribute('data-state')), n = q => document.querySelectorAll(q).length;
+    if (he && digit === '2') return [s.girl, s.pot, s.boot, s.shoe, s.walk, s.dusk];
+    if (he && digit === '7') return [s.tort, s.dots.join(), s.hands, s.fly, s.walk, s.dusk];
     if (digit === '1') return [s.night, s.beast.join(), s.lamp, s.house, s.moon];
     if (digit === '2') return [s.a, s.b, s.flower, s.rock, s.dusk];
     if (digit === '4') return [s.land, s.ants.join()];
@@ -93,8 +96,11 @@ const fs = require('fs'), os = require('os'), path = require('path');
     if (digit === '9') return [s.guests, s.mood, s.cook.join(), s.six];
     if (digit === '0') return [s.table, s.cook.join(), s.guests];
     return [n('.tl-bird:not(.is-away)'), n('.tl-bird.is-wet'), n('.tl-mush:not(.is-away)'), !!n('.is-rain'), !!n('.is-sign')];
-  }, digit);
-  const want = {
+  }, [digit, lang === 'he']);
+  const want = (lang === 'he' && {
+    '2': { 1: ['', '', '', '', false, false], 2: ['sad', '', '', '', false, false], 3: ['sad', 'down', '', '', false, false], 4: ['gone', '', 'ears', '', false, false], 5: ['sad', '', '', 'peek', false, false], 6: ['two', '', '', 'on', true, false], 7: ['sleep', '', '', 'on', true, true] },
+    '7': { 1: ['', ',,,,,,', false, false, false, false], 2: ['sad', ',,,,,,', false, true, false, false], 3: ['glad', 'on,on,,,,,', false, true, false, false], 4: ['glad', 'on,on,on,on,on,on,', true, true, false, false], 5: ['glad', 'on,on,on,on,on,on,', true, true, false, false], 6: ['glad', 'on,on,on,on,on,on,on', false, true, false, false], 7: ['glad', 'on,on,on,on,on,on,on', false, true, true, true] },
+    '8': { 1: ['', ',,,,,,,', false, false], 2: ['sad', 'knot,knot,knot,knot,knot,knot,knot,knot', false, false], 3: ['sad', 'on,on,on,on,knot,knot,knot,knot', false, false], 4: ['glad', 'on,on,on,on,on,on,on,knot', false, false], 5: ['sad', 'on,on,on,on,on,on,on,leaf', true, false], 6: ['glad', 'on,on,on,on,on,on,on,on', false, true], 7: ['glad', 'on,on,on,on,on,on,on,on', false, false] } }[digit]) || {
     '1': { 1: [false, ',', '', false, false], 2: [true, 'eyes,', '', false, false], 3: [true, 'sad,eyes', '', false, false], 4: [true, 'sad,sad', '', false, false], 5: [true, 'sad,sad', 'off', false, false], 6: [true, 'glad,glad', 'on', true, false], 7: [true, 'home,sleep', 'on', true, true] },
     '2': { 1: ['', '', '', false, false], 2: ['sad', '', '', false, false], 3: ['sad', '', 'seat', false, false], 4: ['sad', 'peek', 'ground', false, false], 5: ['sad', 'loose', 'ground', false, false], 6: ['glad', 'seat', 'ground', true, false], 7: ['glad', 'seat', 'ground', true, true] },
     '4': { 1: ['', ',,,'], 2: ['tuft', 'wait,wait,wait,wait'], 3: ['tuft', 'seat,wait,wait,wait'], 4: ['tuft', 'seat,seat,seat,wait'], 5: ['tuft', 'seat,seat,seat,wait'], 6: ['tuft', 'seat,seat,seat,seat'], 7: ['home', 'home,home,home,home'] },
@@ -111,7 +117,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     const ys = new Set(); t.querySelectorAll('span').forEach(s => [...s.getClientRects()].forEach(r => ys.add(Math.round(r.top / 6)))); window.__rows = Math.max(window.__rows, ys.size); }).observe(document.body, { subtree: true, childList: true }); });
   for (let n = 1; n <= 7; n++) {
     await pageIs(n);
-    if (n === 1) { await p.waitForFunction(() => document.querySelector('.is-arcs'), null, { timeout: 9000 }); await p.waitForTimeout(sing ? 900 : 3400); await shot('page1'); }
+    if (n === 1) { await p.waitForFunction(() => document.querySelector('.is-arcs'), null, { timeout: 15000 }); await p.waitForTimeout(sing ? 900 : 3400); await shot('page1'); }
     /* the last phrase of the page is on: everything it tells about is there */
     await p.waitForFunction(() => { const s = document.querySelector('.tl-win').getAttribute('data-step').split('/'); return s[0] === s[1]; }, null, { timeout: 30000 });
     const v = await see(); seen[n] = v; ok(JSON.stringify(v) === JSON.stringify(want[n]), 'page ' + n + ': ' + JSON.stringify(v));
@@ -159,19 +165,13 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.waitForTimeout(100); ok(await isDone(), 'not taken at the last dot'); await p.mouse.up(); await p.waitForTimeout(500);
   ok(await p.evaluate(() => !!document.querySelector('.tl-pad.is-done')), 'the drawn digit was not taken'); await shot('draw2');
   await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 15000 });
+  if (!voiced) { ok(await p.evaluate(() => window.__said.length) === said0, 'the synthesizer reads the tale: ' + await p.evaluate(n => window.__said.slice(n, n + 3).join(' | '), said0)); await T('muted = false'); }
   ok(await T('P.signs["' + digit + '"].told') === 1, 'not counted as told'); ok(await T('S.phase') === 'start', 'phase ' + await T('S.phase'));
 
-  /* in Hebrew there are no tales for the child yet: neither the button nor a tale on the path */
-  if (lang === 'he') {
-    ok(!await p.$('#btn-tales'), 'a button of tales in Hebrew');
-    ok(await T('(function () { P.signs = {}; P.tales = { wait: 0 }; for (var i = 0; i < 30; i++) { startGame(); if (S.flags.tAt !== -1) return false; } return true; })()'), 'a tale on the path in Hebrew');
-    const no = process.env.VOICE ? await T('Tales.lines(LANG).filter(function (x) { return !MyVoice.plan(LANG, x); })') : []; ok(!no.length, 'not recorded: ' + no.join(' | '));
-    console.log(JSON.stringify({ lang, age, digit, size: [width, height], errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
-  }
   /* the album: what was heard is open, the rest is dark */
   await p.click('#btn-tales'); await p.waitForTimeout(500); await shot('album');
   const cards = await p.evaluate(() => [[...document.querySelectorAll('[data-tale]')].map(b => b.getAttribute('data-tale')).join(), document.querySelectorAll('.tcard').length]);
-  ok(cards[0] === (lang === 'ru' ? 'sleep,' : '') + digit && cards[1] === (lang === 'ru' ? 11 : 1), 'album ' + JSON.stringify(cards));
+  ok(cards[0] === 'sleep,' + digit && cards[1] === 11, 'album ' + JSON.stringify(cards));
   ok(await p.evaluate(() => { const g = document.querySelector('.tgrid'); return document.documentElement.scrollWidth <= innerWidth && g.scrollWidth <= g.clientWidth + 1; }), 'the album is wider than the screen');
 
   /* any page can be skipped, read again and closed */
@@ -222,7 +222,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   }); }); }); ST = keep[0]; S.level = keep[1]; P.signs = keep[2]; return out; })()`);
   ok(!wrong.length, 'signs: ' + wrong.join('; '));
   /* what is said about drawing the digit is in the narrator's own voice */
-  if (lang === 'ru') { const old = await T('Tales.list(LANG).reduce(function (a, d) { return a.concat(Tales.drawing(d, LANG)); }, ["Споём или почитаем?"]).filter(function (x) { return !MyVoice.plan(LANG, x); })'); ok(!old.length, 'the drawing is not recorded: ' + old.join(' | ')); }
+  { const old = await T('Tales.list(LANG).filter(function (d) { return Tales.voiced(d, LANG); }).reduce(function (a, d) { return a.concat(Tales.drawing(d, LANG), ruHe("Споём или почитаем?", "נָשִׁיר אוֹ נִקְרָא?")); }, []).filter(function (x) { return !MyVoice.plan(LANG, x); })'); ok(!old.length, 'the drawing is not recorded: ' + old.join(' | ')); }
   /* what the narrator says is in the list of recordings */
   const missing = process.env.VOICE ? await T('Tales.lines(LANG).concat([]).filter(function (x) { return !MyVoice.plan(LANG, x); })') : [];
   ok(!missing.length, 'not recorded: ' + missing.join(' | '));

@@ -42,7 +42,7 @@ jobs:
           key: windows-cargo-${{ hashFiles('windows/Cargo.lock') }}
           restore-keys: windows-cargo-
       - name: Собрать игру
-        run: python tools/build.py
+        run: python tools/build.py --site
         env:
           PYTHONUTF8: '1'
       - run: npm ci
@@ -70,10 +70,23 @@ jobs:
       - name: Установить, открыть, выйти
         run: node windows/test-app.mjs
         timeout-minutes: 8
+      # Лёгкий установщик: программа и страница игры без картинок, песен и голоса, для автообновления
+      - name: Собрать лёгкое обновление
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ steps.key.outputs.signed == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+          CONF: ${{ steps.key.outputs.signed == 'true' && '--config updates.conf.json' || '' }}
+        run: |
+          mkdir -p windows/setup && cp windows/target/release/bundle/nsis/*-setup.exe* windows/setup/
+          [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || unset TAURI_SIGNING_PRIVATE_KEY
+          (cd windows && npm run build:light -- --ci $CONF -- --locked)
+          mkdir -p windows/setup/light && cp windows/target/release/bundle/nsis/*-setup.exe* windows/setup/light/
+          ls -l windows/setup windows/setup/light
       - uses: actions/upload-artifact@v4
         with:
           name: magic-path-windows
-          path: windows/target/release/bundle/nsis/*-setup.exe*
+          path: windows/setup/**
           if-no-files-found: error
           retention-days: 30
       # Настоящее обновление со старой версии на новую, с пробным ключом. Долго, поэтому не на каждое слияние.
@@ -99,10 +112,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          FILE="$(node windows/publish.mjs setup out)"
+          node windows/publish.mjs setup out > names
           gh release view windows > /dev/null 2>&1 || gh release create windows --latest=false --target "$GITHUB_SHA" --title 'Программа для Windows' \
             --notes 'Скачайте Magic-Path-setup.exe и запустите. Дальше игра сама предложит обновиться, когда выйдет новая версия. Остальные файлы нужны самой программе.'
           # сначала сами файлы, потом latest.json: программа не должна узнать о версии, которой ещё нет
-          gh release upload windows "out/$FILE" out/Magic-Path-setup.exe --clobber
+          gh release upload windows out/*.exe --clobber
+          gh release upload windows out/light.json --clobber
           gh release upload windows out/latest.json --clobber
-          gh release view windows --json assets --jq '.assets[].name' | grep '^Magic-Path_' | grep -vxF "$FILE" | while read -r old; do gh release delete-asset windows "$old" --yes; done || true
+          gh release view windows --json assets --jq '.assets[].name' | grep '^Magic-Path_' | grep -vxFf names | while read -r old; do gh release delete-asset windows "$old" --yes; done || true

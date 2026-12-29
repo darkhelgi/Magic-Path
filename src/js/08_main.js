@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.8';
+  var GAME_VERSION = '3.9';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -656,13 +656,14 @@
         .replace(/([\u05B0-\u05C7]*)כ(\u05BC?)[\u05B8\u05C7]ל(?=$|[\s\u05BE.,!?:;])/g, '$1כ$2וֹל');
     }
     /* my voice first (2.39): each sentence that is recorded, whole or in pieces, is played from the recording,
-       the others are read by the synthesizer as before */
-    function one(text) {
+       the others are read by the synthesizer as before.
+       who — a character with a voice of its own: its clips stand in the pack under the language "ru-who", so the narrator never borrows them */
+    function one(text, who) {
       if (typeof MyVoice === 'undefined' || !MyVoice.on() || !MyVoice.count(LANG)) return synthOne(text);
       /* coin sums are written "5 + 2 = 7": the recorded voice has the words */
       var he = LANG === 'he';
       text = String(text).replace(/[\u2066-\u2069]/g, '').replace(/\s\+\s/g, he ? ' וְעוֹד ' : ' плюс ').replace(/\s=\s/g, he ? ' שָׁוֶה ' : ' равно ');
-      var parts = sentences(text), plans = parts.map(function (q) { return MyVoice.plan(LANG, q); }), my = turn, said = false;
+      var parts = sentences(text), plans = parts.map(function (q) { return who && MyVoice.plan(LANG + '-' + who, q) || MyVoice.plan(LANG, q); }), my = turn, said = false;
       if (!plans.some(Boolean)) return synthOne(text);
       return parts.reduce(function (pr, q, i) {
         return pr.then(function (ok) {
@@ -688,10 +689,10 @@
     }
     return {
       /* a list is read phrase by phrase with a short pause between, so "…равно семь" and the next words do not run together */
-      say: function (text) {
+      say: function (text, who) {
         if (muted || document.hidden) return Promise.resolve(false);
         var my = ++turn;
-        if (!Array.isArray(text)) return one(text);
+        if (!Array.isArray(text)) return one(text, who);
         /* every sentence on its own: "Правильный ответ: 7. 3 плюс 4…" must not be read as "семь и три десятых" */
         var parts = [];
         text.forEach(function (q) { String(q || '').replace(/([.!?])\s+/g, '$1\n').split('\n').forEach(function (z) { z = z.trim(); if (z) parts.push(z); }); });
@@ -700,7 +701,7 @@
           return pr.then(function (ok) {
             if (my !== turn) return ok;
             said = said || ok;
-            var go = function () { return my === turn ? one(q) : false; };
+            var go = function () { return my === turn ? one(q, who) : false; };
             return i ? new Promise(function (r) { setTimeout(r, 380); }).then(go) : go();
           });
         }, Promise.resolve(false)).then(function (ok) { return said || ok; });
@@ -5510,8 +5511,6 @@
       ['lighter', 'd2', 'd4', 'd6', 'beat'].forEach(function (f) { sentences(tr(q[f])).forEach(function (s) { add(S_TALE, s); }); });
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
-    /* the enchantress of the potion game (2.95): every phrase is recorded whole */
-    Potion.lines(LANG).forEach(function (q) { add(S_TALE, q); });
     Puzzle.lines(LANG).forEach(function (q) { add(S_LOOK, q); });
     /* the station (2.89): the phrases whole, the time in them is a piece of its own */
     var stationLines = Station.lines(LANG, stationNames());
@@ -6913,7 +6912,7 @@
     var he = LANG === 'he', back = S.phase, st = ST, q = Potion.make(st, potionLevel(), Math.random), n = id == null ? pickPotion() : id;
     setPhase('potion'); Voice.stop();
     var shown = Potion.open({ recipe: q, potion: n, fresh: !potionRec().got[n], lang: LANG, pictures: ST <= 3, reduce: reduceMotion,
-      voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); }, sound: function (k) { Sfx[k](); }, listenIcon: ICON_SPEAK,
+      voice: function (t) { return Voice.say(t, 'potion'); }, stop: function () { Voice.stop(); }, sound: function (k) { Sfx[k](); }, listenIcon: ICON_SPEAK,
       closeLabel: he ? 'סְגִירָה' : 'Закрыть', listenLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', nextLabel: he ? 'הָלְאָה' : 'Дальше' });
     settle(document.querySelector('.po-box'));
     return shown.then(function (r) {

@@ -137,7 +137,9 @@ def voice_parts():
         about = json.loads(z.read('voice.json'))
         names = set(z.namelist())
         for lang in out:
-            items = [(c['key'], z.getinfo(c['file']).file_size, c) for c in about['clips'] if c['lang'] == lang and c['file'] in names]
+            # свой голос персонажа (ru-potion) едет вместе с рассказчиком своего языка
+            items = [(c['key'] if c['lang'] == lang else c['lang'] + '|' + c['key'], z.getinfo(c['file']).file_size, c)
+                     for c in about['clips'] if c['lang'].split('-')[0] == lang and c['file'] in names]
             for part in cuts(items, VOICE_PART):
                 buf, clips = io.BytesIO(), []
                 with zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED) as piece:

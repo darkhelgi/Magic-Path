@@ -119,6 +119,8 @@ Object.keys(R.CUTS).forEach(n => R.CUTS[n].forEach(rows => { assert.equal(rows.r
   }
   const said = await p.evaluate(() => window.__said.slice(0, 20));
   if (lang === 'he' && said.some(t => /[а-яё]/i.test(t))) bad.push('Russian speech in Hebrew');
+  /* since 3.12 the narrator reads every phrase of the puzzles, the voice of the device only what has no recording */
+  const own = R.lines(lang).join(' '), device = await p.evaluate(() => window.__said); device.filter(t => own.indexOf(t) >= 0).forEach(t => bad.push('the device reads: ' + t));
   console.log(JSON.stringify({ errs, bad, said }));
   await b.close();
   process.exit(errs.length || bad.length ? 1 : 0);

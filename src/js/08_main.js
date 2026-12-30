@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.17';
+  var GAME_VERSION = '3.18';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -97,7 +97,7 @@
 
   /* Kept on this device between games: trouble statistics, magic wands, stars. */
   function blank() {
-    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, prog: {}, small: {}, signs: {}, tales: {}, wands: 0, stars: 0, level: 1, passed: {},
+    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, pops: {}, prog: {}, small: {}, signs: {}, tales: {}, wands: 0, stars: 0, level: 1, passed: {},
       hero: Hero.fresh('girl'), items: [], lost: [], mounts: [], rig: null, wrongs: 0, clean: 0, perfect: 0, sinceMount: 99, rankSeen: 1 };
   }
   /* The hero, the things and the animals are shared; levels and statistics are kept per language.
@@ -107,9 +107,9 @@
     if (P.lang === lang) return P;
     var b = P.bank[lang] || {};
     function obj(v) { return v && typeof v === 'object' ? v : {}; }
-    P.bank[P.lang] = { stats: P.stats, mix: P.mix, tally: P.tally, prog: P.prog, level: P.level, passed: P.passed, small: P.small, signs: P.signs };
+    P.bank[P.lang] = { stats: P.stats, mix: P.mix, tally: P.tally, pops: P.pops, prog: P.prog, level: P.level, passed: P.passed, small: P.small, signs: P.signs };
     delete P.bank[lang];
-    P.stats = obj(b.stats); P.mix = obj(b.mix); P.tally = obj(b.tally); P.prog = obj(b.prog); P.small = obj(b.small); P.signs = obj(b.signs); P.passed = obj(b.passed);
+    P.stats = obj(b.stats); P.mix = obj(b.mix); P.tally = obj(b.tally); P.pops = obj(b.pops); P.prog = obj(b.prog); P.small = obj(b.small); P.signs = obj(b.signs); P.passed = obj(b.passed);
     P.level = clamp(b.level | 0, 1, LEVELS);
     P.lang = lang;
     return P;
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station', 'potion', 'chest'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'pops', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station', 'potion', 'chest'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -407,6 +407,34 @@
     var t = P.tally[key] || (P.tally[key] = [0, 0]);
     t[ok ? 0 : 1]++;
     save();
+  }
+
+  /* 3.18: how exactly a sign is told from the others in the balloon games: right and wrong taps, and which sign was taken for it.
+     P.pops[key] = { r, w, x: { taken key: times }, m: { taken key: weight now } }; key is a letter, a digit, or '@' + letter + vowel sound as in the tally.
+     It is kept apart from the tally: one game has ten taps and would drown the answers of the tasks. */
+  function notePops(key, r) {
+    if (!key || !(r.popped + r.missed)) return;
+    var t = P.pops[key] || (P.pops[key] = { r: 0, w: 0, x: {} });
+    t.r += r.popped; t.w += r.missed;
+    Object.keys(r.wrong).forEach(function (k) { t.x[k] = (t.x[k] | 0) + r.wrong[k]; });
+    /* the weight brings the pair together in later games; every game without this mistake takes one off, on both sides */
+    var m = t.m || (t.m = {});
+    function fade(from, k) { if (from && from[k] && --from[k] <= 0) delete from[k]; }
+    if (r.popped >= 3) popNear(key).forEach(function (k) { if (!r.wrong[k]) { fade(m, k); fade((P.pops[k] || {}).m, key); } });
+    Object.keys(r.wrong).forEach(function (k) { m[k] = Math.min(4, (m[k] | 0) + r.wrong[k]); });
+  }
+  /* how strongly two signs are mixed up now, whichever of them was asked */
+  function popMix(a, b) { return (((P.pops[a] || {}).m || {})[b] | 0) + (((P.pops[b] || {}).m || {})[a] | 0); }
+  function popNear(key) { return Object.keys(P.pops).concat(Object.keys((P.pops[key] || {}).m || {})).filter(function (k, i, all) { return k !== key && all.indexOf(k) === i && popMix(key, k) > 0; }); }
+  function popWeight(key) { return popNear(key).reduce(function (n, k) { return n + popMix(key, k); }, 0); }
+  /* signs taken for each other, both ways counted together, the most often first */
+  function popPairs() {
+    var m = {};
+    Object.keys(P.pops).forEach(function (k) {
+      var x = P.pops[k].x || {};
+      Object.keys(x).forEach(function (q) { var id = [k, q].sort().join('|'); m[id] = (m[id] | 0) + x[q]; });
+    });
+    return Object.keys(m).map(function (id) { var a = id.split('|'); return { a: a[0], b: a[1], n: m[id] }; }).sort(function (p, q) { return q.n - p.n; });
   }
 
   /* Learning progress, 0..100%, per letter and per group of examples (sums or minuends in bands of five). */
@@ -4702,6 +4730,21 @@
     var c = mixTop(k), mx = !c ? '' : /\d/.test(k) ? tr(' · отвечает ') + esc(c) : tr(' · путает с ') + esc(c);
     return '<li>' + statLabel(k) + tr(' · ошибок: ') + P.stats[k].w + mx + '</li>';
   }
+  /* the balloons: a sign as the parent sees it, the pairs mixed up, and the list of all signs asked, the worst first */
+  function popLabel(k) { return '<bdi>' + (k.charAt(0) === '@' ? k.slice(1, -1) + V_MARK[k.slice(-1)] : esc(k)) + '</bdi>'; }
+  function pairItem(q) {
+    return '<li>' + ruHe('В шариках путает ', 'בבלונים יש בלבול בין ') + popLabel(q.a) + ruHe(' и ', ' לבין ') + popLabel(q.b) + ' · ' + q.n + ' ' +
+      ruHe(ruNoun(q.n, ['раз', 'раза', 'раз']), q.n === 1 ? 'פעם' : 'פעמים') + '</li>';
+  }
+  function popsHtml() {
+    return Object.keys(P.pops).map(function (k) { var t = P.pops[k]; return { k: k, t: t, p: t.r / Math.max(1, t.r + t.w) }; })
+      .sort(function (a, b) { return a.p - b.p || b.t.r - a.t.r; }).map(function (q) {
+        var x = q.t.x || {}, mixed = Object.keys(x).sort(function (a, b) { return x[b] - x[a]; }).slice(0, 3);
+        return meterRow('<b class="pop-sign">' + popLabel(q.k) + '</b>' + (mixed.length ? ' <small>' + ruHe('путает с ', 'מתבלבל עם ') +
+          mixed.map(function (m) { return popLabel(m) + ' (' + x[m] + ')'; }).join(', ') + '</small>' : ''), Math.round(100 * q.p), [q.t.r, q.t.w]);
+      }).join('') + '<p class="hint">' + ruHe('Сколько нажатий на шарики были верными, когда просили эту букву, цифру или огласовку. В скобках — сколько раз ребёнок нажал другой знак вместо неё.',
+        'כמה מהלחיצות על הבלונים היו נכונות כשביקשו את האות, הספרה או הניקוד הזה. בסוגריים: כמה פעמים נלחץ סימן אחר במקומו.') + '</p>';
+  }
   /* one thing to do together away from the screen, about what is hard now */
   function homeTip(keys) {
     var letter = keys.filter(function (k) { return !/\d/.test(k) && Logic.ORDER.indexOf(k) >= 0; })[0];
@@ -4940,7 +4983,7 @@
     if (!q) return nudge + '<section class="wide"><h3>' + ruHe('Пока нет ни одного игрока', 'עדיין אין שחקנים') + '</h3><p>' +
       ruHe('Вернитесь к игре и введите имя ребёнка. Если дети уже играли на другом устройстве, загрузите их на вкладке «Семья».', 'חזרו למשחק והקלידו את שם הילד. אם הילדים כבר שיחקו במכשיר אחר, טענו אותם בלשונית «משפחה».') +
       '</p><p><button type="button" class="tool" data-go="family"><span>' + ruHe('Открыть «Семья»', 'לפתוח את «משפחה»') + '</span></button></p></section>' + method;
-    var xp = xpOf(P), rk = rankOf(xp), lv = topLevel(), a = ageOf(q), hard = hardKeys(), now = Date.now();
+    var xp = xpOf(P), rk = rankOf(xp), lv = topLevel(), a = ageOf(q), hard = hardKeys(), pairs = popPairs().filter(function (x) { return x.n > 1; }).slice(0, 3), now = Date.now();
     /* the list is one for both languages: the letters of the other one are left out */
     var learned = Object.keys(P.mastered).filter(function (k) {
       return now - P.mastered[k] < 7 * DAY && (!/^[А-ЯЁа-яё\u05D0-\u05EA]/.test(k) || /^[\u05D0-\u05EA]/.test(k) === (P.lang === 'he'));
@@ -4959,7 +5002,7 @@
       weekHtml() +
       '<section><h3>' + ruHe('До следующего уровня', 'עד הרמה הבאה') + '</h3><p>' + ruHe('Сейчас: примеры до ', 'עכשיו: תרגילים עד ') + levelMax(lv) + (ST <= 2 ? ', ' : tr(', буквы — ')) + teachOf(lv) + '.</p>' + next + '</section>' +
       '<section><h3>' + ruHe('Сейчас трудно', 'קשה כרגע') + '</h3>' +
-        (hard.length ? '<ul class="hardlist">' + hard.slice(0, 4).map(hardItem).join('') + '</ul>' : '<p>' + ruHe('Трудных заданий нет.', 'אין משימות קשות.') + '</p>') +
+        (hard.length + pairs.length ? '<ul class="hardlist">' + hard.slice(0, 4).map(hardItem).join('') + pairs.map(pairItem).join('') + '</ul>' : '<p>' + ruHe('Трудных заданий нет.', 'אין משימות קשות.') + '</p>') +
         '<p class="tip"><b>' + ruHe('Без планшета: ', 'רעיון בלי מסך: ') + '</b>' + homeTip(hard) + '</p>' +
         (hard.length > 4 ? '<p><button type="button" class="linkish" data-go="progress">' + ruHe('Весь список', 'לרשימה המלאה') + ' (' + hard.length + ')</button></p>' : '') + '</section>' +
       '<section><h3>' + ruHe('Выучено за неделю', 'נלמד השבוע') + '</h3>' +
@@ -5005,6 +5048,11 @@
       var syl = cellsOf(Logic.SYL.filter(function (k) { return P.tally[k] && P.tally[k][0] + P.tally[k][1]; }), '" role="img" aria-label="' + ruHe('Слог ', 'הברה '));
       subject('syl', ruHe('Слоги', 'הברות'), syl.pc, syl.seen, syl.html + '<p>' + ruHe('Слог-слияние — основная единица чтения: ребёнок читает МА целиком, а не М и А по отдельности.',
         'ההברה היא יחידת הקריאה הבסיסית ברוסית: הילד קורא <bdi>МА</bdi> כיחידה אחת, ולא <bdi>М</bdi> ו־<bdi>А</bdi> בנפרד.') + '</p>');
+    }
+    var pk = Object.keys(P.pops);
+    if (pk.length) {
+      var pr = pk.reduce(function (n, k) { return n + P.pops[k].r; }, 0), pw = pk.reduce(function (n, k) { return n + P.pops[k].w; }, 0);
+      subject('pops', ruHe('Точность в шариках', 'דיוק בבלונים'), Math.round(100 * pr / Math.max(1, pr + pw)), pk.length, popsHtml());
     }
     [['+', ruHe('Сложение', 'חיבור'), ruHe('Группы по сумме: например, 3 + 4 относится к группе «от 6 до 10».', 'הקבוצות לפי הסכום: למשל, <span dir="ltr">3 + 4</span> שייך לקבוצה «מ־6 עד 10».')],
       ['−', ruHe('Вычитание', 'חיסור'), ruHe('Группы по числу, из которого вычитают: например, 9 − 5 относится к группе «от 6 до 10».', 'הקבוצות לפי המספר שממנו מחסרים: למשל, <span dir="ltr">9 − 5</span> שייך לקבוצה «מ־6 עד 10».')]].forEach(function (o) {
@@ -5196,7 +5244,7 @@
         /* the language that the parent looks at, which may be the one waiting in the bank */
         var mine = !viewKid || viewKid === DB.current, d = mine ? P : clean(DB.data[viewKid]), see = viewLang || LANG;
         var x = see === d.lang ? d : d.bank[see] || (d.bank[see] = {});
-        x.stats = {}; x.mix = {}; x.tally = {}; x.prog = {}; forgetSmall(x.small);
+        x.stats = {}; x.mix = {}; x.tally = {}; x.pops = {}; x.prog = {}; forgetSmall(x.small);
         if (mine) save(); else { DB.data[viewKid] = d; store(); }
         renderParents(tr('Статистика сброшена.'));
       } else {
@@ -5608,7 +5656,6 @@
         });
       }
       ST = keepST; P.level = keepLevel;
-      cutInto([he ? (girl ? 'פּוֹצַצְתְּ 5 בָּלוֹנִים!' : 'פּוֹצַצְתָּ 5 בָּלוֹנִים!') : 'Лопнуто шариков: 5!'], []);
       add(S_TALE, he ? 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!' : 'Ничего, в другой раз получится!');
       /* the path: the chest ahead, the flickering lantern, a lost thing, a new rank, a gift */
       [' Впереди показался сундук!', ' Остался один шаг до сундука!', ' Фонарик замигал — будь внимательнее!',
@@ -5812,7 +5859,8 @@
 
   /* the phrase list for tools/voice_lines.js, which writes it into the recorder page */
   window.__tropinkaVoiceLines = voiceLines;
-  window.__tropinkaBalloonGame = balloonGame; /* for tests/signs.js */
+  window.__tropinkaBalloonGame = balloonGame;
+  window.__tropinkaRunBalloons = function () { return runBalloons(false); }; window.__tropinkaScoreLine = scoreLine; /* for tests/pops.js */
   window.__tropinkaFind = function (id) { return readFind({ it: rigLeft().filter(function (o) { return o.id === id || o.slot === id; })[0] }, run); }; /* for tests/find.js */
 
   function rightText(t, praise) {
@@ -6620,7 +6668,7 @@
         say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים ' + c[2] + '!' : pop + ' все ' + c[1] + ' шарики!',
         make: function (ok) { var x = ok ? c : pickOf(B_COLORS.filter(function (z) { return z !== c; })); return { color: x[0], say: he ? x[4] : x[3] }; } };
     }
-    var known = plan(lvl).letters, hard = weighted(known, function (l) { return P.stats[l] ? P.stats[l].w : 0; });
+    var known = plan(lvl).letters, hard = weighted(known, function (l) { return (P.stats[l] ? P.stats[l].w : 0) + popWeight(l); });
     if (he && ST >= 3) {
       var vowel = weighted(NIKUD, function (q) { return P.stats[q.stat] ? P.stats[q.stat].w : 0; });
       if (Math.random() < (vowel ? 0.5 : 0.3)) return nikudGame(vowel || pickOf(NIKUD), known);
@@ -6642,7 +6690,7 @@
     if (ST === 1 || Math.random() < (hard ? 0.2 : ST === 2 ? 0.5 : 0.35)) {
       var digits = ST <= 2 ? '123456789'.slice(0, plan(lvl).max).split('') : '0123456789'.split('');
       /* digits written wrong at the monster's step come first */
-      var bad = weighted(digits, function (d) { var w = P.write[d]; return w ? Math.max(0, w[1] - w[0]) : 0; });
+      var bad = weighted(digits, function (d) { var w = P.write[d]; return (w ? Math.max(0, w[1] - w[0]) : 0) + popWeight(d); });
       return signGame(bad && Math.random() < 0.6 ? bad : pickOf(digits), digits, true);
     }
     return signGame(hard && Math.random() < 0.75 ? hard : pickOf(known), known, false);
@@ -6662,16 +6710,18 @@
     var spoken = nameOf(ch);
     var mixed = digit ? [] : Object.keys(P.mix[ch] || {}).filter(function (l) { return l !== ch && Logic.ORDER.indexOf(l) >= 0; });
     var others = known.filter(function (l) { return base(l) !== base(ch); });
+    /* 3.18: also the signs it was mixed up with in the balloons, so that the child learns to tell the two apart */
+    mixed = mixed.concat(popNear(ch).filter(function (l) { return others.indexOf(l) >= 0 && mixed.indexOf(l) < 0; }));
     var alike = (digit ? B_LOOK.d : B_LOOK[LANG])[base(ch)] || '', look = others.filter(function (l) { return alike.indexOf(base(l)) >= 0; });
     var name = he ? (digit ? 'הַסִּפְרָה ' : 'הָאוֹת ') + spoken : (digit ? 'цифрой ' : 'буквой ') + spoken;
     return { title: he ? pop + ' בָּלוֹנִים עִם ' + (digit ? 'הַסִּפְרָה' : 'הָאוֹת') + ' <b>' + ch + '</b>' : pop + ' шарики с ' + (digit ? 'цифрой' : 'буквой') + ' <b>' + ch + '</b>',
       say: he ? pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + name + '!' : pop + ' все шарики с ' + name + '!',
-      again: he ? name : spoken,
+      again: he ? name : spoken, key: ch,
       make: function (ok) {
-        if (ok) return { label: ch, say: spoken };
+        if (ok) return { label: ch, say: spoken, key: ch };
         var q = Math.random();
         var l = pickOf(mixed.length && q < 0.5 ? mixed : look.length && q < 0.75 ? look : others);
-        return { label: l, say: nameOf(l) };
+        return { label: l, say: nameOf(l), key: l };
       } };
   }
   /* 2.43, Hebrew: one letter with different vowel signs, pop only the asked one; the narrator reads the syllable.
@@ -6688,12 +6738,12 @@
   function nikudGame(q, known) {
     var pop = tr.girl() ? 'פּוֹצְצִי' : 'פּוֹצֵץ', letters = nikudLetters(known);
     /* a letter whose syllables went wrong comes first */
-    var hard = weighted(letters, function (l) { return NIKUD.reduce(function (n, v) { var t = P.tally['@' + l + v.cls]; return n + (t && t[1] > t[0] ? 1 : 0); }, 0); });
+    var hard = weighted(letters, function (l) { return NIKUD.reduce(function (n, v) { var t = P.tally['@' + l + v.cls]; return n + (t && t[1] > t[0] ? 1 : 0) + popWeight('@' + l + v.cls); }, 0); });
     var l = hard && Math.random() < 0.6 ? hard : pickOf(letters), u = nikudUnit(l), sign = pickOf(q.signs), syl = nikudSay(l, q);
-    var rest = NIKUD.filter(function (v) { return v !== q; });
+    var rest = NIKUD.filter(function (v) { return v !== q; }), near = rest.filter(function (v) { return popMix('@' + l + q.cls, '@' + l + v.cls) > 0; });
     return { title: pop + ' בָּלוֹנִים עִם <b class="is-nikud">' + u + sign + '</b>',
-      say: pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + LogicHe.NAME[l] + ' ' + LogicHe.SIGN_NAME[sign] + '! ' + syl + '!', again: syl,
-      make: function (ok) { var v = ok ? q : pickOf(rest); return { label: u + (ok ? sign : pickOf(v.signs)), say: nikudSay(l, v), big: true }; } };
+      say: pop + ' אֶת כָּל הַבָּלוֹנִים עִם ' + LogicHe.NAME[l] + ' ' + LogicHe.SIGN_NAME[sign] + '! ' + syl + '!', again: syl, key: '@' + l + q.cls,
+      make: function (ok) { var v = ok ? q : pickOf(near.length && Math.random() < 0.5 ? near : rest); return { label: u + (ok ? sign : pickOf(v.signs)), say: nikudSay(l, v), key: '@' + l + v.cls, big: true }; } };
   }
   function balloonDodge() { try { return ZLS.getItem('zl-dodge') === '1'; } catch (e) { return false; } }
   /* a full set of balloons on the path of a little one brings a new thing for the hero, as a chest does (2.31) */
@@ -6716,24 +6766,25 @@
       paint: function (card) { showThing(card.querySelector('canvas'), it); } };
   }
   function runBalloons(prize, own) {
-    var gm = own || balloonGame(), he = LANG === 'he', g = tr.girl(), back = S.phase;
+    var gm = own || balloonGame(), he = LANG === 'he', back = S.phase;
     if (!P.balloons || typeof P.balloons !== 'object') P.balloons = { g: 0, p: 0, m: 0 };
     setPhase('balloons');
     return Balloons.open({ title: gm.title, say: gm.say, make: gm.make,
-      goal: ST === 1 ? 6 : ST === 2 ? 8 : 10, secs: ST <= 2 ? 75 : 60,
+      goal: ST <= 2 ? 6 : 10, secs: ST <= 2 ? 75 : 60,
       max: [0, 4, 5, 6, 7, 7][ST], rise: [0, 9, 8, 7, 6, 6][ST], share: [0, 0.5, 0.42, 0.36, 0.32, 0.32][ST],
       dodge: !own && balloonDodge(), again: gm.again, againLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', againIcon: ICON_SPEAK, reduce: reduceMotion,
       muted: function () { return muted; }, voice: function (t) { Voice.say(t); }, praise: function () { return pick('right'); },
-      doneText: function (n) {
-        return he ? (n ? (g ? 'פּוֹצַצְתְּ ' : 'פּוֹצַצְתָּ ') + (n === 1 ? 'בָּלוֹן אֶחָד!' : n + ' בָּלוֹנִים!') : 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!')
-          : (n ? 'Лопнуто шариков: ' + n + '!' : 'Ничего, в другой раз получится!');
+      /* 3.18: how many taps were right and how many wrong, in the recorded words of the end of the path */
+      doneText: function (r) {
+        return r.popped ? scoreLine(r.popped, r.missed) : he ? 'לֹא נוֹרָא, בַּפַּעַם הַבָּאָה זֶה יַצְלִיחַ!' : 'Ничего, в другой раз получится!';
       },
       nextLabel: he ? 'הָלְאָה' : 'Дальше', closeLabel: he ? 'סְגִירָה' : 'Закрыть',
       reward: prize ? balloonPrize : null
     }).then(function (r) {
       var b = P.balloons && typeof P.balloons === 'object' ? P.balloons : (P.balloons = { g: 0, p: 0, m: 0 });
-      if (r.popped >= 3) b.g = (b.g | 0) + 1;
+      if (r.score >= 3) b.g = (b.g | 0) + 1;
       b.p = (b.p | 0) + r.popped; b.m = (b.m | 0) + r.missed;
+      notePops(gm.key, r);
       save();
       if (S.phase === 'balloons') setPhase(back);
       return r;

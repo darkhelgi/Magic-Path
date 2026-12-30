@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **3.17** (сказки о цифрах на иврите можно не только спеть, но и почитать). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **3.18** (неверный шарик снимает одно очко, у родителей видна точность по буквам; в 3.17: сказки о цифрах на иврите можно не только спеть, но и почитать). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 

@@ -4,7 +4,9 @@
    The game decides what is on the balloons: Balloons.open(o) asks o.make(ok) for each new balloon.
    2.34: a balloon may carry a word to say (it.say) — the narrator names the letter or digit of every popped balloon.
    2.42: with o.again (a letter being drilled) a button says it once more.
-   2.59: a wrong balloon says what is on it, never the asked sign, or the child ties that sound to a wrong sign. */
+   2.59: a wrong balloon says what is on it, never the asked sign, or the child ties that sound to a wrong sign.
+   3.18: every wrong balloon takes one point off the count (never below zero), so tapping at random does not fill the set.
+   A balloon may carry it.key; the result tells in res.wrong how many times each wrong key was tapped. */
 var Balloons = (function () {
   'use strict';
   var ac = null, quiet = function () { return false; };
@@ -64,7 +66,7 @@ var Balloons = (function () {
         '<div class="bl-field"></div></div>';
       document.body.appendChild(box);
       var field = box.querySelector('.bl-field'), bar = box.querySelector('.bl-time i'), cnt = box.querySelector('.bl-count b');
-      var W = 0, H = 0, R = 40, list = [], popped = 0, missed = 0, escaped = 0, t0 = performance.now(), last = t0, spawnIn = 0.2;
+      var W = 0, H = 0, R = 40, list = [], score = 0, popped = 0, missed = 0, escaped = 0, wrong = {}, t0 = performance.now(), last = t0, spawnIn = 0.2;
       var speedK = 1, over = false, raf = 0, ptr = null, sinceVoice = 0;
       function size() {
         var q = field.getBoundingClientRect();
@@ -87,7 +89,7 @@ var Balloons = (function () {
         el.style.width = (2 * R) + 'px'; el.style.height = (2.3 * R) + 'px';
         el.innerHTML = '<span class="bl-skin"></span>' + (it.label ? '<span class="bl-label" dir="ltr" style="font-size:' + Math.round(R * (it.big ? 1.3 : String(it.label).replace(/[\u0591-\u05C7]/g, '').length > 2 ? 0.55 : 0.95)) + 'px">' + it.label + '</span>' : '');
         field.appendChild(el);
-        list.push({ el: el, ok: ok, say: it.say || '', x: x, y: y0 == null ? H + R * 1.2 : y0, vx: 0, vy: 0, ph: Math.random() * 6.28, gone: false, boing: 0 });
+        list.push({ el: el, ok: ok, say: it.say || '', key: it.key || '', x: x, y: y0 == null ? H + R * 1.2 : y0, vx: 0, vy: 0, ph: Math.random() * 6.28, gone: false, boing: 0 });
       }
       function burst(b) {
         var col = getComputedStyle(b.el).getPropertyValue('--bc') || '#fff';
@@ -101,6 +103,16 @@ var Balloons = (function () {
           setTimeout(function (q) { return function () { if (q.parentNode) q.parentNode.removeChild(q); }; }(p), 700);
         }
       }
+      /* the lost point flies off the wrong balloon, and the count blinks */
+      function minus(b) {
+        var m = document.createElement('b');
+        m.className = 'bl-minus'; m.textContent = '−1'; m.setAttribute('aria-hidden', 'true');
+        m.style.left = b.x + 'px'; m.style.top = Math.max(70, b.y - R * 1.15) + 'px';
+        field.appendChild(m);
+        setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 900);
+        var c = cnt.parentNode;
+        c.classList.remove('is-minus'); void c.offsetWidth; c.classList.add('is-minus');
+      }
       function hit(px, py) {
         if (over) return;
         var best = null, bd = 1e9;
@@ -111,21 +123,23 @@ var Balloons = (function () {
         });
         if (!best) return;
         if (best.ok) {
-          best.gone = true; popped++; cnt.textContent = popped;
+          best.gone = true; popped++; score++; cnt.textContent = score;
           burst(best); popSound();
           best.el.classList.add('is-pop');
           setTimeout(function () { if (best.el.parentNode) best.el.parentNode.removeChild(best.el); }, 180);
           speedK = Math.min(1.2, speedK * 1.03);
           sinceVoice++;
           /* the narrator repeats the sign on the popped balloon; plain colour games get a word of praise now and then */
-          if (o.voice && best.say && popped < o.goal) o.voice(best.say);
-          else if (o.voice && o.praise && sinceVoice >= 3 && popped < o.goal) { sinceVoice = 0; o.voice(o.praise()); }
-          if (popped >= o.goal) end(true);
+          if (o.voice && best.say && score < o.goal) o.voice(best.say);
+          else if (o.voice && o.praise && sinceVoice >= 3 && score < o.goal) { sinceVoice = 0; o.voice(o.praise()); }
+          if (score >= o.goal) end(true);
         } else {
           /* a wrong balloon jumps away from the finger */
           var dx = best.x - px, dy = best.y - py, d = Math.max(8, Math.hypot(dx, dy));
           best.vx += dx / d * R * 9; best.vy += dy / d * R * 8 - R * 2;
-          best.boing = 0.45; missed++;
+          /* a second tap on a balloon that is still bouncing is the same mistake */
+          if (!best.boing) { missed++; if (best.key) wrong[best.key] = (wrong[best.key] | 0) + 1; if (score > 0) { score--; cnt.textContent = score; minus(best); } }
+          best.boing = 0.45;
           best.el.classList.remove('is-boing'); void best.el.offsetWidth; best.el.classList.add('is-boing');
           boingSound();
           if (o.voice && best.say) o.voice(best.say);
@@ -172,16 +186,16 @@ var Balloons = (function () {
         if (over) return;
         over = true; cancelAnimationFrame(raf);
         window.removeEventListener('resize', size);
-        var res = { popped: popped, missed: missed, escaped: escaped, full: full };
+        var res = { score: score, popped: popped, missed: missed, wrong: wrong, escaped: escaped, full: full };
         /* the game may give a prize for a full set of balloons: a thing for the hero (2.31) */
         var rw = o.reward ? o.reward(res) : null;
         var card = document.createElement('div');
         card.className = 'bl-end';
-        card.innerHTML = '<p class="bl-big">🎈 ' + popped + '</p><p>' + o.doneText(popped) + '</p>' + (rw ? rw.html : '') +
+        card.innerHTML = '<p class="bl-big">🎈 ' + score + '</p><p>' + o.doneText(res) + '</p>' + (rw ? rw.html : '') +
           '<button type="button" class="go bl-next">' + o.nextLabel + '</button>';
         box.querySelector('.bl-win').appendChild(card);
         if (rw && rw.paint) rw.paint(card);
-        if (o.voice) o.voice(o.doneText(popped) + (rw && rw.say ? ' ' + rw.say : ''));
+        if (o.voice) o.voice(o.doneText(res) + (rw && rw.say ? ' ' + rw.say : ''));
         card.querySelector('.bl-next').addEventListener('click', function () { close(res); });
       }
       function close(res) {
@@ -191,7 +205,7 @@ var Balloons = (function () {
       if (o.again) box.querySelector('.bl-again').addEventListener('click', function () { if (!over) o.voice(o.again); });
       box.querySelector('.bl-close').addEventListener('click', function () {
         if (!over) { over = true; cancelAnimationFrame(raf); window.removeEventListener('resize', size); }
-        close({ popped: popped, missed: missed, escaped: escaped, full: false, closed: true });
+        close({ score: score, popped: popped, missed: missed, wrong: wrong, escaped: escaped, full: false, closed: true });
       });
       /* the sky is not empty at the start: a few balloons are already on their way up */
       for (var k = 0; k < Math.min(3, o.max - 1); k++) spawn(H * (0.35 + 0.18 * k) + Math.random() * R);

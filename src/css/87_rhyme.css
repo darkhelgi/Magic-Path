@@ -1,0 +1,50 @@
+/* 3.18: find the rhyme; the window itself is the one of the scales (80_scales.css) */
+.ry-field { overflow: hidden; user-select: none; -webkit-user-select: none; }
+.ry-card { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: .55em .7em; border: 4px solid #c9a263; border-radius: 22px;
+  background: #fffaf0; color: #123b33; font-family: var(--font-body); box-shadow: 0 5px 0 #a87b3c, 0 9px 14px rgba(30, 40, 10, .3); cursor: grab; touch-action: none; }
+.ry-card img { flex: 1; min-height: 0; max-width: 100%; width: 100%; object-fit: contain; pointer-events: none; }
+.ry-word { display: none; flex: none; max-width: 100%; font-size: 1em; font-weight: 600; line-height: 1.25; white-space: nowrap; pointer-events: none; }
+.ry-word[dir="rtl"] { line-height: 1.5; }
+.ry-word b { color: #c2331f; font-weight: 800; }
+.has-names .ry-word, .has-name .ry-word { display: block; }
+/* until the two are tied, the written word does not show what rhymes */
+.has-names .ry-card:not(.is-tied) .ry-word b { color: inherit; font-weight: inherit; }
+/* a wooden peg the rope is tied to */
+.ry-peg { position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f2c98a, #a86a28 70%); box-shadow: 0 0 0 3px #7b4d1c, 0 2px 4px rgba(0, 0, 0, .4); pointer-events: none; }
+.ry-card[data-side="0"] .ry-peg { right: -13px; }
+.ry-card[data-side="1"] .ry-peg { left: -13px; }
+.is-flat .ry-peg { top: auto; left: 50% !important; right: auto !important; margin: 0 0 0 -11px; }
+.is-flat .ry-card[data-side="0"] .ry-peg { bottom: -13px; }
+.is-flat .ry-card[data-side="1"] .ry-peg { top: -13px; }
+.is-flat .ry-card[data-side="0"] { flex-direction: column-reverse; }
+.ry-card.is-held { border-color: #ffb300; cursor: grabbing; }
+.ry-card.is-aim { border-color: #ffb300; box-shadow: 0 0 0 6px rgba(255, 200, 40, .7), 0 5px 0 #a87b3c; }
+.ry-card.is-tied { border-color: var(--rope); cursor: pointer; box-shadow: 0 0 0 3px var(--rope), 0 5px 0 #a87b3c; }
+.ry-card.is-said img { animation: ry-said .45s ease-out; }
+@keyframes ry-said { 40% { transform: scale(1.12); } }
+.ry-card.is-no { animation: ry-no .4s ease-in-out; }
+@keyframes ry-no { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.ry-card.is-hint { border-color: #18a558; box-shadow: 0 0 0 6px rgba(24, 165, 88, .55), 0 5px 0 #a87b3c; animation: ry-hint 1s ease-in-out infinite; }
+@keyframes ry-hint { 50% { transform: scale(1.05); } }
+.ry-ropes { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.ry-ropes path { fill: none; stroke-linecap: round; }
+.ry-r1 { stroke-width: 13; }
+.ry-r2 { stroke-width: 9; }
+.ry-r3 { stroke-width: 7; stroke-dasharray: 3 9; stroke-opacity: .5; stroke-linecap: butt !important; }
+.ry-ropes .is-loose { transform: translateY(60px); opacity: 0; transition: transform .4s ease-in, opacity .4s ease-in; }
+.ry-count { display: inline-flex; gap: .3em; margin-inline-start: .7em; vertical-align: middle; }
+.ry-count i { width: .8em; height: .8em; border-radius: 50%; border: 3px solid #a87b3c; background: rgba(255, 255, 255, .7); }
+.ry-count i.is-on { border-color: var(--rope); background: var(--rope); }
+.ry-end { position: relative; z-index: 3; flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4em 1.4em; padding: .6em 1em; background: rgba(255, 255, 255, .94);
+  font-size: 1.3rem; font-weight: 700; text-align: center; animation: sc-up .35s ease-out; }
+.ry-end p { margin: 0; }
+.ry-end small { font-weight: 500; font-size: .8em; }
+.ry-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5em .8em; }
+.ry-end .tool { padding: 0 18px; color: #123b33; border-color: rgba(18, 59, 51, .5); background: transparent; }
+.ry-end .go, .ry-end .tool { min-height: 50px; }
+.ry-end .tool span { display: inline; }
+.ry-end .bl-prize { flex-direction: row; gap: .6em; }
+.ry-end .bl-prize canvas { width: 88px; height: 110px; }
+@media (max-height: 520px), (max-width: 560px) { .ry-card { border-width: 3px; border-radius: 16px; } .ry-end { font-size: 1rem; padding: .4em .8em; gap: .25em 1em; } .ry-end .go { font-size: 1.1rem; padding: .35em 1.2em; } .ry-end .bl-prize canvas { width: 60px; height: 75px; }
+  .ry-r1 { stroke-width: 10; } .ry-r2 { stroke-width: 7; } .ry-r3 { stroke-width: 5; } }
+.is-calm .ry-card, .is-calm .ry-card img, .is-calm .ry-ropes g, .is-calm .ry-end { animation: none; transition: none; }

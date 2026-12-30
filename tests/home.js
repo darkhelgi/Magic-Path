@@ -68,6 +68,7 @@ const { chromium } = require('playwright'), fs = require('fs'), os = require('os
       await close('.sc-box', 'scales'); await shot('scales'); await p.click('.sc-box .sc-close'); await p.waitForTimeout(700); ok(await p.$('.games') && await day('sc') === 0, 'the scales left at once count nothing');
       await close('.bl-box', 'balloons'); await shot('balloons'); await p.click('.bl-box .bl-close'); await p.waitForTimeout(700); ok(!!await p.$('.games'), 'back from the balloons');
       await close('.pz-box', 'puzzle'); await p.click('.pz-box .sc-close'); await p.waitForTimeout(700); ok(!!await p.$('.games'), 'back from the puzzle');
+      await close('.ry-box', 'rhyme'); ok(await T('S.phase') === 'rhyme', 'the rhymes: ' + await T('S.phase')); await p.click('.ry-box .sc-close'); await p.waitForTimeout(700); ok(!!await p.$('.games') && await day('ry') === 0, 'back from the rhymes');
       await close('.po-box', 'potion'); await shot('potion'); await p.click('.po-box .sc-close'); await p.waitForTimeout(700); ok(!!await p.$('.games') && await day('po') === 0, 'back from the potion');
       ok(await T('[P.wands, P.items.length].join()') === left, 'a gift from the page of mini-games');
       await T('today().sc = 5, renderGames()'); ok(await p.$eval('[data-game="scales"]', e => e.dataset.rest === '1'), 'the rest is not shown'); await p.click('[data-game="scales"]'); await p.waitForTimeout(300);

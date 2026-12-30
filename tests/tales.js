@@ -5,7 +5,8 @@
 // DIGIT=1, 2, 4 to 9 or 0: another tale. In Hebrew 2 and 7 are other stories: a hare's shoe, a tortoise with painted dots.
 // A Hebrew tale that the narrator has not read yet (TalesHe.VOICED) is sung without a choice; WAY=read then turns the sound off.
 // WAY=sing: the tale is sung; the song sounds for a second, then a clock three times as fast stands in for it.
-// [DIGIT=1] [WAY=sing] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height]
+// OWN=1: the narrator's recordings really sound (else the synthesizer stands in for them), and the synthesizer must say nothing.
+// [DIGIT=1] [WAY=sing] [OWN=1] node tests/tales.js dist/index.html ru 3 [shots/tales] [width] [height]
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 (async () => {
@@ -18,11 +19,11 @@ const fs = require('fs'), os = require('os'), path = require('path');
   const p = await b.newPage({ locale: 'ru-RU', viewport: { width: +(width || 1280), height: +(height || 800) }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true });
   const errs = [], bad = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   const ok = (c, m) => { if (!c) bad.push(m); };
-  await p.addInitScript(([l]) => {
+  await p.addInitScript(([l, own]) => {
     window.TROPINKA_SCALES_P = window.TROPINKA_POTION_P = 0; window.TROPINKA_BALLOONS_P = 0; window.__said = [];
-    try { localStorage.setItem('zl-lang', l); localStorage.setItem('zl-myvoice', 'off'); } catch (e) {}
+    try { localStorage.setItem('zl-lang', l); if (!own) localStorage.setItem('zl-myvoice', 'off'); } catch (e) {}
     const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 60); };
-  }, [lang]);
+  }, [lang, !!process.env.OWN]);
   await p.goto('file://' + tmp); await p.waitForTimeout(1500);
   if (lang === 'he' && await p.evaluate(() => LANG !== 'he')) { await p.click('#btn-lang'); await p.waitForTimeout(1200); }
   const T = c => p.evaluate(c => window.__t(c), c);
@@ -165,7 +166,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.waitForTimeout(100); ok(await isDone(), 'not taken at the last dot'); await p.mouse.up(); await p.waitForTimeout(500);
   ok(await p.evaluate(() => !!document.querySelector('.tl-pad.is-done')), 'the drawn digit was not taken'); await shot('draw2');
   await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 15000 });
-  if (!voiced) { ok(await p.evaluate(() => window.__said.length) === said0, 'the synthesizer reads the tale: ' + await p.evaluate(n => window.__said.slice(n, n + 3).join(' | '), said0)); await T('muted = false'); }
+  if (!voiced || process.env.OWN) { ok(await p.evaluate(() => window.__said.length) === said0, 'the synthesizer reads the tale: ' + await p.evaluate(n => window.__said.slice(n, n + 3).join(' | '), said0)); await T('muted = false'); }
   ok(await T('P.signs["' + digit + '"].told') === 1, 'not counted as told'); ok(await T('S.phase') === 'start', 'phase ' + await T('S.phase'));
 
   /* the album: what was heard is open, the rest is dark */

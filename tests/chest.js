@@ -58,6 +58,9 @@ const fs = require('fs'), os = require('os'), path = require('path');
     const h = await T(`(Hero.Paint.rigEq().prop = '${id}', { all: Math.round((LUCK_CHANCE + luckBonus()) * 100), line: helpLine(), name: '${id}' ? rigName('${id}') : '' })`);
     ok(h.all === (all || 5) && (all ? h.line.includes(`5% → ${all}%`) && h.line.includes(h.name) : !/%/.test(h.line)), 'chance of a find with ' + id + ': ' + JSON.stringify(h));
   }
+  /* the narrator has a recording for the name and the short word of every thing for the hand */
+  const mute = await T(`Hero.Paint.meta('rg_rig').props.reduce(function (o, q) { [rigName(q.id), readWord({ id: q.id, name: q.name })].forEach(function (w) { if (!MyVoice.plan(LANG, w)) o.push(w); }); return o; }, [])`);
+  ok(!mute.length, 'no recording for: ' + mute);
   /* every hat and thing alone: a picture of its own for a boy and a girl, no hero in it */
   for (const g of ['boy', 'girl']) {
     await T(`P.hero.gender = '${g}', P.rig.owned = RIG_START.slice(), 0`);

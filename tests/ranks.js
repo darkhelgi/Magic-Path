@@ -21,6 +21,9 @@ const { chromium } = require('playwright'), fs = require('fs'), os = require('os
   ok(names.length === 20, 'ranks ' + names.length); ok(names[0][3] === 0 && names[1][3] === 40 && names[19][3] === 12250, 'thresholds moved');
   names.forEach(n => n.slice(0, 2).forEach(t => ok(he ? /^[\u0590-\u05FF\s]+$/.test(t) : /^[А-Яа-яЁё\s]+$/.test(t), 'name ' + t)));
   [0, 1, 2].forEach(i => ok(new Set(names.map(n => n[i])).size === 20, 'repeated in column ' + i));
+  /* the narrator has each of them recorded (3.15) */
+  const start = he ? 'דַּרְגָּה חֲדָשָׁה: ' : 'Новое звание: ';
+  for (const n of names) for (const t of n.slice(0, 2)) ok(await T(`!!MyVoice.plan(LANG, ${JSON.stringify(start + t + '!')})`), 'not recorded: ' + t);
   /* a boy and a girl on each of the ranks with long names */
   const ranks = [6, 11, 14, 18, 19, 20];
   await T(`${JSON.stringify(ranks)}.forEach(function (n, i) { ['boy', 'girl'].forEach(function (g) { addPlayer('K' + n + g[0], 7); P.hero.gender = g; rigInit();

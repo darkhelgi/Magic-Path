@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.17';
+  var GAME_VERSION = '3.19';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -570,7 +570,7 @@
         try {
           var a = Sfx.ctx(), s = a.createBufferSource(), g = a.createGain(), at = a.currentTime + 0.06;
           s.buffer = buf; s.connect(g); g.connect(a.destination);
-          g.gain.setValueAtTime(from ? 0 : 1, at); g.gain.linearRampToValueAtTime(1, at + 0.04);
+          g.gain.setValueAtTime(from || muted ? 0 : 1, at); g.gain.linearRampToValueAtTime(muted ? 0 : 1, at + 0.04);
           s.start(at, from); live = { src: s, gain: g, ac: a, at: at, from: from };
           return true;
         } catch (e) { return false; }
@@ -579,7 +579,9 @@
     /* the song and its clock stand still while the game is not on the screen */
     document.addEventListener('visibilitychange', function () { if (live) try { if (document.hidden) live.ac.suspend(); else live.ac.resume(); } catch (e) {} });
     function time() { return live ? live.ac.currentTime - live.at + live.from : -1; }
-    return { stop: stop, time: time, of: function (d) { return { load: function () { return load(d); }, play: function (s) { return Song.play(d, s); }, time: function () { return Song.time(); } }; }, play: play };
+    /* the sound turned off or on in the middle: the song itself goes on, the pictures follow its time */
+    function level() { if (live) try { var g = live.gain.gain, t = live.ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(muted ? 0 : 1, t, 0.05); } catch (e) {} }
+    return { stop: stop, time: time, level: level, loud: function () { return live ? live.gain.gain.value : -1; }, of: function (d) { return { load: function () { return load(d); }, play: function (s) { return Song.play(d, s); }, time: function () { return Song.time(); } }; }, play: play };
   })();
 
   /* ---------- narrator: browser voice first, Claude voice as a fallback ---------- */
@@ -6994,12 +6996,12 @@
   /* the song of a tale, as the pack is called after "song-": 3 in Russian, he-3 in Hebrew */
   function songOf(d) { return (LANG === 'he' ? 'he-' : '') + d; }
   /* own: from the album */
-  function runTale(d, own) { return withPack(['art-tales', !muted && Pack.has('song-' + songOf(d)) && 'song-' + songOf(d)], own, function () { return taleGame(d); }, { done: false }); }
+  function runTale(d, own) { return withPack(['art-tales', Pack.has('song-' + songOf(d)) && 'song-' + songOf(d)], own, function () { return taleGame(d); }, { done: false }); }
   function taleGame(d) {
     var he = LANG === 'he', back = S.phase;
     setPhase('tale'); Voice.stop();
-    var shown = Tales.open({ digit: d, song: muted ? null : Song.of(songOf(d)), lang: LANG, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
-      sound: function (n) { Sfx[n](); }, title: taleTitle(d), listenIcon: ICON_SPEAK, listenLabel: he ? 'לְהַקְשִׁיב שׁוּב' : 'Послушать ещё раз',
+    var shown = Tales.open({ digit: d, song: Song.of(songOf(d)), muted: isMuted, mute: turnSound, onLabel: tr('Звук включён'), offLabel: tr('Звук выключен'), lang: LANG, reduce: reduceMotion, voice: function (t) { return Voice.say(t); }, stop: function () { Voice.stop(); Song.stop(); },
+      sound: function (n) { Sfx[n](); }, title: taleTitle(d), listenLabel: he ? 'לְהַקְשִׁיב שׁוּב' : 'Послушать ещё раз',
       closeLabel: he ? 'סְגִירָה' : 'Закрыть', nextLabel: he ? 'הָלְאָה' : 'Дальше'
     });
     settle(document.querySelector('.tl-box'));
@@ -7011,11 +7013,11 @@
       return r;
     });
   }
-  function runLullaby() { return withPack(['art-lullaby', !muted && 'song-' + songOf('sleep')], true, lullabyGame, {}); }
+  function runLullaby() { return withPack(['art-lullaby', 'song-' + songOf('sleep')], true, lullabyGame, {}); }
   function lullabyGame() {
     var back = S.phase;
     setPhase('tale'); Voice.stop();
-    return Lullaby.open({ lang: LANG, song: muted ? null : Song.of(songOf('sleep')), reduce: reduceMotion, stop: function () { Song.stop(); }, listenIcon: ICON_SPEAK,
+    return Lullaby.open({ lang: LANG, song: Song.of(songOf('sleep')), muted: isMuted, mute: turnSound, onLabel: tr('Звук включён'), offLabel: tr('Звук выключен'), reduce: reduceMotion, stop: function () { Song.stop(); },
       listenLabel: ruHe('Послушать ещё раз', 'לְהַקְשִׁיב שׁוּב'), closeLabel: ruHe('Закрыть', 'סְגִירָה'), nextLabel: ruHe('Дальше', 'הָלְאָה') }).then(function (r) { if (S.phase === 'tale') setPhase(back); return r; });
   }
   function taleTitle(d) { return LANG === 'he' ? 'סִפּוּר עַל הַסִּפְרָה ' + d : 'Сказка про цифру ' + d; }
@@ -7386,12 +7388,14 @@
   $('btn-bug').addEventListener('click', function () { if (unlocked && parentNow()) BugReport.open(); });
 
   /* ---------- top bar ---------- */
-  $('btn-sound').addEventListener('click', function () {
+  function isMuted() { return muted; }
+  function turnSound() {
     muted = !muted;
     try { ZLS.setItem('zl-muted', muted ? '1' : '0'); } catch (e) {}
     if (muted) Voice.stop(); else Sfx.unlock();
-    updateSound();
-  });
+    Song.level(); updateSound();
+  }
+  $('btn-sound').addEventListener('click', turnSound);
   var restartArmed = 0;
   $('btn-restart').addEventListener('click', function () {
     var label = $('restart-label');

@@ -59,8 +59,8 @@ var Lullaby = (function () {
     return out.join(' ');
   }
 
-  /* o: lang, song { load(), play(second) → promise of true when it sounds, time() } or null with the sound off, stop(), reduce,
-     listenIcon and the labels → promise of { done: it was heard to the end } */
+  /* o: lang, song { load(), play(second) → promise of true when it sounds, time() } or null without it, stop(), reduce,
+     muted(), mute() and the labels → promise of { done: it was heard to the end } */
   function open(o) {
     return new Promise(function (resolve) {
       var A = pictures(), T = SONGS[o.lang], TITLE = T.title, VERSES = T.verses, END = T.end, FLY = FLIES.map(function (p, i) { return T.fly + i * 0.62; }), box = document.createElement('div'), gone = false, turn = 0, tick = null, clock = null, verse = -1, line = -2, layer = 0;
@@ -71,7 +71,7 @@ var Lullaby = (function () {
         '<radialGradient id="ll-star"><stop offset="0" stop-color="#ffe182" stop-opacity=".6"/><stop offset="1" stop-color="#ffe182" stop-opacity="0"/></radialGradient>' +
         '<clipPath id="ll-clip"><rect width="' + W + '" height="' + H + '"/></clipPath></defs><g clip-path="url(#ll-clip)">' +
         [0, 1].map(function () { return '<g class="ll-scene"><g class="ll-zoom"><image width="' + W + '" height="' + H + '"/><g class="ll-more"></g></g></g>'; }).join('') + '</g></svg><div class="ll-dark"></div>' +
-        '<button type="button" class="tl-listen" aria-label="' + esc(o.listenLabel) + '">' + o.listenIcon + '</button>' +
+        Tales.tools(o) +
         '<button type="button" class="tl-close" aria-label="' + esc(o.closeLabel) + '">×</button></div>' +
         '<div class="tl-foot"><p class="tl-text"></p>' +
         '<button type="button" class="tl-next" aria-label="' + esc(o.nextLabel) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5v15l12-7.5z" fill="currentColor"/></svg></button></div></div>';
@@ -116,7 +116,7 @@ var Lullaby = (function () {
         win.classList.toggle('is-over', t >= T.dark);
         if (t >= END) close(true);
       }
-      /* from a second of the song; with the sound off, or if the song does not sound, a clock goes on instead of it */
+      /* from a second of the song; if the song does not sound, a clock goes on instead of it */
       function play(from) {
         var my = ++turn; clearInterval(tick); clock = null; show(from);
         function silent() { var t0 = Date.now(); clock = function () { return from + (Date.now() - t0) / 1000; }; }
@@ -131,6 +131,7 @@ var Lullaby = (function () {
         resolve({ done: done === true });
       }
       box.querySelector('.tl-listen').addEventListener('click', function () { play(0); });
+      Tales.soundButton(box, o, function () {});
       box.querySelector('.tl-next').addEventListener('click', function () { var v = verse + 1; if (v < VERSES.length) play(VERSES[v][1][0] - 0.3); else close(true); });
       box.querySelector('.tl-close').addEventListener('click', function () { close(); });
       play(0);

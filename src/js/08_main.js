@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.16';
+  var GAME_VERSION = '3.17';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -663,7 +663,10 @@
       /* coin sums are written "5 + 2 = 7": the recorded voice has the words */
       var he = LANG === 'he';
       text = String(text).replace(/[\u2066-\u2069]/g, '').replace(/\s\+\s/g, he ? ' וְעוֹד ' : ' плюс ').replace(/\s=\s/g, he ? ' שָׁוֶה ' : ' равно ');
-      var parts = sentences(text), plans = parts.map(function (q) { return who && MyVoice.plan(LANG + '-' + who, q) || MyVoice.plan(LANG, q); }), my = turn, said = false;
+      function find(q) { return who && MyVoice.plan(LANG + '-' + who, q) || MyVoice.plan(LANG, q); }
+      /* a phrase of several sentences that was recorded in one go (the tales) is played in one go: its sentences have no clips of their own */
+      var whole = find(text), parts = whole && whole.length === 1 ? [text] : sentences(text), plans = parts.map(find), my = turn, said = false;
+      if (whole && plans.some(function (q) { return !q; })) { parts = [text]; plans = [whole]; }
       if (!plans.some(Boolean)) return synthOne(text);
       return parts.reduce(function (pr, q, i) {
         return pr.then(function (ok) {

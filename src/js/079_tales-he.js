@@ -4,8 +4,8 @@
    the songs are sung by the machine from the same texts. A sound word belongs to one tale only, and a verse has four lines at most. */
 var TalesHe = (function () {
   var SING = { ask: 'נָשִׁיר אוֹ נִקְרָא?', sing: 'נָשִׁיר!', read: 'נִקְרָא!' };
-  /* the digits whose tale the narrator has already read; the others are only sung, and nothing in them is read by the synthesizer */
-  var VOICED = [];
+  /* the digits whose tale the narrator has read; a new one is only sung until then, and nothing in them is read by the synthesizer */
+  var VOICED = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
   var TEXT = {
     '1': {
       text: [

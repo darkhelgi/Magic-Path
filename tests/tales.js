@@ -181,8 +181,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await p.click('.tl-close'); await p.waitForTimeout(300); ok(!await p.$('.tl-box') && await p.$('.tgrid'), 'did not close into the album');
   if (sing) {
     ok(await T('Song.time()') < 0, 'the song goes on after closing');
-    /* with the sound off there is nothing to choose */
-    await T('muted = true'); await p.click('[data-tale="' + digit + '"]'); await p.waitForTimeout(400); ok(!await p.$('.tl-pick'), 'a song with the sound off');
+    /* with the sound off the choice is the same, the sound can be turned on inside (3.19) */
+    await T('muted = true'); await p.click('[data-tale="' + digit + '"]'); await p.waitForTimeout(400); ok(!!await p.$('.tl-pick') && !!await p.$('.tl-sound.is-silent'), 'no choice with the sound off');
     console.log(JSON.stringify({ lang, age, digit, way: 'sing', size: [width, height], errs, bad })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
   }
 

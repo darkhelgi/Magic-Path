@@ -44,8 +44,10 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await at(END); await p.waitForFunction(() => !document.querySelector('.tl-box'), null, { timeout: 12000 }); ok(await p.$('.tgrid') && await T('Song.time()') < 0, 'the end');
   await p.waitForTimeout(300); await p.click('[data-tale="sleep"]'); await p.waitForFunction(() => window.__t('Song.time() > 0.5'), null, { timeout: 20000 });
   await p.click('.tl-close'); await p.waitForTimeout(300); ok(!await p.$('.tl-box') && await T('Song.time()') < 0, 'the song goes on after closing');
-  /* with the sound off the pictures go on by a clock */
-  await T('muted = true'); await p.click('[data-tale="sleep"]'); await p.waitForTimeout(400); await p.click('.tl-next'); await p.waitForTimeout(he ? 5000 : 3500);
-  ok(await T('Song.time()') < 0 && await p.evaluate(() => document.querySelector('.tl-text .is-on').textContent) === SECOND, 'without the sound'); await p.click('.tl-close');
+  /* with the sound off the pictures go on with the song, which is not heard (3.19); if the song cannot sound at all, by a clock */
+  await T('muted = true'); await p.click('[data-tale="sleep"]'); await p.waitForTimeout(400); await p.click('.tl-next'); await p.waitForFunction(q => { const e = document.querySelector('.tl-text .is-on'); return e && e.textContent === q; }, SECOND, { timeout: 8000 }).catch(() => {});
+  ok(await T('Song.loud()') === 0 && await p.evaluate(() => document.querySelector('.tl-text .is-on').textContent) === SECOND, 'without the sound'); await p.click('.tl-close');
+  await T('muted = false, window.__play = Song.play, Song.play = function () { return Promise.resolve(false); }, 0'); await p.waitForTimeout(300); await p.click('[data-tale="sleep"]'); await p.waitForTimeout(400); await p.click('.tl-next'); await p.waitForFunction(q => { const e = document.querySelector('.tl-text .is-on'); return e && e.textContent === q; }, SECOND, { timeout: 8000 }).catch(() => {});
+  ok(await T('Song.time()') < 0 && await p.evaluate(() => document.querySelector('.tl-text .is-on').textContent) === SECOND, 'a song that cannot sound'); await p.click('.tl-close'); await T('Song.play = window.__play, 0');
   console.log(JSON.stringify({ size: [width, height], errs, bad, lines: seen.length })); await b.close(); process.exit(errs.length || bad.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

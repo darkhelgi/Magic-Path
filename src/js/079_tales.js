@@ -941,6 +941,21 @@ var Tales = (function () {
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   /* what the narrator is given: the phrase without its line breaks and without a dash at the edge */
   function spoken(q) { return q.replace(/\s*\n\s*/g, ' ').replace(/^\s*—\s*|\s*—\s*$/g, '').trim(); }
+  /* the buttons at the corner: the sound on and off (o.muted() tells how it is now, o.mute() turns it over), and the same page once more.
+     The loudspeaker means only the sound here: while it stood for "once more", it was taken for a switch that does not work */
+  var SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="tl-loud" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="tl-mute" d="M17 9.5l5 5M22 9.5l-5 5"/></svg>',
+    AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 8.5-8.5 9.2 9.2 0 0 0-6.4 2.6L3.5 8.2"/><path d="M3.5 3.4v4.8h4.8"/></svg>';
+  function tools(o) {
+    return (o.mute ? '<button type="button" class="tl-sound">' + SOUND + '</button>' : '') + '<button type="button" class="tl-listen' + (o.mute ? '' : ' is-alone') + '" aria-label="' + esc(o.listenLabel) + '">' + AGAIN + '</button>';
+  }
+  /* back: what to do when the sound is on again */
+  function soundButton(box, o, back) {
+    var b = box.querySelector('.tl-sound');
+    if (!b) return;
+    function look() { var off = o.muted(); b.classList.toggle('is-silent', off); b.setAttribute('aria-pressed', off ? 'false' : 'true'); b.setAttribute('aria-label', off ? o.offLabel : o.onLabel); }
+    b.addEventListener('click', function () { o.mute(); look(); if (!o.muted()) back(); });
+    look();
+  }
   function start(W) { var s = W.start(); s.hero = 'hero'; s.sign = false; return s; }
   /* the lasting part of a step: what stays on the picture after it */
   function change(W, st, act) {
@@ -955,7 +970,7 @@ var Tales = (function () {
   var NOTES = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 88V30l48-12v58" fill="none" stroke="#7a4fd0" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 48l48-12" stroke="#7a4fd0" stroke-width="9"/><ellipse cx="32" cy="90" rx="17" ry="13" transform="rotate(-18 32 90)" fill="#ff8a1f"/><ellipse cx="80" cy="78" rx="17" ry="13" transform="rotate(-18 80 78)" fill="#ff8a1f"/></svg>';
   var BOOK = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 34C46 22 26 20 10 25v66c16-5 36-3 50 9 14-12 34-14 50-9V25C94 20 74 22 60 34z" fill="#c8452f"/><path d="M60 38C48 28 32 26 18 29v53c14-3 30-1 42 8 12-9 28-11 42-8V29C88 26 72 28 60 38z" fill="#fffaf0"/><path d="M60 38v52" stroke="#d9c9a4" stroke-width="4"/><path d="M27 42c8-1 16 0 23 4M27 55c8-1 16 0 23 4M27 68c8-1 16 0 23 4M93 42c-8-1-16 0-23 4M93 55c-8-1-16 0-23 4M93 68c-8-1-16 0-23 4" fill="none" stroke="#8fa7a0" stroke-width="4" stroke-linecap="round"/></svg>';
 
-  /* o: digit, lang, voice(text) → promise of true when it was heard, stop(), sound(name), reduce, listenIcon and the labels;
+  /* o: digit, lang, voice(text) → promise of true when it was heard, stop(), sound(name), reduce, muted(), mute() and the labels;
      song: load(), play(second) → promise of true when it sounds, time() of the song in seconds, −1 before it sounds; with it the child chooses
      between the sung tale and the read one, or it is sung at once if the narrator has not read it yet.
      → promise of { done: the tale was heard to the end, drawn: the digit was drawn, helped: the child placed the mushroom } */
@@ -967,7 +982,7 @@ var Tales = (function () {
       box.className = 'tl-box' + (/\n/.test(pages.join()) ? ' is-verse' : '');
       box.innerHTML = '<div class="tl-win is-d' + o.digit + (o.reduce ? ' is-still' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
         '<div class="tl-field"><img class="tl-back" alt="" draggable="false" src="' + A[W.bg].src + '"><div class="tl-gloom"></div><div class="tl-stage"></div>' +
-        '<button type="button" class="tl-listen" aria-label="' + esc(o.listenLabel) + '">' + o.listenIcon + '</button>' +
+        tools(o) +
         '<button type="button" class="tl-close" aria-label="' + esc(o.closeLabel) + '">×</button></div>' +
         '<div class="tl-foot"><p class="tl-text" aria-live="polite"></p>' +
         '<button type="button" class="tl-next" aria-label="' + esc(o.nextLabel) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5v15l12-7.5z" fill="currentColor"/></svg></button></div></div>';
@@ -1224,13 +1239,16 @@ var Tales = (function () {
       }
       /* the child who goes on tapping «next» skips neither the step just asked for nor the drawing */
       next.addEventListener('click', function () { if ((pad || asking >= 0) && Date.now() - since < 700) since = Date.now(); else if (pad) close(); else if (asking >= 0) given(); else forward(); });
-      box.querySelector('.tl-listen').addEventListener('click', function () {
+      function again() {
         if (choice) { ways(); return; }
         if (!pad) { read(page); return; }
         if (res.drawn) return;
         var D = T.draw[o.lang]; turn++; o.stop(); words(D.slice(0, 2), 0);
         tell(D[0]).then(function (go) { if (go) { words(D.slice(0, 2), 1); return tell(D[1]); } });
-      });
+      }
+      box.querySelector('.tl-listen').addEventListener('click', again);
+      /* a song goes on without a sound and is heard again from the same place; the narrator begins the page anew */
+      soundButton(box, o, function () { if (!S || pad) again(); });
       box.querySelector('.tl-close').addEventListener('click', close);
       window.addEventListener('resize', resized);
       /* the shape of the digit comes with the font; without it the dots would follow another 3 */
@@ -1256,6 +1274,6 @@ var Tales = (function () {
     });
     return out;
   }
-  return { open: open, lines: lines, voiced: voiced, has: function (d, lang) { return list(lang).indexOf(d) >= 0; }, list: list, drawing: function (d, lang) { return TEXT[d].draw[lang].map(spoken); }, cover: cover, BOOK: BOOK };
+  return { open: open, tools: tools, soundButton: soundButton, lines: lines, voiced: voiced, has: function (d, lang) { return list(lang).indexOf(d) >= 0; }, list: list, drawing: function (d, lang) { return TEXT[d].draw[lang].map(spoken); }, cover: cover, BOOK: BOOK };
 })();
 if (typeof module !== 'undefined') module.exports = Tales;

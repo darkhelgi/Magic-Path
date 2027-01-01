@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.22';
+  var GAME_VERSION = '3.29';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -97,7 +97,7 @@
 
   /* Kept on this device between games: trouble statistics, magic wands, stars. */
   function blank() {
-    return { lang: LANG, bank: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, pops: {}, prog: {}, small: {}, signs: {}, tales: {}, wands: 0, stars: 0, level: 1, passed: {},
+    return { lang: LANG, bank: {}, gift: {}, journey: [], album: {}, met: {}, write: {}, days: {}, speed: {}, mastered: {}, fails: {}, stats: {}, mix: {}, tally: {}, pops: {}, prog: {}, small: {}, signs: {}, tales: {}, wands: 0, stars: 0, level: 1, passed: {},
       hero: Hero.fresh('girl'), items: [], lost: [], mounts: [], rig: null, wrongs: 0, clean: 0, perfect: 0, sinceMount: 99, rankSeen: 1 };
   }
   /* The hero, the things and the animals are shared; levels and statistics are kept per language.
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'pops', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'rhyme', 'station', 'potion', 'chest'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'pops', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'rhyme', 'station', 'potion', 'chest', 'gift'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -498,7 +498,7 @@
     lastHorizon = c[Math.floor(Math.random() * c.length)];
     if (kind && KINDS.indexOf(kind) >= 0) lastKind = kind;
     else {
-      var d = KINDS.filter(function (h) { return h !== lastKind; });
+      var d = KINDS.filter(function (h) { return h !== lastKind && !(h === 'cave' && Holidays.is('newyear')); }); /* no snow falls in a cave */
       lastKind = d[Math.floor(Math.random() * d.length)];
     }
     return { seed: Math.floor(Math.random() * 1e9), horizon: lastHorizon, kind: lastKind };
@@ -757,7 +757,7 @@
     var cv = $('forest'), cx = cv.getContext('2d');
     var W = 300, H = 200, DPR = 1;
     var heroRun = false, heroT = 0, gloom = 0, dispTotal = BASE, walk = 0, walking = false, time = 0, last = 0;
-    var chestOpen = 0, chestVis = 0, cam = 0, camN = 0, mood = '', moodUntil = 0, mon = null;
+    var chestOpen = 0, chestVis = 0, cam = 0, camN = 0, mood = '', moodUntil = 0, mon = null, mia = null;
     var TRAIL = 0.93; /* the stones end just before the chest */
     var SPAN = 1.45;  /* the trail is this many screens long, so the forest scrolls a little */
     var sun = { x: 0, y: 0, elev: 1, day: 1 };
@@ -1268,7 +1268,7 @@
       cx.translate(st === 'scared' || st === 'hit' ? Math.sin(time * 55) * 1.2 : 0, bob - jump);
       var pose = st === 'scared' || st === 'hit' ? 'c' : (st === 'come' || (st === 'stay' && (time % 2.6) < 0.7) ? 'b' : 's');
       var flip = st === 'leave' || (st === 'scared' && age > 0.8);
-      if (MonArt.draw(cx, boss ? 'b_' + F.kind : MonArt.key(type), pose, { k: clamp(gloom / MAX_GLOOM, 0, 1), flip: flip }) === false)
+      if (MonArt.draw(cx, boss ? 'b_' + F.kind : MonArt.key(type), pose, { k: clamp(gloom / MAX_GLOOM, 0, 1), flip: flip, dress: Holidays.is('purim') }) === false)
         Monsters.draw(cx, type, st, time, age, { crown: boss });
       cx.restore();
     }
@@ -1413,6 +1413,7 @@
     function spr(name, x, y, h, k, rot, sx, alpha, mid) {
       var c = Art.sprite(name, k, h * DPR);
       if (!c) return;
+      c = Holidays.cap(name, c, H * 0.011 * c.height / h);
       var w = c.width * h / c.height;
       cx.save(); cx.translate(x, y);
       if (rot) cx.rotate(rot);
@@ -1436,6 +1437,7 @@
         for (var xs = x0; xs < W; xs += w - 1) cx.drawImage(sh, xs, top + sc[0] * hgt, w, sc[1] * hgt);
         cx.globalAlpha = 1;
       }
+      c = Holidays.cap(name, c, H * DPR * 0.011);
       for (var x = x0; x < W; x += w - 1) cx.drawImage(c, x, y, w, c.height / DPR);
     }
     /* a repeating texture as a canvas pattern, sized tile px and moving with the world (parallax f) */
@@ -1577,6 +1579,7 @@
         u = H / 100 * d.s * (far ? 0.8 : 1.1);
         sw = Math.sin(time * 1.4 + d.ph) * 0.5 * u;
         var type = d.type === 'snow' && d.t < 0.5 ? 'stone' : d.type;
+        if (!cave && (type === 'flower' || type === 'mushroom') && Holidays.is('newyear')) continue;
         if (art && TABLE[type]) {
           var A = TABLE[type], pick = A[0][Math.floor(d.v[2] * A[0].length) % A[0].length];
           var dh = A[1] * u * (0.85 + d.v[0] * 0.35);
@@ -1655,7 +1658,7 @@
     /* butterflies keep to the daylight */
     function flies(k) {
       var list = F.flies || [], i, b, p, x, y, flap, s;
-      if (k > 0.45) return;
+      if (k > 0.45 || (Holidays.is('newyear') && F.kind !== 'cave')) return; /* no butterflies in the snow */
       cx.globalAlpha = 1 - k * 2;
       for (i = 0; i < list.length; i++) {
         b = list[i]; p = pathPt(b.t); x = p.x - cam + Math.sin(time * 0.6 + b.ph) * H * 0.12;
@@ -1704,10 +1707,13 @@
       return c;
     }
     function draw() {
-      var k = clamp(gloom / MAX_GLOOM, 0, 1), n, p, g, t, x, sh;
+      var k = clamp(gloom / MAX_GLOOM, 0, 1), n, p, g, t, x, sh, miaX = 0, miaH = 0;
       var night = clamp(k * 2 - 1, 0, 1), day = 1 - clamp(k * 2, 0, 1);
       var cave = F.kind === 'cave', slope = F.kind === 'mountain', ready = Art.ready();
       var artF = F.kind === 'forest' && ready, artM = slope && !!F.mmid && ready, artC = cave && !!F.cvar && ready, art = artF || artM || artC;
+      /* holidays (3.28): what Holidays needs to know of this moment; y: the trail under the point sx of the screen */
+      var edge = Math.max(40, W * 0.07), fest = { W: W, H: H, time: time, still: reduceMotion, rtl: LANG === 'he', k: k, cave: cave, slope: slope, cam: cam, world: W * SPAN, path: S.seed,
+        y: function (sx) { return pathPt((sx + cam - edge) / (W * SPAN - 2 * edge)).y; } };
       cx.setTransform(DPR, 0, 0, DPR, 0, 0);
       /* the camera follows the traveller; distant layers move less */
       var hw = pathPt(TRAIL * heroT);
@@ -1820,6 +1826,7 @@
           g = cx.createLinearGradient(0, H * 0.54, 0, H * 0.6);
           g.addColorStop(0, 'rgba(235,242,246,0)'); g.addColorStop(0.5, 'rgba(235,242,246,' + (0.5 * (1 - k)).toFixed(3) + ')'); g.addColorStop(1, 'rgba(235,242,246,0)');
           cx.fillStyle = g; cx.fillRect(0, H * 0.54, W, H * 0.06);
+          Holidays.field(cx, fest);
           paintLayer('m_l3_' + F.mmid, 0.3, H * (0.634 - Art.feet(F.mmid)), H, k); /* every massif stands where the alpine one does */
         }
         else if (F.horizon === 'mountains' || slope) {
@@ -1885,6 +1892,7 @@
         var firC = mix('#3d8a6a', '#0d122c', k), leafC = mix(F.autumn ? '#d98b3c' : '#4a9a6e', '#0d122c', k),
           birchC = mix(F.autumn ? '#e3bd4a' : '#79c274', '#0d122c', k),
           trunkC = mix('#5b4632', '#0b0f26', k), barkC = mix('#f1efe6', '#2a2f50', k);
+        if (artF) Holidays.field(cx, fest);
         if (artF) paintLayer('l3_' + F.wood, 0.5, H * (0.625 - FEET[F.wood]), H * 0.86, k); /* every forest's tree feet at 62.5% of the height: on the green hills, behind the trail */
         if (!slope && !art) {
           for (n = 0; n < F.mid.length; n++) {
@@ -1923,7 +1931,7 @@
         cx.closePath(); cx.fill();
       }
       if (artM) {
-        mtnSlope(k, H * 0.075);
+        mtnSlope(k, H * 0.075); Holidays.under(cx, fest);
         /* trees of the climb on the far side of the trail: pines low down, snowy firs near the top */
         for (n = 0; n < F.side.length; n++) {
           t = F.side[n]; p = pathPt(t.t); x = p.x - cam;
@@ -1979,6 +1987,9 @@
         }
         if (art) {
           /* the trees of this forest and the signpost, on the far side of the trail */
+          Holidays.under(cx, fest);
+          /* Mia is nearly as tall as the hero (see HERO_ZOOM), but never higher than the trees */
+          miaX = mia ? pathPt(mia.at).x - cam : 0; miaH = Math.min(clamp(H / 158, 1, 2.7) * 72, H * 0.5);
           p = pathPt(0.035); x = p.x - cam;
           if (!off(x)) {
             cx.fillStyle = 'rgba(30,52,28,' + (0.3 * (1 - 0.55 * k)).toFixed(3) + ')'; ell(x + H * 0.02, p.y - H * 0.036, H * 0.04, H * 0.008);
@@ -1986,7 +1997,7 @@
           }
           for (n = 0; n < F.side.length; n++) {
             t = F.side[n]; p = pathPt(t.t); x = p.x - cam;
-            if (off(x)) continue;
+            if (off(x) || (mia && Mia.ready() && x > miaX - 0.45 * miaH && x < miaX + 1.05 * miaH)) continue;   /* a clearing for Mia and her easel */
             var th = H * 0.62 * Art.rel(t.type) * t.s;
             cx.fillStyle = 'rgba(30,52,28,' + (0.32 * (1 - 0.55 * k)).toFixed(3) + ')'; ell(x, p.y - H * 0.047, th * 0.3, th * 0.035);
             spr(t.type, x, p.y - H * 0.045, th, k, 0.012 * Math.sin(time * 0.9 + n), t.flip ? -1 : 1);
@@ -2005,6 +2016,7 @@
       cx.strokeStyle = artC ? mix('#7a6884', '#2a2236', k) : cave ? '#30283c' : mix(slope ? '#a3886a' : '#c9ae6c', '#2b2948', k); cx.lineWidth = H * 0.1; trace();
       cx.strokeStyle = artC ? mix('#a48fac', '#3f3550', k) : cave ? '#473c56' : mix(slope ? '#cbb897' : '#ecd9a2', '#4a4670', k); cx.lineWidth = H * 0.078; trace();
       decor(k, true);
+      Holidays.trail(cx, fest);
       cx.lineCap = 'round'; cx.lineJoin = 'round';
       /* the chest shows up once four tasks are left */
       var end = pathPt(1), cs = clamp(H / 250, 0.7, 1.7), ex2 = end.x - cam;
@@ -2023,6 +2035,12 @@
         cx.fillStyle = 'rgba(0,0,0,.22)'; ell(x, p.y + rx * 0.22, rx, rx * 0.55);
         cx.fillStyle = passed ? (S.history[n - 1] ? '#57c785' : '#8d4f7c') : (artC ? mix('#d8c8dc', '#6b5f7e', k) : cave ? '#6b5f7e' : mix('#fbf6e0', '#8f8cab', k));
         ell(x, p.y, rx, rx * 0.55);
+      }
+      /* Mia and her easel stand on the trail itself, on its far half: the hero walks by in front of them */
+      if (mia && art && Mia.ready()) {
+        if (Mia.see(mia, (miaX - (hw.x - cam)) / W, time)) { today().mia = 1; save(); }
+        if (!off(miaX)) Mia.draw(cx, miaX, pathPt(mia.at).y - H * 0.016, miaH, mia, time,
+          { k: k, calm: reduceMotion, hero: P.hero, easelY: pathPt(mia.at + Mia.EASEL * miaH / len).y - H * 0.016 });
       }
       decor(k, false); if (artM) { mtnRocks(k); mtnMarmot(k); } flies(k);
       if (chestVis > 0.01 && !off(ex2)) {
@@ -2130,6 +2148,7 @@
           cx.fillStyle = 'rgba(255,240,170,' + fa.toFixed(3) + ')'; ell(fx, fy, 2, 2);
         }
       }
+      Holidays.over(cx, fest);
       /* darkness closing in */
       if (cave) {
         g = cx.createRadialGradient(x + 14 * hs, hw.y - 18 * hs, H * (0.1 + 0.3 * lamp),
@@ -2178,6 +2197,8 @@
       grow: function (seed, horizon, kind) { H0 = H; F = generate(seed, horizon, kind); },
       react: function (m, seconds) { mood = m; moodUntil = time + seconds; },
       backdrop: backdrop,
+      /* Mia stands a little after the stone of this task, so that a hero who waits on a stone hides neither her nor the easel; 0: nobody */
+      mia: function (stone) { mia = stone ? Mia.stand(TRAIL * (stone + 0.3) / S.total) : null; if (mia) Mia.load(); },
       monster: function (type, st, boss) { mon = type == null || type < 0 ? null : { type: type, st: st, since: time, boss: !!(boss || (mon && mon.boss && mon.type === type)) }; },
       snap: function () {
         dispTotal = S.total; heroT = S.total ? S.done / S.total : 0; gloom = S.gloom;
@@ -4309,7 +4330,7 @@
     if (R.owned.indexOf(it.id) < 0) R.owned.push(it.id);
     R.eq[it.slot] = it.id; Hero.Paint.useEq(R.eq); save();
   }
-  var READ_WORD = {"p": {"lantern": ["фонарь", "פָּנָס"], "torch": ["факел", "לַפִּיד"], "scroll": ["свиток", "מְגִלָּה"], "magnifier": ["лупа", "זְכוּכִית"], "key": ["ключ", "מַפְתֵּחַ"], "compass": ["компас", "מַצְפֵּן"], "map": ["карта", "מַפָּה"], "wand": ["палочка", "שַׁרְבִיט"], "net": ["сачок", "רֶשֶׁת"], "bottle": ["бутылка", "בַּקְבּוּק"], "umbrella": ["зонтик", "מִטְרִיָּה"], "fishing_rod": ["удочка", "חַכָּה"], "sword": ["меч", "חֶרֶב"], "flower": ["ромашка", "פֶּרַח"], "lollipop": ["леденец", "סֻכָּרִיָּה"], "shield": ["щит", "מָגֵן"], "butterfly_jar": ["бабочка", "פַּרְפַּר"], "spyglass": ["труба", "מִשְׁקֶפֶת"], "bell": ["колокол", "פַּעֲמוֹן"], "feather": ["перо", "נוֹצָה"], "balloon": ["шарик", "בָּלוֹן"], "pinwheel": ["вертушка", "שַׁבְשֶׁבֶת"], "carrot": ["морковка", "גֶּזֶר"], "book": ["книжка", "סֵפֶר"], "teddy": ["мишка", "דֻּבִּי"], "basket": ["корзинка", "סַל"], "watering_can": ["лейка", "מַזְלֵף"], "apple": ["яблоко", "תַּפּוּחַ"], "flute": ["дудочка", "חָלִיל"], "crystal": ["кристалл", "גָּבִישׁ"], "drum": ["барабан", "תֹּף"], "guitar": ["гитара", "גִּיטָרָה"], "kite": ["змей", "עֲפִיפוֹן"], "top": ["юла", "סְבִיבוֹן"], "flag": ["флаг", "דֶּגֶל"], "bucket": ["ведро", "דְּלִי"], "shovel": ["лопата", "אֵת"], "brush": ["кисть", "מִכְחוֹל"], "broom": ["метла", "מַטְאֲטֵא"], "hammer": ["молоток", "פַּטִּישׁ"], "mushroom": ["гриб", "פִּטְרִיָּה"], "rose": ["роза", "וֶרֶד"], "leaf": ["лист", "עָלֶה"], "shell": ["ракушка", "צֶדֶף"], "pumpkin": ["тыква", "דְּלַעַת"], "cup": ["кубок", "גָּבִיעַ"], "mirror": ["зеркало", "מַרְאָה"], "clock": ["часы", "שָׁעוֹן"], "gift": ["подарок", "מַתָּנָה"], "icecream": ["мороженое", "גְּלִידָה"]}, "hat": {"boy": {"hat_01": ["кепка", "כּוֹבַע"], "hat_02": ["кепка", "כּוֹבַע"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["шляпа", "מִגְבַּעַת"], "hat_07": ["шапка", "כּוֹבַע"], "hat_08": ["ушанка", "כּוֹבַע חֹרֶף"]}, "girl": {"hat_01": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_02": ["берет", "כּוּמְתָּה"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["берет", "כּוּמְתָּה"], "hat_07": ["шляпа", "מִגְבַּעַת"], "hat_08": ["шапка", "כּוֹבַע חֹרֶף"]}}, "o": {"o01": ["исследователь", "חוֹקֵר"], "o02": ["рыцарь", "אַבִּיר"], "o03": ["пират", "פִּירָט"], "o04": ["волшебник", "קוֹסֵם"], "o05": ["зима", "חֹרֶף"], "o06": ["дождик", "גֶּשֶׁם"], "o07": ["спорт", "סְפּוֹרְט"], "o08": ["ковбой", "קָאוּבּוֹי"], "o09": ["космонавт", "אַסְטְרוֹנָאוּט"], "o10": ["лучник", "קַשָּׁת"], "o11": ["пижама", "פִּיגָ׳מָה"], "o12": ["праздник", "חַג"], "o13": ["исследовательница", "חוֹקֶרֶת"], "o14": ["принцесса", "נְסִיכָה"], "o15": ["фея", "פֵּיָה"], "o16": ["волшебница", "קוֹסֶמֶת"], "o17": ["зима", "חֹרֶף"], "o18": ["дождик", "גֶּשֶׁם"], "o19": ["спорт", "סְפּוֹרְט"], "o20": ["лето", "קַיִץ"], "o21": ["космонавт", "אַסְטְרוֹנָאוּטִית"], "o22": ["лучница", "קַשָּׁתִית"], "o23": ["пижама", "פִּיגָ׳מָה"], "o24": ["балерина", "בָּלֶרִינָה"]}};
+  var READ_WORD = {"p": {"lantern": ["фонарь", "פָּנָס"], "torch": ["факел", "לַפִּיד"], "scroll": ["свиток", "מְגִלָּה"], "magnifier": ["лупа", "זְכוּכִית"], "key": ["ключ", "מַפְתֵּחַ"], "compass": ["компас", "מַצְפֵּן"], "map": ["карта", "מַפָּה"], "wand": ["палочка", "שַׁרְבִיט"], "net": ["сачок", "רֶשֶׁת"], "bottle": ["бутылка", "בַּקְבּוּק"], "umbrella": ["зонтик", "מִטְרִיָּה"], "fishing_rod": ["удочка", "חַכָּה"], "sword": ["меч", "חֶרֶב"], "flower": ["ромашка", "פֶּרַח"], "lollipop": ["леденец", "סֻכָּרִיָּה"], "shield": ["щит", "מָגֵן"], "butterfly_jar": ["бабочка", "פַּרְפַּר"], "spyglass": ["труба", "מִשְׁקֶפֶת"], "bell": ["колокол", "פַּעֲמוֹן"], "feather": ["перо", "נוֹצָה"], "balloon": ["шарик", "בָּלוֹן"], "pinwheel": ["вертушка", "שַׁבְשֶׁבֶת"], "carrot": ["морковка", "גֶּזֶר"], "book": ["книжка", "סֵפֶר"], "teddy": ["мишка", "דֻּבִּי"], "basket": ["корзинка", "סַל"], "watering_can": ["лейка", "מַזְלֵף"], "apple": ["яблоко", "תַּפּוּחַ"], "flute": ["дудочка", "חָלִיל"], "crystal": ["кристалл", "גָּבִישׁ"], "drum": ["барабан", "תֹּף"], "guitar": ["гитара", "גִּיטָרָה"], "kite": ["змей", "עֲפִיפוֹן"], "top": ["юла", "סְבִיבוֹן"], "flag": ["флаг", "דֶּגֶל"], "flag_il": ["флаг", "דֶּגֶל"], "bucket": ["ведро", "דְּלִי"], "shovel": ["лопата", "אֵת"], "brush": ["кисть", "מִכְחוֹל"], "broom": ["метла", "מַטְאֲטֵא"], "hammer": ["молоток", "פַּטִּישׁ"], "mushroom": ["гриб", "פִּטְרִיָּה"], "rose": ["роза", "וֶרֶד"], "leaf": ["лист", "עָלֶה"], "shell": ["ракушка", "צֶדֶף"], "pumpkin": ["тыква", "דְּלַעַת"], "cup": ["кубок", "גָּבִיעַ"], "mirror": ["зеркало", "מַרְאָה"], "clock": ["часы", "שָׁעוֹן"], "gift": ["подарок", "מַתָּנָה"], "icecream": ["мороженое", "גְּלִידָה"]}, "hat": {"boy": {"hat_01": ["кепка", "כּוֹבַע"], "hat_02": ["кепка", "כּוֹבַע"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["шляпа", "מִגְבַּעַת"], "hat_07": ["шапка", "כּוֹבַע"], "hat_08": ["ушанка", "כּוֹבַע חֹרֶף"]}, "girl": {"hat_01": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_02": ["берет", "כּוּמְתָּה"], "hat_03": ["шляпа", "מִגְבַּעַת"], "hat_04": ["панама", "כּוֹבַע טֶמְבֶּל"], "hat_05": ["шапка", "כּוֹבַע גֶּרֶב"], "hat_06": ["берет", "כּוּמְתָּה"], "hat_07": ["шляпа", "מִגְבַּעַת"], "hat_08": ["шапка", "כּוֹבַע חֹרֶף"]}}, "o": {"o01": ["исследователь", "חוֹקֵר"], "o02": ["рыцарь", "אַבִּיר"], "o03": ["пират", "פִּירָט"], "o04": ["волшебник", "קוֹסֵם"], "o05": ["зима", "חֹרֶף"], "o06": ["дождик", "גֶּשֶׁם"], "o07": ["спорт", "סְפּוֹרְט"], "o08": ["ковбой", "קָאוּבּוֹי"], "o09": ["космонавт", "אַסְטְרוֹנָאוּט"], "o10": ["лучник", "קַשָּׁת"], "o11": ["пижама", "פִּיגָ׳מָה"], "o12": ["праздник", "חַג"], "o13": ["исследовательница", "חוֹקֶרֶת"], "o14": ["принцесса", "נְסִיכָה"], "o15": ["фея", "פֵּיָה"], "o16": ["волшебница", "קוֹסֶמֶת"], "o17": ["зима", "חֹרֶף"], "o18": ["дождик", "גֶּשֶׁם"], "o19": ["спорт", "סְפּוֹרְט"], "o20": ["лето", "קַיִץ"], "o21": ["космонавт", "אַסְטְרוֹנָאוּטִית"], "o22": ["лучница", "קַשָּׁתִית"], "o23": ["пижама", "פִּיגָ׳מָה"], "o24": ["балерина", "בָּלֶרִינָה"]}};
   /* the short word a first grader reads for a find: "меч", not "Деревянный меч" */
   function hasWord(o) { var g = P && P.hero && P.hero.gender === 'boy' ? 'boy' : 'girl'; return !!(READ_WORD.p[o.id] || READ_WORD.o[o.id] || (READ_WORD.hat[g] || {})[o.id]); }
   function readWord(o) {
@@ -4418,7 +4439,7 @@
     /* rig 2.0 wears painted clothes: the chests give the things a hand can hold and the hats painted for this hero */
     var R2H = Hero.Paint.meta('r2_' + (P.hero && P.hero.gender === 'girl' ? 'girl' : 'boy') + '_hats') || [];
     return (R2 ? RM.items.filter(function (it) { return it.slot === 'hat' && R2H.indexOf(it.id) >= 0; }) : RM.items).map(function (it) { return { id: it.id, slot: it.slot, name: rigName(it.id) }; })
-      .concat(RM.props.map(function (it) { return { id: it.id, slot: 'prop', name: rigName(it.id) }; }))
+      .concat(RM.props.filter(function (it) { return !it.day; }).map(function (it) { return { id: it.id, slot: 'prop', name: rigName(it.id) }; })) /* day: a present of a holiday */
       .concat(R2 ? r2Outfits(P.hero && P.hero.gender) : [])
       .filter(function (it) { return R.owned.indexOf(it.id) < 0 && lost.indexOf(it.id) < 0; });
   }
@@ -5857,10 +5878,10 @@
   var VOICE_FIXED = {
     ru: ['Что нашлось на тропинке? Найди его название.', 'Верно!', 'Теперь это твоё.',
       'Находка спряталась. Может, она ещё встретится на тропинке.', 'Это другое слово. Попробуй ещё.', 'Не сюда, попробуй другую корзинку.',
-      'Большой монстр испугался и убежал!', 'Большой монстр ушёл, но обещал вернуться.'],
+      'Большой монстр испугался и убежал!', 'Большой монстр ушёл, но обещал вернуться.', 'С Днём независимости!'],
     he: ['מָה מָצָאנוּ עַל הַשְּׁבִיל? מִצְאוּ אֶת הַמִּלָּה.', 'נָכוֹן!',
       'עַכְשָׁו זֶה שֶׁלָּךְ.', 'עַכְשָׁו זֶה שֶׁלְּךָ.', 'הַמְּצִיאָה הִתְחַבְּאָה. אוּלַי נִפְגֹּשׁ אוֹתָהּ שׁוּב.', 'זוֹ מִלָּה אַחֶרֶת. נַסּוּ שׁוּב.',
-      'לֹא לְכָאן, נַסּוּ סַל אַחֵר.', 'הַמִּפְלֶצֶת הַגְּדוֹלָה נִבְהֲלָה וּבָרְחָה!', 'הַמִּפְלֶצֶת הַגְּדוֹלָה הָלְכָה, אֲבָל הִבְטִיחָה לַחֲזֹר.']
+      'לֹא לְכָאן, נַסּוּ סַל אַחֵר.', 'הַמִּפְלֶצֶת הַגְּדוֹלָה נִבְהֲלָה וּבָרְחָה!', 'הַמִּפְלֶצֶת הַגְּדוֹלָה הָלְכָה, אֲבָל הִבְטִיחָה לַחֲזֹר.', 'יוֹם עַצְמָאוּת שָׂמֵחַ!']
   };
 
   /* the phrase list for tools/voice_lines.js, which writes it into the recorder page */
@@ -5989,6 +6010,9 @@
 
   /* ---------- game flow ---------- */
   function startGame(kind) {
+    /* on her day everybody meets Mia once: the path leads through the forest until she has waved */
+    var metMia = !!(P.days[dayKey()] || {}).mia;
+    if (!kind && Mia.due(metMia)) kind = 'forest';
     Sfx.unlock(); Voice.stop();
     run++;
     if (woodsUsed || kind) { woods = newWoods(kind); Scene.grow(woods.seed, woods.horizon, woods.kind); }
@@ -6015,7 +6039,9 @@
     /* on a path without the scales and without a tale one of the bigger games may stand, at a step of its own */
     S.flags.gAt = -1;
     if (S.flags.sAt < 0 && S.flags.tAt < 0) {
-      var games = PATH_GAMES.filter(function (g) { return ST >= g.from && ST <= (g.to || 5) && window[g.test] !== 0; }), gm = games[Math.floor(Math.random() * games.length)];
+      var games = PATH_GAMES.filter(function (g) { return ST >= g.from && ST <= (g.to || 5) && window[g.test] !== 0; }), fest = Holidays.is('independence') && games.filter(function (g) { return g.test === 'TROPINKA_STATION_P'; }); /* the festive train waits at the station */
+      if (fest && fest.length) games = fest;
+      var gm = games[Math.floor(Math.random() * games.length)];
       if (gm && Math.random() < (typeof window[gm.test] === 'number' ? window[gm.test] : PATH_GAME)) {
         S.flags.game = gm;
         do { S.flags.gAt = 2 + Math.floor(Math.random() * (S.total - 3)); } while (S.flags.gAt === S.flags.mAt || S.flags.gAt === S.flags.bAt);
@@ -6023,12 +6049,35 @@
     }
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
-    if (!Full.noted()) { newTask(); return; }
+    /* very seldom Mia stands in the forest and paints, see 079_mia.js */
+    Scene.mia(S.kind === 'forest' && Mia.comes(metMia) ? Math.round(S.total * 0.3) + Math.floor(Math.random() * S.total * 0.3) : 0);
+    if (!Full.noted()) { firstTask(); return; }
     /* this very tap opened the full screen: the first task waits until the browser's note is gone */
     var mine = run;
     setPhase('feedback'); updateBar();
     panel.innerHTML = '<section class="intro is-start"><h1>' + ruHe('В путь!', 'לַדֶּרֶךְ!') + '</h1></section>';
-    Full.quiet().then(function () { if (mine === run) newTask(); });
+    Full.quiet().then(function () { if (mine === run) firstTask(); });
+  }
+  function firstTask() {
+    var mine = run;
+    if (!flagDue()) return newTask();
+    setPhase('feedback'); updateBar(); panel.innerHTML = '';
+    giveFlag().then(function () { if (mine === run) newTask(); });
+  }
+  /* Independence Day: once a year every child gets the flag of Israel, and it is at once in the hand */
+  function flagDue() {
+    var y = new Date().getFullYear();
+    return Holidays.is('independence') && P.gift.flag !== y && Hero.Paint.rigOn && !!Hero.Paint.meta('rg_p_flag_il') && !!rigInit();
+  }
+  function giveFlag() {
+    var he = LANG === 'he', it = { id: 'flag_il', slot: 'prop', name: rigName('flag_il') }, hi = ruHe('С Днём независимости!', 'יוֹם עַצְמָאוּת שָׂמֵחַ!');
+    P.gift.flag = new Date().getFullYear(); grantFind({ it: it });
+    var box = document.createElement('div'); box.className = 'findbox is-gift';
+    box.innerHTML = '<div class="fcard" role="dialog" aria-label="' + esc(hi) + '"><canvas id="find-pic" width="240" height="300"></canvas>' +
+      '<div class="fq"><span><b>' + hi + '</b><br>' + esc(it.name) + '</span></div><div class="fwords"><button type="button" class="fword" id="gift-ok">' + ruHe('Ура!', 'הֵידָד!') + '</button></div></div>';
+    document.body.appendChild(box); settle(box.querySelector('.fwords')); showThing($('find-pic'), it); Sfx.fanfare(); $('gift-ok').focus();
+    Voice.say([hi, it.name + '!', he ? (P.hero.gender === 'girl' ? 'עַכְשָׁו זֶה שֶׁלָּךְ.' : 'עַכְשָׁו זֶה שֶׁלְּךָ.') : 'Теперь это твоё.']);
+    return new Promise(function (ok) { $('gift-ok').addEventListener('click', function () { Voice.stop(); box.remove(); ok(); }); });
   }
   /* stages 1–2: small sums told as a picture story; stage 2 also asks the first letter of a word */
   function littleMath(want) {
@@ -6581,6 +6630,8 @@
   }
   function nextStep(mine) {
     if (S.done >= S.total) return finish(mine);
+    /* the pictures of the hero were not here yet when the path began */
+    if (flagDue()) return giveFlag().then(function () { if (mine === run) nextStep(mine); });
     if (S.flags.tAt === S.done && !S.flags.tale && nextTale()) return meetTale(mine, nextTale());
     if (S.flags.mAt === S.done && !S.flags.met) return meetMonster(mine);
     var owed = drillDue();
@@ -7042,7 +7093,7 @@
      (games played, level, the run of easy or hard ones). At 7:40, a rare surprise, the passengers dance to a recording. */
   function stationNames() { return LANG === 'he' ? { hour: HE_HOUR, ord: [] } : { hour: RU_HOUR, ord: RU_ORD }; }
   /* own: from the page of mini-games, without a gift */
-  function runStation(task, own) { return withPack(['art-station'], own, function () { return stationGame(task, own); }, { miss: 0 }); }
+  function runStation(task, own) { return withPack(['art-station', Holidays.pack('independence')], own, function () { return stationGame(task, own); }, { miss: 0 }); }
   function stationGame(task, own) {
     var he = LANG === 'he', back = S.phase, kid = DB.current, stage = ST, noted = false;
     var rec = P.station && typeof P.station === 'object' ? P.station : (P.station = {});
@@ -7583,7 +7634,7 @@
   function fetchPacks() {
     MyVoice.speak(LANG);
     if (!warming) warming = ['hero', 'forest', 'monsters', 'mountain', 'cave'].reduce(function (p, n) { return p.then(quiet).then(function () { return Pack.warm('art-' + n); }); }, Promise.resolve());
-    var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'art-rhymes', 'song-740'];
+    var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'art-rhymes', 'art-mia', 'art-holidays', 'song-740'];
     if (tales.length) all.push('art-tales');
     if (Lullaby.has(lang)) all.push('art-lullaby', 'song-' + songOf('sleep'));
     tales.forEach(function (d) { all.push('song-' + songOf(d)); });

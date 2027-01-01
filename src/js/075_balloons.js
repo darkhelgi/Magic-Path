@@ -7,7 +7,7 @@
    2.59: a wrong balloon says what is on it, never the asked sign, or the child ties that sound to a wrong sign.
    3.20: every wrong balloon takes one point off the count (never below zero), so tapping at random does not fill the set.
    A balloon may carry it.key; the result tells in res.wrong how many times each wrong key was tapped.
-   3.22: from the fourth mistake of a game on a wrong balloon does not bounce, it lets its air out with a funny sound and whirls away. */
+   3.29: from the fourth mistake of a game on a wrong balloon does not bounce, it lets its air out with a funny sound and whirls away. */
 var Balloons = (function () {
   'use strict';
   var ac = null, quiet = function () { return false; };

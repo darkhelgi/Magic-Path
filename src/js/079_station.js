@@ -184,7 +184,7 @@ var Station = (function () {
      The pictures are Oleg's (Nano Banana sheets S-1 … S-4 cut by cut_station.py): src/art/station.json holds for every part
      src and box [x, y, w, h] in units of the game around its joint; for the cars "holes" (the windows), for the clock "face" (the radius of the pale face). */
   var ART = null;
-  function art() { if (!ART) ART = Pack.json('art-station'); return ART; }
+  function art() { if (!ART) ART = Pack.json('art-station'); if (Holidays.is('independence') && !ART['i-engine']) ART = Object.assign({}, ART, Holidays.train()); return ART; }
   /* every picture stands once in <defs>, the scene only refers to it; of the later trains only the one that comes is needed */
   function defs(train) { var a = art(); return '<defs>' + Object.keys(a).filter(function (n) { return a[n].box && (!/^\w-/.test(n) || n.slice(0, 2) === train); }).map(function (n) { var b = a[n].box; return '<image id="st-p-' + n + '" href="' + a[n].src + '" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>'; }).join('') + '</defs>'; }
   function pic(n, attr) { return '<use href="#st-p-' + n + '"' + (attr ? ' ' + attr : '') + '/>'; }
@@ -217,11 +217,13 @@ var Station = (function () {
     '': { wheels: [[38, 18], [84, 18], [170, 24]], steam: [58, -152] },
     'x-': { wheels: [[34, 18], [74, 18], [140, 18], [180, 18]] },
     'f-': { wheels: [[38, 18], [84, 18], [170, 24]], steam: [60, -154] },
-    'c-': { wheels: [[38, 18], [84, 18], [170, 24]], steam: [59, -152] }
+    'c-': { wheels: [[38, 18], [84, 18], [170, 24]], steam: [59, -152] },
+    'i-': { wheels: [[34, 18], [74, 18], [140, 18], [180, 18]], steam: [132, -156] } /* white and blue with the star of David: only on Independence Day, and then only this one */
   }, lastTrain = null;
   /* any train that is drawn, but not the same twice running */
   function pickTrain(egg) {
-    var all = Object.keys(TRAINS).filter(function (n) { return art()[n + 'engine']; }), other = all.filter(function (n) { return n !== lastTrain; });
+    if (Holidays.is('independence') && art()['i-engine']) return lastTrain = 'i-';
+    var all = Object.keys(TRAINS).filter(function (n) { return n !== 'i-' && art()[n + 'engine']; }), other = all.filter(function (n) { return n !== lastTrain; });
     return lastTrain = egg ? '' : pick(other.length ? other : all, Math.random);
   }
   /* the pictures in the windows: win1–9 travellers, 10–13 the dancers, 14–15 drivers, 16 an empty seat; four for the cars and the driver */

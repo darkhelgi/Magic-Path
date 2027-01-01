@@ -1,6 +1,6 @@
 // The count of the balloon game (3.20): a wrong balloon takes one point off, never below zero; a second tap on a balloon
 // that is still bouncing is the same mistake; the set is full at the goal;
-// from the fourth mistake on a wrong balloon deflates and is gone, and its sign is named after the sound (3.22).
+// from the fourth mistake on a wrong balloon deflates and is gone, and its sign is named after the sound (3.29).
 // node tests/score.js dist/index.html ru [shots/score]   (or he)
 const { chromium } = require('playwright');
 (async () => {

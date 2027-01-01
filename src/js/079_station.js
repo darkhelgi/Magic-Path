@@ -2,6 +2,8 @@
    right time. The child turns the hands with a finger; the short one follows the long one as in a real clock, and when the
    short one is dragged by itself it goes from hour to hour. Nothing is lost by a mistake: the narrator says which hand to mend,
    then where it belongs, then pale hands show the place.
+   After three or four right answers about the time a special clock stands here, a little house: when its hands are right, a cuckoo looks out
+   and calls the hour — or a frog, a cock, a smith, a hare with a horn (Oleg, 1.01.2027). At twelve it loses count and hides, ashamed.
    When the time is 7:40, passengers get off and dance (Oleg's surprise): it comes by chance, but never in the first three games.
    Station.make(stage, level, played, r) gives a task (played: how many games the child has had here), Station.open(o) shows it, Station.music(ac, out) plays the dance. */
 var Station = (function () {
@@ -42,8 +44,15 @@ var Station = (function () {
     q.start = s;
     return q;
   }
-  function make(stage, level, played, r) {
+  /* home: who lives in the clock, when it is the little house; it likes whole hours, which can be counted, and twelve most of all */
+  function make(stage, level, played, r, home) {
     r = r || Math.random;
+    if (home) {
+      for (var j = 0, h; j < 12; j++) { h = puzzle(stage, level, 0, r); if (h.t !== EGG && (h.t % 60 === 0 || j > 5)) break; }
+      if (h.t === EGG || r() < 0.12) { h.t = 0; h.from = null; h.late = 0; }
+      h.home = home;
+      return begin(h, r);
+    }
     for (var i = 0, q; i < 30; i++) { q = puzzle(stage, level, played, r); if (recent.indexOf(q.t) < 0 && (q.t !== EGG || played >= EGG_AFTER)) break; }
     recent = recent.concat(q.t).slice(-4);
     return begin(q, r);
@@ -61,8 +70,21 @@ var Station = (function () {
       if (s >= 2) { l = Math.min(TOP, l + 1); s = 0; } else if (s <= -2) { l = Math.max(1, l - 1); s = 0; }
     }
     rec.g = (rec.g | 0) + 1; rec.st = stage; rec.l = l; rec.s = s;
+    if (res.home && res.done) { rec.k = 0; rec.w = (rec.w || []).filter(function (n) { return n !== res.home; }).concat(res.home); }
+    else if (!res.egg && res.done && !res.miss) knows(rec);
     return rec;
   }
+  /* rec.k: right answers about the time since the last little house, here and in the tasks of the path; rec.w: who has looked out, the last one at the end */
+  var HOME = ['cuckoo', 'frog', 'rooster', 'smith', 'hare'];
+  function knows(rec) { rec.k = Math.min(9, (rec.k | 0) + 1); }
+  /* who lives in the clock this time, or '' for the usual clock: after three right answers, later after four; first the cuckoo, then those not seen yet, then anyone but the last */
+  function home(rec, r) {
+    var seen = rec && rec.w || [], fresh = HOME.filter(function (n) { return seen.indexOf(n) < 0; });
+    if (!rec || (rec.k | 0) < (seen.length ? 4 : 3) || !art().hhouse) return '';
+    return !seen.length ? HOME[0] : pick(fresh.length ? fresh : HOME.filter(function (n) { return n !== seen[seen.length - 1]; }), r || Math.random);
+  }
+  /* how many times the one in the clock calls: a whole hour — the hour itself, and it is counted aloud; any other time — three times */
+  function calls(q) { return q.t % 60 ? 3 : hour(q.t); }
   function isEgg(q) { return q.t === EGG; }
   /* a task with the given time, "h:mm" */
   function at(v, snap) { var p = v.split(':'); return begin({ t: mod(+p[0] * 60 + +p[1], 720), snap: snap || 5, from: null, late: 0 }, Math.random); }
@@ -82,22 +104,24 @@ var Station = (function () {
   }
   var RU_LATE = { 10: 'на десять минут', 15: 'на четверть часа', 20: 'на двадцать минут', 30: 'на полчаса', 40: 'на сорок минут', 60: 'на час' };
   var HE_LATE = { 10: 'בְּעֶשֶׂר דַּקּוֹת', 15: 'בְּרֶבַע שָׁעָה', 20: 'בְּעֶשְׂרִים דַּקּוֹת', 30: 'בַּחֲצִי שָׁעָה', 40: 'בְּאַרְבָּעִים דַּקּוֹת', 60: 'בְּשָׁעָה' };
+  var HI = { ru: 'Ого, часы-домик! Интересно, кто в них живёт?', he: 'וָואוּ, שָׁעוֹן שֶׁהוּא בַּיִת! מְעַנְיֵן מִי גָּר בּוֹ?' };
   function texts(q, lang, n) {
     var he = lang === 'he', h = hour(q.t), next = hour(q.t + 60), m = mod(q.t, 60), now = words(q.t, lang, n), was = q.late ? words(q.from, lang, n) : '';
     var short = he ? 'הַמָּחוֹג הַקָּצָר ' + (m ? 'בֵּין ' + h + ' לְ־' + next : 'עַל ' + h) : 'Короткая стрелка ' + (m ? 'между ' + h + ' и ' + next : 'на ' + h);
     var long = he ? 'הַמָּחוֹג הָאָרֹךְ עַל ' + (m / 5 || 12) + (m ? ', אֵלֶּה ' + m + ' דַּקּוֹת' : '') : 'Длинная стрелка на ' + (m / 5 || 12) + (m ? ', это ' + m + ' минут' : '');
+    var hi = q.home ? [HI[lang]] : [];
     return he ? {
       title: q.late ? 'הַשָּׁעוֹן הִתְקַלְקֵל, וְהָרַכֶּבֶת מְאַחֶרֶת. בְּאֵיזוֹ שָׁעָה הִיא תַּגִּיעַ?' : 'אוֹי, הַשָּׁעוֹן הִתְקַלְקֵל! כַּוְּנוּ אֶת הַמְּחוֹגִים לַשָּׁעָה ' + digits(q.t) + ', וְהָרַכֶּבֶת תַּגִּיעַ.',
-      ask: q.late ? ['הַשָּׁעוֹן הִתְקַלְקֵל!', 'הָרַכֶּבֶת שֶׁל הַשָּׁעָה ' + was + ' מְאַחֶרֶת ' + HE_LATE[q.late] + '.', 'סוֹבְבוּ אֶת הַמְּחוֹגִים לַשָּׁעָה שֶׁבָּהּ הִיא תַּגִּיעַ.']
-        : ['אוֹי, הַשָּׁעוֹן הִתְקַלְקֵל! סוֹבְבוּ אֶת הַמְּחוֹגִים, וְהָרַכֶּבֶת תַּגִּיעַ.', 'הַשָּׁעָה צְרִיכָה לִהְיוֹת ' + now + '.'],
+      ask: hi.concat(q.late ? ['הַשָּׁעוֹן הִתְקַלְקֵל!', 'הָרַכֶּבֶת שֶׁל הַשָּׁעָה ' + was + ' מְאַחֶרֶת ' + HE_LATE[q.late] + '.', 'סוֹבְבוּ אֶת הַמְּחוֹגִים לַשָּׁעָה שֶׁבָּהּ הִיא תַּגִּיעַ.']
+        : ['אוֹי, הַשָּׁעוֹן הִתְקַלְקֵל! סוֹבְבוּ אֶת הַמְּחוֹגִים, וְהָרַכֶּבֶת תַּגִּיעַ.', 'הַשָּׁעָה צְרִיכָה לִהְיוֹת ' + now + '.']),
       train: 'רַכֶּבֶת', late: 'אִחוּר', min: 'דַּקּוֹת', ready: 'מוּכָן!',
       fixShort: 'הַמָּחוֹג הָאָרֹךְ בִּמְקוֹמוֹ. תַּקְּנוּ אֶת הַקָּצָר.', fixLong: 'תַּקְּנוּ אֶת הַמָּחוֹג הָאָרֹךְ, הָאָדֹם.', fixBoth: 'עוֹד לֹא. הַתְחִילוּ מֵהַמָּחוֹג הָאָרֹךְ.',
       short: short + '.', long: long + '.', arrives: q.late ? 'הָרַכֶּבֶת תַּגִּיעַ בְּשָׁעָה ' + now + '.' : '',
       done: ['הַשָּׁעוֹן עוֹבֵד! הַשָּׁעָה ' + now + '.', 'הִנֵּה הָרַכֶּבֶת!'], dial: 'שָׁעוֹן'
     } : {
       title: q.late ? 'Часы сломались, а поезд опаздывает. Во сколько он придёт?' : 'Ой, у нас сломались часы! Поставь стрелки на ' + digits(q.t) + ', и поезд приедет.',
-      ask: q.late ? ['Ой, у нас сломались часы!', 'Поезд должен был прийти, когда на часах ' + was + ', но он опаздывает ' + RU_LATE[q.late] + '.', 'Поверни стрелки на то время, когда он придёт.']
-        : ['Ой, у нас сломались часы! Поверни стрелки, и к нам приедет поезд.', 'Нужное время: ' + now + '.'],
+      ask: hi.concat(q.late ? ['Ой, у нас сломались часы!', 'Поезд должен был прийти, когда на часах ' + was + ', но он опаздывает ' + RU_LATE[q.late] + '.', 'Поверни стрелки на то время, когда он придёт.']
+        : ['Ой, у нас сломались часы! Поверни стрелки, и к нам приедет поезд.', 'Нужное время: ' + now + '.']),
       train: 'Поезд', late: 'Опаздывает', min: 'мин', ready: 'Готово!',
       fixShort: 'Длинная стрелка на месте. Поправь короткую.', fixLong: 'Поправь длинную, красную стрелку.', fixBoth: 'Пока не то время. Начни с длинной стрелки.',
       short: short + '.', long: long + '.', arrives: q.late ? 'Когда придёт поезд, на часах будет ' + now + '.' : '',
@@ -120,6 +144,7 @@ var Station = (function () {
       take({ t: t, from: null, late: 0 });
       Object.keys(late).forEach(function (d) { take({ t: mod(t + +d, 720), from: t, late: +d }); });
     }
+    whole[HI[lang]] = 1;
     return { whole: Object.keys(whole), cut: cut };
   }
 
@@ -180,37 +205,99 @@ var Station = (function () {
     return { beat: function () { return beatOf(Math.max(0, ac.currentTime - t0)); }, stop: function () { g.gain.value = 0; all.forEach(function (o) { try { o.stop(); } catch (e) {} }); } };
   }
 
+  /* ---------- the voices of those who live in the little house, made of simple waves ----------
+     BEAT: ms from one call to the next; last: the call that ends the row is longer for the cock and the hare */
+  var BEAT = { cuckoo: 680, frog: 560, rooster: 620, smith: 560, hare: 560 };
+  function cry(ac, who, last, out) {
+    if (!ac) return;
+    var t0 = ac.currentTime + 0.02, end = out || ac.destination;
+    /* pitch and volume go through the given points [s, value]; chain: filters on the way */
+    function line(par, pts, soft) { pts.forEach(function (p, i) { if (!i) par.setValueAtTime(p[1], t0 + p[0]); else if (soft) par.exponentialRampToValueAtTime(p[1], t0 + p[0]); else par.linearRampToValueAtTime(p[1], t0 + p[0]); }); }
+    function wave(type, hz, vol, chain) {
+      var w = ac.createOscillator(), g = ac.createGain(), x = w;
+      w.type = type; line(w.frequency, hz, true); line(g.gain, vol);
+      (chain || []).forEach(function (n) { x.connect(n); x = n; });
+      x.connect(g); g.connect(end); w.start(t0 + hz[0][0]); w.stop(t0 + vol[vol.length - 1][0] + 0.03);
+      return g;
+    }
+    function filter(type, hz, q) { var n = ac.createBiquadFilter(); n.type = type; n.Q.value = q; if (hz.length) line(n.frequency, hz, true); else n.frequency.value = hz; return n; }
+    function hiss(at, d, hz, vol) {
+      var b = ac.createBuffer(1, Math.ceil(ac.sampleRate * d), ac.sampleRate), a = b.getChannelData(0), n = ac.createBufferSource(), g = ac.createGain(), q = filter('bandpass', hz, 1.2);
+      for (var i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length);
+      n.buffer = b; g.gain.value = vol; n.connect(q); q.connect(g); g.connect(end); n.start(t0 + at);
+    }
+    function env(at, d, v, a) { return [[at, 0], [at + (a || 0.02), v], [at + d * 0.65, v * 0.8], [at + d, 0]]; }
+    if (who === 'cuckoo') [[0, 0.17, 740], [0.24, 0.3, 587]].forEach(function (p) {
+      /* a little wooden pipe with breath in it */
+      wave('sine', [[p[0], p[2] * 0.96], [p[0] + 0.03, p[2]], [p[0] + p[1], p[2] * 0.985]], env(p[0], p[1], 0.3));
+      wave('sine', [[p[0], p[2] * 2]], env(p[0], p[1], 0.05)); wave('sine', [[p[0], p[2] * 3]], env(p[0], p[1], 0.025)); hiss(p[0], 0.07, p[2] * 2, 0.12);
+    });
+    if (who === 'frog') {
+      /* "kva": a low rattle whose mouth opens */
+      var rattle = ac.createGain(), lfo = ac.createOscillator(), deep = ac.createGain();
+      rattle.gain.value = 0.55; deep.gain.value = 0.45; lfo.type = 'square'; lfo.frequency.value = 34; lfo.connect(deep); deep.connect(rattle.gain); lfo.start(t0); lfo.stop(t0 + 0.45);
+      [[420, 1050, 3, 0.5], [900, 2100, 4, 0.3]].forEach(function (m) { wave('sawtooth', [[0, 120], [0.1, 190], [0.36, 110]], [[0, 0], [0.03, m[3]], [0.22, m[3]], [0.36, 0]], [rattle, filter('bandpass', [[0, m[0]], [0.14, m[1]], [0.36, m[0] * 1.3]], m[2])]); });
+    }
+    if (who === 'rooster') {
+      /* "ku-ka", and at the end the whole "ku-ka-re-ku-u-u" */
+      (last ? [[0, 0.13, 520, 600], [0.16, 0.13, 640, 720], [0.32, 0.2, 760, 860], [0.55, 0.75, 900, 520]] : [[0, 0.13, 520, 600], [0.17, 0.22, 700, 620]]).forEach(function (p) {
+        var hz = [[p[0], p[2]], [p[0] + p[1] * 0.4, Math.max(p[2], p[3])], [p[0] + p[1], p[3]]];
+        [[1150, 3, 0.52], [2300, 5, 0.3]].forEach(function (m) { wave('sawtooth', hz, env(p[0], p[1], m[2]), [filter('bandpass', m[0], m[1])]); });
+        wave('triangle', hz, env(p[0], p[1], 0.15));
+      });
+    }
+    if (who === 'smith') [[0, 1], [0.2, 0.3]].forEach(function (p) {
+      /* the hammer falls and jumps once more */
+      [[1, 0.5, 0.16], [2.76, 0.42, 0.13], [5.4, 0.25, 0.08], [8.93, 0.12, 0.05]].forEach(function (m) { wave('sine', [[p[0], 540 * m[0]]], [[p[0], 0], [p[0] + 0.003, m[2] * p[1]], [p[0] + m[1] * 0.3, m[2] * p[1] * 0.35], [p[0] + m[1], 0]]); });
+      hiss(p[0], 0.03, 3200, 0.5 * p[1]);
+    });
+    if (who === 'hare') (last ? [[0, 0.12, 392], [0.15, 0.12, 392], [0.3, 0.16, 523], [0.5, 0.62, 659]] : [[0, 0.14, 392], [0.18, 0.24, 523]]).forEach(function (p) {
+      /* a small brass horn: the sound grows brighter as it is blown */
+      [-3, 3].forEach(function (c) { wave('sawtooth', [[p[0], p[2] * 0.97 + c], [p[0] + 0.04, p[2] + c]], env(p[0], p[1], 0.24, 0.035), [filter('lowpass', [[p[0], p[2] * 1.2], [p[0] + 0.07, p[2] * 5], [p[0] + p[1], p[2] * 2]], 1)]); });
+    });
+  }
+
   /* ---------- drawing ----------
      The pictures are Oleg's (Nano Banana sheets S-1 … S-4 cut by cut_station.py): src/art/station.json holds for every part
      src and box [x, y, w, h] in units of the game around its joint; for the cars "holes" (the windows), for the clock "face" (the radius of the pale face). */
   var ART = null;
   function art() { if (!ART) ART = Pack.json('art-station'); return ART; }
   /* every picture stands once in <defs>, the scene only refers to it; of the later trains only the one that comes is needed */
-  function defs(train) { var a = art(); return '<defs>' + Object.keys(a).filter(function (n) { return a[n].box && (!/^\w-/.test(n) || n.slice(0, 2) === train); }).map(function (n) { var b = a[n].box; return '<image id="st-p-' + n + '" href="' + a[n].src + '" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>'; }).join('') + '</defs>'; }
+  var LODGER = /^(hhouse|hdoor|(cuckoo|frog|rooster|smith|hare)[12])$/;
+  function defs(train, home) { var a = art(); return '<defs>' + Object.keys(a).filter(function (n) { return a[n].box && (!/^\w-/.test(n) || n.slice(0, 2) === train) && (!LODGER.test(n) || home && (n[0] === 'h' && /^h(house|door)$/.test(n) || n.slice(0, -1) === home)) && !(home && n === 'clock'); }).map(function (n) { var b = a[n].box; return '<image id="st-p-' + n + '" href="' + a[n].src + '" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>'; }).join('') + '</defs>'; }
   function pic(n, attr) { return '<use href="#st-p-' + n + '"' + (attr ? ' ' + attr : '') + '/>'; }
   /* cx, cy: the middle of the clock; R: its size (the hands and the numbers go by it); house: [middle, scale]; posts: [x, x, foot] hold the board; train: where the engine stops */
   var WIDE = { w: 1000, h: 560, cx: 272, cy: 212, R: 183, board: [540, 14, 430], btn: [755, 268], rail: 492, train: 385, dance: [560, 526], house: [755, 1], posts: [622, 832, 250] };
   var TALL = { w: 640, h: 1000, cx: 320, cy: 432, R: 218, board: [105, 10, 430], btn: [320, 736], rail: 912, train: 18, dance: [320, 946], house: [320, 1.25], posts: [190, 436, 330] };
+  /* the little house in place of the round clock; on an upright screen its height goes by the lines of the board above it */
+  function homeAt(L, late) { return L === WIDE ? { cx: 264, cy: 308, R: 142 } : late ? { cx: 320, cy: 514, R: 153 } : { cx: 320, cy: 489, R: 174 }; }
+  function homeK(R) { return R * 0.945 / art().hhouse.face; }
+  /* the doors of the hatch and the one who lives there, over the hands */
+  function homeSvg(R, who) {
+    return '<g class="st-home" transform="scale(' + homeK(R).toFixed(3) + ')">' + [-1, 1].map(function (i) { return '<g transform="translate(' + 48 * i + ' -168) scale(' + -i + ' 1)"><g class="st-door">' + pic('hdoor') + '</g></g>'; }).join('') +
+      '<g transform="translate(0 -168)"><g class="st-doll"><g class="st-nod">' + pic(who + 1, 'class="st-a"') + pic(who + 2, 'class="st-b"') + '</g></g></g>' +
+      '<g class="st-count" transform="translate(128 -262)"><circle r="34"/><text y="2"></text></g></g>';
+  }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function f(n) { return n.toFixed(1); }
   /* how much the painted clock is enlarged for its face to hold the numbers of size R */
   function clockK(R) { return R * 0.945 / art().clock.face; }
   /* big numbers for the hours, and round them a ring of small ones for the minutes, ten by ten (Oleg, 27.12) */
-  function dialSvg(R) {
-    var s = '', i, a, r, k = clockK(R);
+  function dialSvg(R, home) {
+    var s = '', i, a, r, k = home ? homeK(R) : clockK(R);
     for (i = 0; i < 60; i++) {
       a = i * Math.PI / 30; r = i % 5 ? 0.895 : 0.87;
       s += '<line x1="' + f(R * r * Math.sin(a)) + '" y1="' + f(-R * r * Math.cos(a)) + '" x2="' + f(R * 0.92 * Math.sin(a)) + '" y2="' + f(-R * 0.92 * Math.cos(a)) + '" stroke="#5a4636" stroke-width="' + (i % 5 ? 2 : 5) + '"/>';
     }
     for (i = 1; i <= 12; i++) { a = i * Math.PI / 6; s += '<text x="' + f(R * 0.575 * Math.sin(a)) + '" y="' + f(-R * 0.575 * Math.cos(a)) + '" font-size="' + f(R * 0.185) + '">' + i + '</text>'; }
     for (i = 0; i < 6; i++) { a = i * Math.PI / 3; s += '<text class="st-min" x="' + f(R * 0.785 * Math.sin(a)) + '" y="' + f(-R * 0.785 * Math.cos(a)) + '" font-size="' + f(R * 0.105) + '">' + (i ? i * 10 : '00') + '</text>'; }
-    return pic('clock', 'transform="scale(' + k.toFixed(3) + ')"') + '<circle class="st-ring" r="' + f(k * 199) + '"/><g class="st-num">' + s + '</g>';
+    return pic(home ? 'hhouse' : 'clock', 'transform="scale(' + k.toFixed(3) + ')"') + '<circle class="st-ring" r="' + f(k * (home ? 167 : 199)) + '"/><g class="st-num">' + s + '</g>';
   }
   function handSvg(R, long) {
     return pic(long ? 'minute' : 'hour', 'transform="scale(' + (R / 192).toFixed(3) + ')"') + '<circle class="st-grip" cy="' + f(-R * (long ? 0.425 : 0.31)) + '" r="' + f(R * 0.062) + '"/>';
   }
   /* a spring that has jumped out of the broken clock, behind its frame */
-  function springSvg(R) { return '<g class="st-spring" transform="translate(' + f(R * 0.7) + ' ' + f(-R * 0.82) + ') rotate(-8)">' + pic('spring') + '</g>'; }
+  function springSvg(R, home) { return '<g class="st-spring" transform="translate(' + (home ? f(R * 1.14) + ' ' + f(R * 0.66) + ') rotate(44)' : f(R * 0.7) + ' ' + f(-R * 0.82) + ') rotate(-8)') + '">' + pic('spring') + '</g>'; }
   function wheel(n, x, r) { return '<g transform="translate(' + x + ' ' + -r + ')"><g class="st-wheel">' + pic(n) + '</g></g>'; }
   /* the trains: the beginning of the names of their parts -> wheels of the engine [x, radius] and the top of the chimney; '' is the old red one, it always comes at 7:40 */
   var TRAINS = {
@@ -262,8 +349,8 @@ var Station = (function () {
 
   /* ---------- the window ----------
      o: { puzzle, lang, names {hour, ord}, riders [five pictures for the windows while art has none, the last one drives], backdrop(w, h) -> canvas, closeLabel, listenLabel, listenIcon, nextLabel, reduce,
-          voice(text or list), sound(name: tick, drop, whistle, fanfare), dance() -> { beat(), stop() } or null, reward(res) -> { html, say, paint(card) } }
-     -> a promise of { done, miss (how many times the time was wrong), egg, closed } */
+          cry(who, last): the voice of the one who lives in the little house (puzzle.home), voice(text or list), sound(name: tick, drop, whistle, fanfare), dance() -> { beat(), stop() } or null, reward(res) -> { html, say, paint(card) } }
+     -> a promise of { done, miss (how many times the time was wrong), egg, home, closed } */
   function open(o) {
     return new Promise(function (resolve) {
       var q = o.puzzle, tx = texts(q, o.lang, o.names), box = document.createElement('div');
@@ -274,7 +361,7 @@ var Station = (function () {
       document.body.appendChild(box);
       var field = box.querySelector('.sc-field'), L = null, svg = null, els = {}, side = null, now = q.start, turn = null, drag = null;
       var train = pickTrain(q.t === EGG), riders = pickRiders(q.t === EGG);
-      var miss = 0, done = false, gone = false, ghost = false, idle = null, timers = [], raf = 0, dance = null;
+      var miss = 0, done = false, gone = false, ghost = false, idle = null, timers = [], raf = 0, dance = null, there = false, act = {}, D = null; /* D: the place and the size of the clock */
       function later(fn, ms) { var t = setTimeout(function () { if (!gone) fn(); }, ms); timers.push(t); return t; }
       function say(t) { if (o.voice && t) o.voice(t); }
       function sound(n) { if (o.sound) o.sound(n); }
@@ -301,24 +388,26 @@ var Station = (function () {
         var r = field.getBoundingClientRect(), want = r.width < r.height * 0.95 ? TALL : WIDE;
         if (want === L) { placeSide(); return; }
         if (L) scenery();
-        L = want; drag = turn = null;
+        L = want; D = q.home ? homeAt(L, q.late) : L; drag = turn = null;
         var foot = L.rail + 24, boards = '<g fill="#8a5a30" stroke="#4d2f17" stroke-width="2.5">' + [0, 1].map(function (i) { return '<rect x="' + L.posts[i] + '" y="' + (L.board[1] + 60) + '" width="14" height="' + (L.posts[2] - L.board[1] - 60) + '"/>'; }).join('') + '</g>';
-        field.innerHTML = '<svg class="sc-svg st-svg" viewBox="0 0 ' + L.w + ' ' + L.h + '" preserveAspectRatio="xMidYMax" direction="ltr">' + defs(train) + boards +
+        field.innerHTML = '<svg class="sc-svg st-svg" viewBox="0 0 ' + L.w + ' ' + L.h + '" preserveAspectRatio="xMidYMax" direction="ltr">' + defs(train, q.home) + boards +
           '<g transform="translate(' + (L.house[0] - 235 * L.house[1]) + ' ' + (L.rail + 4) + ') scale(' + L.house[1] + ')">' + pic('house') + '</g>' +
           strip('rails', L.rail + 7) +
           '<g class="st-train" transform="translate(' + L.train + ' ' + (L.rail - 2) + ') scale(.88)"><g class="st-go">' + trainSvg(train, riders || o.riders, !!riders) + '</g></g>' +
           strip('platform', foot + 4) + boardSvg() +
-          '<g transform="translate(' + L.cx + ' ' + (foot + 9) + ') scale(' + (L === WIDE ? 1 : 1.4) + ') translate(0 -207)">' + pic('post') + '</g>' +
-          '<g class="st-clock" transform="translate(' + L.cx + ' ' + L.cy + ')" tabindex="0" role="slider" aria-label="' + esc(tx.dial) + '">' + springSvg(L.R) + dialSvg(L.R) +
-          '<g class="st-ghost"><g class="st-h">' + handSvg(L.R) + '</g><g class="st-m">' + handSvg(L.R, true) + '</g></g>' +
-          '<g class="st-hand st-h">' + handSvg(L.R) + '</g><g class="st-hand st-m">' + handSvg(L.R, true) + '</g></g>' +
+          '<g transform="translate(' + D.cx + ' ' + (foot + 9) + ') scale(' + (L === WIDE ? 1 : 1.4) + ') translate(0 -207)">' + pic('post') + '</g>' +
+          '<g class="st-clock" transform="translate(' + D.cx + ' ' + D.cy + ')" tabindex="0" role="slider" aria-label="' + esc(tx.dial) + '">' + springSvg(D.R, q.home) + dialSvg(D.R, q.home) +
+          '<g class="st-ghost"><g class="st-h">' + handSvg(D.R) + '</g><g class="st-m">' + handSvg(D.R, true) + '</g></g>' +
+          '<g class="st-hand st-h">' + handSvg(D.R) + '</g><g class="st-hand st-m">' + handSvg(D.R, true) + '</g>' + (q.home ? homeSvg(D.R, q.home) : '') + '</g>' +
           '<g class="st-people" transform="translate(' + L.dance.join(' ') + ')"></g></svg>';
         svg = field.firstChild;
-        els = { clock: svg.querySelector('.st-clock'), h: svg.querySelector('.st-hand.st-h'), m: svg.querySelector('.st-hand.st-m'), people: svg.querySelector('.st-people') };
+        els = { clock: svg.querySelector('.st-clock'), h: svg.querySelector('.st-hand.st-h'), m: svg.querySelector('.st-hand.st-m'), people: svg.querySelector('.st-people'), home: svg.querySelector('.st-home') };
         svg.querySelector('.st-ghost .st-h').setAttribute('transform', 'rotate(' + q.t / 2 + ')');
         svg.querySelector('.st-ghost .st-m').setAttribute('transform', 'rotate(' + q.t % 60 * 6 + ')');
         svg.classList.toggle('is-ghost', ghost);
-        if (done) svg.classList.add('is-done', 'is-there');
+        if (done) svg.classList.add('is-done');
+        if (there) svg.classList.add('is-there');
+        lodger();
         if (side) field.appendChild(side); else button();
         placeSide(); pose();
         if (dance) people();
@@ -345,7 +434,7 @@ var Station = (function () {
       }
 
       /* ---------- turning the hands ---------- */
-      function polar(e) { var m = els.clock.getScreenCTM().inverse(), x = e.clientX * m.a + m.e, y = e.clientY * m.d + m.f; return { a: Math.atan2(x, -y) * 180 / Math.PI, r: Math.hypot(x, y) / L.R }; }
+      function polar(e) { var m = els.clock.getScreenCTM().inverse(), x = e.clientX * m.a + m.e, y = e.clientY * m.d + m.f; return { a: Math.atan2(x, -y) * 180 / Math.PI, r: Math.hypot(x, y) / D.R }; }
       function gap(a, b) { return Math.abs(mod(a - b + 180, 360) - 180); }
       /* near the rim it is always the long hand; closer to the middle the one the finger is nearer to */
       function isShort(p) { var h = gap(p.a, now / 2), m = gap(p.a, mod(now, 60) * 6); return p.r < 0.5 && (Math.abs(h - m) < 14 ? p.r < 0.37 : h < m); }
@@ -402,12 +491,42 @@ var Station = (function () {
         svg.classList.remove('is-ghost'); svg.classList.add('is-done');
         els.clock.removeAttribute('tabindex');
         side.innerHTML = '';
+        if (q.home) strike(arrive); else arrive();
+      }
+      function arrive() {
         say(tx.done);
-        later(function () { sound('whistle'); svg.classList.add('is-there'); }, o.reduce ? 200 : 900);
+        later(function () { sound('whistle'); there = true; svg.classList.add('is-there'); }, o.reduce ? 200 : 900);
         later(finish, o.reduce ? 600 : 3900);
       }
+
+      /* ---------- the little house: its doors open, and the one who lives there calls the hour ----------
+         act: { open, out (or 'shy': only peeping), cry, n: the number in the circle } */
+      function lodger() {
+        if (!els.home) return;
+        els.home.setAttribute('class', 'st-home' + (act.open ? ' is-open' : '') + (act.out ? act.out === 'shy' ? ' is-shy' : ' is-out' : '') + (act.cry ? ' is-cry' : '') + (act.n ? ' is-count' : ''));
+        if (act.n) els.home.querySelector('.st-count text').textContent = act.n;
+      }
+      function show(a) { Object.keys(a).forEach(function (k) { act[k] = a[k]; }); lodger(); }
+      function strike(then) {
+        var n = calls(q), whole = q.t % 60 === 0, lost = n === 12, i = 0, ms = BEAT[q.home], at = 950;
+        function one(k) {
+          var odd = lost && k > 6, last = k === n || lost && k === 8;
+          later(function () { show({ cry: true, n: whole ? (odd ? '?' : String(k)) : '' }); if (o.cry) o.cry(q.home, last && !lost); }, at);
+          later(function () { show({ cry: false }); }, at + ms * 0.6);
+          at += odd ? ms * 1.9 : ms;
+        }
+        show({ open: true }); sound('drop');
+        later(function () { show({ out: true }); }, 380);
+        while (++i <= (lost ? 8 : n)) one(i);
+        at += lost ? 300 : q.home === 'rooster' || q.home === 'hare' ? 1000 : 450;
+        later(function () { show({ out: false, n: '' }); }, at);
+        /* at twelve it has lost count: it hides, peeps out once more and is gone */
+        if (lost) { later(function () { show({ out: 'shy' }); }, at += 700); later(function () { show({ out: false }); }, at += 1100); }
+        later(function () { show({ open: false }); }, at += 420);
+        later(then, at + 350);
+      }
       function finish() {
-        var res = { done: true, miss: miss, egg: q.t === EGG }, rw = o.reward ? o.reward(res) : null;
+        var res = { done: true, miss: miss, egg: q.t === EGG, home: q.home }, rw = o.reward ? o.reward(res) : null;
         if (res.egg) party(); else sound('fanfare');
         side.classList.add('st-end');
         side.innerHTML = (rw ? rw.html : '') + '<button type="button" class="go sc-next">' + o.nextLabel + '</button>';
@@ -459,12 +578,12 @@ var Station = (function () {
         if (box.parentNode) box.parentNode.removeChild(box);
         resolve(res);
       }
-      box.querySelector('.sc-close').addEventListener('click', function () { close({ done: done, miss: miss, egg: isEgg(q), closed: true }); });
+      box.querySelector('.sc-close').addEventListener('click', function () { close({ done: done, miss: miss, egg: isEgg(q), home: q.home, closed: true }); });
       box.querySelector('.sc-listen').addEventListener('click', function () { wake(); if (!done) say(tx.ask); });
       window.addEventListener('resize', draw);
       scenery(); draw(); say(tx.ask); wake();
     });
   }
-  return { make: make, isEgg: isEgg, lines: lines, level: level, grow: grow, at: at, open: open, music: music, song: song, tune: TUNE, words: words, texts: texts, digits: digits };
+  return { make: make, isEgg: isEgg, lines: lines, level: level, grow: grow, at: at, open: open, music: music, song: song, tune: TUNE, words: words, texts: texts, digits: digits, home: home, knows: knows, calls: calls, cry: cry, lodgers: HOME };
 })();
 if (typeof module !== 'undefined') module.exports = Station;

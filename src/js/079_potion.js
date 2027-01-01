@@ -185,7 +185,7 @@ var Potion = (function () {
         '<div class="po-witch" data-pose="hello">' + POSES.map(function (p) { var a = art('w_' + p); return '<img class="is-' + p + '" src="' + a.src + '" alt="" draggable="false" style="left:' + -a.x + 'px;top:' + -a.h + 'px">'; }).join('') + '</div>' +
         '<div class="po-pot"><div class="po-back"></div><img class="po-iron" src="' + art('pot').src + '" alt="" draggable="false"><div class="po-brew"></div><div class="po-in"></div>' +
         '<i class="po-spoon"></i><img class="po-logs" src="' + art('logs').src + '" alt="" draggable="false"><div class="po-front"></div><div class="po-air"></div></div>' +
-        '<div class="po-paper" dir="' + (he ? 'rtl' : 'ltr') + '"><i></i><i></i><img class="po-seal" src="' + art('seal').src + '" alt="" draggable="false"><div class="po-text"><b class="po-name">' + esc(name(o.potion, o.lang)) + '</b><ol></ol></div></div>' +
+        '<div class="po-paper" role="button" tabindex="0" dir="' + (he ? 'rtl' : 'ltr') + '"><i></i><i></i><img class="po-seal" src="' + art('seal').src + '" alt="" draggable="false"><div class="po-text"><b class="po-name">' + esc(name(o.potion, o.lang)) + '<span class="po-hear">' + o.listenIcon + '</span></b><ol></ol></div></div>' +
         '<div class="po-counter" dir="' + (he ? 'rtl' : 'ltr') + '"></div><div class="po-fly"></div></div></div></div>';
       document.body.appendChild(box);
       var win = box.querySelector('.po-win'), field = box.querySelector('.po-field'), stage = box.querySelector('.po-stage'), witch = box.querySelector('.po-witch'), pot = box.querySelector('.po-pot'),
@@ -215,8 +215,19 @@ var Potion = (function () {
       function paper() {
         list.innerHTML = rowsHtml();
         /* the letters are as large as the sheet allows */
-        var text = box.querySelector('.po-text');
-        for (var s = L === TALL ? 36 : 30; s > 15; s--) { text.style.fontSize = s + 'px'; if (text.scrollHeight <= text.clientHeight + 1 && text.scrollWidth <= text.clientWidth + 1) break; }
+        var text = box.querySelector('.po-text'), title = box.querySelector('.po-name');
+        for (var s = L === TALL ? 36 : 30; s > 15; s--) { text.style.fontSize = s + 'px'; oneLine(title); if (text.scrollHeight <= text.clientHeight + 1 && text.scrollWidth <= text.clientWidth + 1) break; }
+        /* the wax seal is there only while it covers no words */
+        var seal = box.querySelector('.po-seal'), s0 = seal.getBoundingClientRect();
+        seal.style.visibility = [].some.call(list.querySelectorAll('li > *'), function (e) {
+          var part = document.createRange(); part.selectNodeContents(e);
+          return [].some.call(part.getClientRects(), function (c) { return c.right > s0.left && c.left < s0.right && c.bottom > s0.top && c.top < s0.bottom; });
+        }) ? 'hidden' : '';
+      }
+      /* the name and its little loudspeaker on one line; a long name keeps its size and takes two */
+      function oneLine(title) {
+        for (var e = 92; e > 68; e -= 4) { title.style.fontSize = e / 100 + 'em'; if (title.querySelector('.po-hear').offsetTop - title.offsetTop < title.clientHeight * 0.4) return; }
+        title.style.fontSize = '';
       }
       /* the recipe is read line by line, and the line being read is lit */
       function read() {
@@ -424,6 +435,11 @@ var Potion = (function () {
         idle = 0; hush(); asked++;
         if (o.pictures || errs || asked > 1) read(); else voice(ask);
       });
+      /* a tap on the recipe itself reads it aloud from the first line (3.21) */
+      var sheet = box.querySelector('.po-paper');
+      function hear() { if (busy || done) return; idle = 0; hush(); read(); }
+      sheet.addEventListener('click', hear);
+      sheet.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hear(); } });
       window.addEventListener('resize', layout);
       layout(); marks();
       /* the letters may come later than the window */

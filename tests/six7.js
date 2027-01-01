@@ -1,4 +1,4 @@
-// "Six seven" (3.29): after a right 6 + 7 and after 60 + 7 = 67 the hero weighs the two digits on his palms; a mistake or another
+// "Six seven" (3.31): after a right 6 + 7 and after 60 + 7 = 67 the hero weighs the two digits on his palms; a mistake or another
 // example never starts it. 60 + 7 comes from 6 years on levels 4–5 only, now and then, and all its phrases are recorded.
 // The page gets a small hook into the game's own code, as in tests/levels.js.
 // node tests/six7.js dist/index.html ru shots/six7   (ru or he; then width, height)

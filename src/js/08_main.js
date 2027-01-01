@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.21';
+  var GAME_VERSION = '3.25';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -554,6 +554,8 @@
         tone(311.13, 0.76, 0.46, 'sine', 0.26); tone(261.63, 1.14, 0.8, 'sine', 0.28);
         tone(130.81, 1.14, 0.8, 'triangle', 0.1);
       },
+      /* two notes in turn, in time with the palms going up and down (3.25) */
+      sway: function () { for (var i = 0; i < 8; i++) tone(i % 2 ? 587.33 : 440, 0.7 + i * 0.419, 0.16, 'triangle', 0.1); },
       drop: function () { tone(659.25, 0, 0.12, 'triangle', 0.18); tone(987.77, 0.07, 0.16, 'triangle', 0.16); },
       plop: function () { tone(330, 0, 0.09, 'sine', 0.2); tone(220, 0.05, 0.12, 'sine', 0.2); },
       boil: function () { for (var i = 0; i < 16; i++) tone(130 + Math.random() * 190, 0.2 + i * 0.2 + Math.random() * 0.12, 0.09, 'sine', 0.13); },
@@ -1295,7 +1297,7 @@
       cx.save(); cx.translate(x, y);
       if (tilt) cx.rotate(tilt);
       cx.scale(sc, sc);
-      Hero.draw(cx, P.hero, { mood: m, moving: moving, run: moving && heroRun && !reduceMotion, walk: walk, time: time, hop: hop,
+      Hero.draw(cx, P.hero, { mood: m, calm: reduceMotion, mirror: LANG === 'he', moving: moving, run: moving && heroRun && !reduceMotion, walk: walk, time: time, hop: hop,
         shadow: shx, flicker: flicker(), scared: gloom >= 4 || !!(mon && mon.st !== 'scared' && mon.st !== 'leave'),
         wonder: !mon && chestVis > 0.6 && gloom < 4 });
       cx.restore();
@@ -5068,7 +5070,7 @@
       subject(o[0] === '+' ? 'plus' : 'minus', o[1], Math.round(sum / bands), seen, body + '<p class="hint">' + o[2] + '</p>');
     });
     /* the clock and the shekel coins (2.38) are for the older ones, the chest on the scales (2.45) is a task of its own; the rest of the picture tasks began with the youngest */
-    var older = ['clock', 'station', 'coins', 'scales', 'potion'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
+    var older = ['clock', 'station', 'tens', 'coins', 'scales', 'potion'], lk = lookPart(older), lg = lookPart(Geo.SUBS), ll = lookPart(Object.keys(LOOK_NAME).filter(function (k) { return older.indexOf(k) < 0 && Geo.SUBS.indexOf(k) < 0; }));
     subject('life', ruHe('Часы, монеты, весы, рецепты', 'שעון, מטבעות, משקל, מתכונים'), lk.pc, lk.seen, lk.body);
     subject('geometry', ruHe('Геометрия', 'גאומטריה'), lg.pc, lg.seen, lg.body); /* 2.47, goes through all ages */
     if (P.puzzle && ((P.puzzle.g | 0) || (P.puzzle.t || []).length)) { var pz = Puzzle.fix(P.puzzle); subject('puzzle', ruHe('Пазлы', 'פאזלים'), Math.round(100 * (pz.n - Puzzle.LEAST + 1) / (Puzzle.MOST - Puzzle.LEAST + 1)), 1, puzzleHtml(pz), pz.n + ruHe(' ' + ruNoun(pz.n, ['часть', 'части', 'частей']), ' חלקים')); }
@@ -6057,7 +6059,7 @@
     shape: ['формы', 'צוּרוֹת'], dsame: ['такая же цифра', 'אוֹתָהּ סִפְרָה'], dname: ['цифры по названию', 'סְפָרוֹת לְפִי שֵׁם'],
     lsame: ['такая же буква', 'אוֹתָהּ אוֹת'], lname: ['буквы по названию', 'אוֹתִיּוֹת לְפִי שֵׁם'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
     mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
-    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], rhyme: ['найти рифму', 'לִמְצֹא חָרוּז'], station: ['поставить стрелки часов', 'לְכַוֵּן אֶת מְחוֹגֵי הַשָּׁעוֹן'], potion: ['сварить зелье по рецепту', 'לְבַשֵּׁל לְפִי מַתְכּוֹן'],
+    tens: ['десятки и единицы', 'עֲשָׂרוֹת וַאֲחָדוֹת'], coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], rhyme: ['найти рифму', 'לִמְצֹא חָרוּז'], station: ['поставить стрелки часов', 'לְכַוֵּן אֶת מְחוֹגֵי הַשָּׁעוֹן'], potion: ['сварить зелье по рецепту', 'לְבַשֵּׁל לְפִי מַתְכּוֹן'],
     geo: ['названия фигур', 'שְׁמוֹת הַצּוּרוֹת'], corners: ['сколько углов', 'כַּמָּה פִּנּוֹת'], sides: ['сколько сторон', 'כַּמָּה צְלָעוֹת'],
     build: ['собрать фигуру из частей', 'הַרְכָּבַת צוּרָה מֵחֲלָקִים'] };
   /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
@@ -6159,6 +6161,28 @@
     /* while nothing is known yet, the easier question with a sample comes first */
     var first = subs.filter(function (x) { return x.slice(1) === 'same'; })[0], met = signSet(digit).some(function (c) { return P.signs[c] && P.signs[c].r; });
     return signTask(first && !met ? first : pickOf(subs));
+  }
+  /* 3.25: "six seven". Children know these two digits from a joke of their own: after 6 + 7, 7 + 6 or 60 + 7 the hero
+     weighs a 6 and a 7 on his palms. 60 + 7 is the only example whose answer is 67: now and then, from 6 years on levels 4–5,
+     with six bundles of ten sticks and seven single ones to count. Tests may set window.TROPINKA_67_P */
+  function is67(t) { return t.sub === 'tens' || (t.kind === 'math' && t.form !== 'cmp' && t.op === '+' && t.a + t.b === 13 && (t.a === 6 || t.a === 7)); }
+  function tensTurn() {
+    if (ST < 4 || S.level < 4 || S.recent.indexOf('tens:60+7') >= 0) return false;
+    return Math.random() < (typeof window.TROPINKA_67_P === 'number' ? window.TROPINKA_67_P : 0.05);
+  }
+  function tensTask() {
+    var he = LANG === 'he', i, s = '', sum = he ? '60 וְעוֹד 7' : '60 плюс 7';
+    function stick(x) { return '<rect x="' + x + '" y="4" width="5" height="52" rx="2.5" fill="#d9a05b" stroke="#7a4a1e" stroke-width="1.2"/>'; }
+    function bundle() { var b = '', k; for (k = 0; k < 10; k++) b += stick(2 + k * 4.4); return b + '<rect x="0" y="24" width="48" height="10" rx="4" fill="#d9483b" stroke="#7d2018" stroke-width="1.2"/>'; }
+    for (i = 0; i < 6; i++) s += '<svg viewBox="0 0 48 60" class="tens-b">' + bundle() + '</svg>';
+    s += '<svg viewBox="0 0 64 60" class="tens-o">'; for (i = 0; i < 7; i++) s += stick(3 + i * 8.8); s += '</svg>';
+    var t = { kind: 'look', sub: 'tens', stat: 'look:tens', key: 'tens:60+7', answer: '67', options: shuffled(['67', '76', '13', '66']), labels: {} };
+    t.options.forEach(function (o) { t.labels[o] = '<span class="tens-ans">' + o + '</span>'; });
+    t.prompt = '<div class="tens" dir="ltr"><div class="expr">60 + 7 = <span class="slot" id="slot">?</span></div><div class="tens-row" aria-hidden="true">' + s + '</div></div>';
+    t.q = he ? 'כַּמָּה זֶה ' + sum + '?' : 'Сколько будет ' + sum + '?';
+    t.ok = sum + (he ? ' שָׁוֶה 67.' : ' равно 67.');
+    t.no = (he ? 'הַתְּשׁוּבָה הַנְּכוֹנָה: 67. ' : 'Правильный ответ: 67. ') + t.ok;
+    return t;
   }
   function lookTask(sub) {
     var he = LANG === 'he', lv = little(S.level), n3 = lv.n, t = { kind: 'look', sub: sub, stat: 'look:' + sub, labels: {}, key: sub + ':' + Math.random() };
@@ -6451,6 +6475,7 @@
     var geo;
     S.task = contrast(back || Logic.nextTask(plan(S.level), S.recent, S.kinds, Math.random, troubleList().concat(dueKeys()), S.lastStats));
     if (back) { /* the returning task stays as it is */ }
+    else if (S.task.kind === 'math' && tensTurn()) S.task = tensTask();
     else if (S.task.kind === 'math' && clockTurn()) S.task = clockTask();
     else if (S.task.kind === 'math' && (geo = geoTurn())) S.task = lookTask(geo);
     else if (S.task.kind === 'letter' && S.level >= 3 && Math.random() < 0.25) S.task = readTask(plan(S.level)) || S.task;
@@ -6535,9 +6560,11 @@
       fillSlot(t.fill || t.answer);
       $('feedback').textContent = glue(rightText(t, praise), extra);
       Sfx.good();
-      Scene.react('happy', 0.9);
+      var joke = is67(t);
+      if (joke) Sfx.sway();
+      Scene.react(joke ? '67' : 'happy', joke ? 3.9 : 0.9);
       Full.again();
-      flow = Promise.all([Voice.say([praise, rightSpeech(t, ''), spoken === null ? extra : spoken]), wait(t.sub === 'geo' ? 3000 : 1000)]); /* time to read what the shape is when the sound is off */
+      flow = Promise.all([Voice.say([praise, rightSpeech(t, ''), spoken === null ? extra : spoken]), wait(joke ? 3900 : t.sub === 'geo' ? 3000 : 1000)]); /* time to read what the shape is when the sound is off */
     } else {
       S.errors++; S.history.push(0); S.streak = 0; S.run = 0; if (ST > 2) S.miss++;
       if (t.kind === 'math') { S.mathRun = 0; S.mathMiss = (S.mathMiss || 0) + 1; if (S.mathMiss >= 2) S.mathHelp = 1; }

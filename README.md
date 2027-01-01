@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **3.21** (в «Рецепте зелья» нажатие на рецепт читает его вслух; в 3.20: неверный шарик снимает одно очко, у родителей видна точность по буквам). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **3.25** (после 6 + 7 и нового примера 60 + 7 = 67 герой качает на ладонях цифры 6 и 7; в 3.21: в «Рецепте зелья» нажатие на рецепт читает его вслух). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -131,6 +131,7 @@ node tests/focus.js dist/index.html ru shots/focus            # рамка вы�
 node tests/puzzle.js dist/index.html ru 3 shots/puzzle         # пазлы: правила роста, пять пазлов подряд пальцем и касаниями (ru или he, возраст 3–4; дальше ширина, высота, число частей)
 node tests/rhyme.js dist/index.html ru 5 shots/rhyme           # рифмы: слова, правила роста, пять игр подряд (ru или he, возраст 3–8; дальше ширина, высота, ступень 0–4; WALK=1 — на тропинке, MUTE=1 — без звука)
 node tests/station_path.js dist/index.html ru 7 shots/station  # станция со сломанными часами на тропинке, рост уровня и 7:40 (ru или he, возраст 7 или 8; дальше ширина, высота)
+node tests/six7.js dist/index.html ru shots/six7             # «шесть-семь»: танец после 6 + 7 и 60 + 7 (ru или he; дальше ширина, высота)
 node tests/answers.js dist/index.html 1280 800 ru 3 shots/answers  # размер цифр и букв на кнопках ответов (ширина, высота, язык, возраст)
 node tests/find.js dist/index.html ru 3 shots/find             # находка на тропинке: в 3–4 года картинки, с 5 лет слова (ru или he)
 node tests/fullnote.js dist/index.html ru 3 shots/fullnote     # подсказка браузера о полном экране не закрывает задания (ru или he)

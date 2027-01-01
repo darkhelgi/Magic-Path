@@ -1618,7 +1618,7 @@ var Hero = (function () {
       }
     };
     function item(slot) { var w = worn[slot]; return w ? byId(w) : null; }
-    /* "six seven" (3.28): after 6 + 7 or 60 + 7 the hero weighs the two digits on his palms, up and down in turn.
+    /* "six seven" (3.29): after 6 + 7 or 60 + 7 the hero weighs the two digits on his palms, up and down in turn.
        The arms of the outfits are cut for walking: bent this far, their elbows come apart. So the forearms here are the clean bare
        ones, painted with no sleeve over them; an outfit with long sleeves colours them down to the wrist */
     var BARE67 = { boy: 'o01_', girl: 'o20_' };

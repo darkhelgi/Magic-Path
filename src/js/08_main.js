@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.17';
+  var GAME_VERSION = '3.18';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -122,7 +122,7 @@
     if (saved.prog && typeof saved.prog === 'object') P.prog = saved.prog;
     P.wands = Math.max(0, saved.wands | 0);
     if (saved.write && typeof saved.write === 'object') P.write = saved.write;
-    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'station', 'potion', 'chest'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
+    ['days', 'speed', 'mastered', 'fails', 'mix', 'album', 'met', 'journey', 'balloons', 'scales', 'small', 'signs', 'tales', 'puzzle', 'rhyme', 'station', 'potion', 'chest'].forEach(function (k) { if (saved[k] && typeof saved[k] === 'object') P[k] = saved[k]; });
     P.stars = Math.max(0, saved.stars | 0);
     P.hero = Hero.fix(saved.hero);
     P.items = Array.isArray(saved.items) ? saved.items.filter(Hero.byId) : [];
@@ -281,7 +281,8 @@
      Experience is worked out from what is already saved, so old players get theirs at once and it never drops:
      every right answer 1, every passed path 10, every thing or animal from the chest 5, every monster met 2,
      every balloon game with at least three popped balloons 3 (2.30), every chest opened with the scales 3 (2.45),
-     every puzzle put together 3 (2.84), every train met at the station 3 (2.89), every potion brewed 3 (2.95).
+     every puzzle put together 3 (2.84), every train met at the station 3 (2.89), every potion brewed 3 (2.95),
+     every game of rhymes 3 (3.18).
      Each next rank takes 1.26 times longer than the one before (the first one comes after about two paths). */
   /* 3.4: the names go along the path, from a guest of the forest to the keeper of the path (they were animals and things).
      Icon, Russian for a boy and for a girl, Hebrew for a boy and for a girl. The number of ranks stays 20: the server checks it. */
@@ -323,7 +324,7 @@
   function xpOf(d) {
     var right = 0;
     Object.keys(d.days || {}).forEach(function (k) { right += (d.days[k] && d.days[k].r) | 0; });
-    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0) + 3 * ((d.station && d.station.g) | 0) + 3 * ((d.potion && d.potion.g) | 0);
+    return right + 10 * (d.stars | 0) + 5 * chestFinds(d) + 2 * Object.keys(d.met || {}).length + 3 * ((d.balloons && d.balloons.g) | 0) + 3 * ((d.scales && d.scales.g) | 0) + 3 * ((d.puzzle && d.puzzle.g) | 0) + 3 * ((d.station && d.station.g) | 0) + 3 * ((d.potion && d.potion.g) | 0) + 3 * ((d.rhyme && d.rhyme.g) | 0);
   }
   function rankOf(xp) { var r = RANKS[0]; RANKS.forEach(function (x) { if (xp >= x.xp) r = x; }); return r; }
   /* the name of a rank for this child: hero is the look, it knows whether this is a boy or a girl */
@@ -2470,7 +2471,8 @@
     { id: 'scales', day: 'sc', name: ['Весы', 'מֹאזְנַיִם'], play: function () { return runScales(true).then(function (r) { return r.opened; }); } },
     { id: 'train', day: 'tr', from: 4, name: ['Паровоз', 'רַכֶּבֶת'],
       play: function () { var n = (P.station || {}).g | 0; return runStation(null, true).then(function () { return ((P.station || {}).g | 0) > n; }); } },
-    { id: 'puzzle', day: 'pz', name: ['Пазлы', 'פָּאזֶלִים'], play: function () { return puzzleTime(); } },
+    { id: 'puzzle', day: 'pz', self: true, name: ['Пазлы', 'פָּאזֶלִים'], play: function () { return puzzleTime(); } },
+    { id: 'rhyme', day: 'ry', self: true, name: ['Рифмы', 'חֲרוּזִים'], play: function () { return rhymeTime(); } },
     { id: 'potion', day: 'po', from: 3, name: ['Зелье', 'שִׁקּוּי'], play: function () { return runPotion(null, true).then(function (r) { return r.cooked; }); } }
   ];
   function renderGames() {
@@ -2492,8 +2494,8 @@
         g.play().then(function (done) {
           open = false;
           if (kid !== DB.current || mine !== run) return;
-          /* the puzzles count themselves */
-          if (done && g.id !== 'puzzle') { var d = today(); d[g.day] = (d[g.day] | 0) + 1; save(); }
+          /* the puzzles and the rhymes count themselves: several games one after another */
+          if (done && !g.self) { var d = today(); d[g.day] = (d[g.day] | 0) + 1; save(); }
           if (S.phase === 'rating' && panel.querySelector('.games')) renderGames();
         });
       });
@@ -5020,7 +5022,7 @@
     subject('life', ruHe('Часы, монеты, весы, рецепты', 'שעון, מטבעות, משקל, מתכונים'), lk.pc, lk.seen, lk.body);
     subject('geometry', ruHe('Геометрия', 'גאומטריה'), lg.pc, lg.seen, lg.body); /* 2.47, goes through all ages */
     if (P.puzzle && ((P.puzzle.g | 0) || (P.puzzle.t || []).length)) { var pz = Puzzle.fix(P.puzzle); subject('puzzle', ruHe('Пазлы', 'פאזלים'), Math.round(100 * (pz.n - Puzzle.LEAST + 1) / (Puzzle.MOST - Puzzle.LEAST + 1)), 1, puzzleHtml(pz), pz.n + ruHe(' ' + ruNoun(pz.n, ['часть', 'части', 'частей']), ' חלקים')); }
-    subject('look', ruHe('Цвета, формы, узоры', 'צבעים, צורות ודגמים'), ll.pc, ll.seen, ll.body);
+    subject('look', ruHe('Цвета, формы, узоры, рифмы', 'צבעים, צורות, דגמים וחרוזים'), ll.pc, ll.seen, ll.body);
     var mine = Object.keys(P.write).filter(function (c) {
       return c !== '_last' && (/\d/.test(c) || (he ? /[\u05D0-\u05EA]/ : /[А-ЯЁ]/).test(c));
     }).sort(), wr = mine.reduce(function (a, c) { return [a[0] + P.write[c][0], a[1] + P.write[c][1]]; }, [0, 0]);
@@ -5515,6 +5517,7 @@
     });
     Object.keys(SCALES_SAY[LANG]).forEach(function (k) { add(S_TALE, SCALES_SAY[LANG][k]); });
     Puzzle.lines(LANG).forEach(function (q) { add(S_LOOK, q); });
+    Rhyme.phrases(LANG).forEach(function (q) { add(S_LOOK, q); });
     /* the station (2.89): the phrases whole, the time in them is a piece of its own */
     var stationLines = Station.lines(LANG, stationNames());
     stationLines.whole.forEach(function (q) { add(S_TALE, q); });
@@ -5719,6 +5722,7 @@
       add(he || k.length > 3 ? S_WORD : S_SYL, k);
     });
     Object.keys(words).forEach(function (k) { add(S_WORD, words[k]); });
+    Rhyme.words(LANG).forEach(function (w) { add(S_WORD, w); }); /* the words that rhyme (3.18) */
     /* the names of finds read on the path */
     ['p', 'o'].forEach(function (g) { Object.keys(READ_WORD[g]).forEach(function (k) { add(S_WORD, READ_WORD[g][k][he ? 1 : 0]); }); });
     ['boy', 'girl'].forEach(function (g) { Object.keys(READ_WORD.hat[g]).forEach(function (k) { add(S_WORD, READ_WORD.hat[g][k][he ? 1 : 0]); }); });
@@ -5923,7 +5927,7 @@
   var langArmed = 0;
   $('btn-lang').addEventListener('click', function () {
     var to = LANG === 'he' ? 'ru' : 'he', btn = this;
-    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'puzzle' || S.phase === 'station' || S.phase === 'potion' || S.phase === 'tale';
+    var mid = S.phase === 'play' || S.phase === 'feedback' || S.phase === 'monster' || S.phase === 'balloons' || S.phase === 'scales' || S.phase === 'puzzle' || S.phase === 'rhyme' || S.phase === 'station' || S.phase === 'potion' || S.phase === 'tale';
     if (!mid || Date.now() - langArmed < 3000) { langArmed = 0; setLang(to); return; }
     /* in the middle of a path the switch asks once more: the path starts over */
     langArmed = Date.now();
@@ -6003,7 +6007,7 @@
     shape: ['формы', 'צוּרוֹת'], dsame: ['такая же цифра', 'אוֹתָהּ סִפְרָה'], dname: ['цифры по названию', 'סְפָרוֹת לְפִי שֵׁם'],
     lsame: ['такая же буква', 'אוֹתָהּ אוֹת'], lname: ['буквы по названию', 'אוֹתִיּוֹת לְפִי שֵׁם'], more: ['больше и меньше', 'יוֹתֵר וּפָחוֹת'], mcolor: ['такой же цвет', 'אוֹתוֹ צֶבַע'],
     mshape: ['такая же форма', 'אוֹתָהּ צוּרָה'], clock: ['который час', 'מָה הַשָּׁעָה'], next: ['что дальше в узоре', 'מָה בָּא אַחַר כָּךְ'], odd: ['что лишнее', 'מָה לֹא שַׁיָּךְ'], sort: ['разложи по корзинкам', 'מִיּוּן לְסַלִּים'],
-    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], station: ['поставить стрелки часов', 'לְכַוֵּן אֶת מְחוֹגֵי הַשָּׁעוֹן'], potion: ['сварить зелье по рецепту', 'לְבַשֵּׁל לְפִי מַתְכּוֹן'],
+    coins: ['монеты-шекели', 'מַטְבְּעוֹת שֶׁקֶל'], scales: ['поставить точный вес', 'לְאַזֵּן אֶת הַמֹּאזְנַיִם'], rhyme: ['найти рифму', 'לִמְצֹא חָרוּז'], station: ['поставить стрелки часов', 'לְכַוֵּן אֶת מְחוֹגֵי הַשָּׁעוֹן'], potion: ['сварить зелье по рецепту', 'לְבַשֵּׁל לְפִי מַתְכּוֹן'],
     geo: ['названия фигур', 'שְׁמוֹת הַצּוּרוֹת'], corners: ['сколько углов', 'כַּמָּה פִּנּוֹת'], sides: ['сколько сторон', 'כַּמָּה צְלָעוֹת'],
     build: ['собрать фигуру из частей', 'הַרְכָּבַת צוּרָה מֵחֲלָקִים'] };
   /* shekel coins (2.38): instead of about one example in seven the child counts coins; tests may set window.TROPINKA_COINS_P */
@@ -6845,6 +6849,7 @@
   var PATH_GAME = 0.5;
   var PATH_GAMES = [
     { from: 1, to: 2, test: 'TROPINKA_PUZZLE_P', meet: function (mine) { meetPuzzle(mine); } },
+    { from: 1, test: 'TROPINKA_RHYME_P', meet: function (mine) { meetRhyme(mine); } },
     { from: 4, to: 5, test: 'TROPINKA_STATION_P', meet: function (mine) { meetStation(mine); } },
     { from: 3, test: 'TROPINKA_POTION_P', meet: function (mine) { meetPotion(mine); } }
   ];
@@ -6891,6 +6896,47 @@
     });
   }
   try { window.ZL_puzzle = function () { meetPuzzle(run); }; } catch (e) {}   /* for the automatic checks */
+  /* ---------- find the rhyme (3.18), see 079_rhyme.js ----------
+     On the path and, five times a day, from the page of mini-games, at any age. The child picks nothing: the age gives the first step,
+     P.rhyme, kept by Rhyme.note(), the next ones. The words are written under the pictures once they are tied, at 3-4 never;
+     without a sound they are written from the start, else there would be nothing to go by. */
+  var RHYME_PRIZE = 0.35;
+  var rhymeArt = null;   /* the 60 pictures painted for the rhymes alone, a pack of their own */
+  function rhymePic(k) { if (WORD_PIC[k]) return WORD_PIC[k]; if (!rhymeArt) rhymeArt = Pack.json('art-rhymes'); return rhymeArt[k]; }
+  function runRhyme(own) { return withPack(['art-rhymes'], own, function () { return rhymeGame(own); }, {}); }
+  function rhymeGame(own) {
+    var he = LANG === 'he', back = S.phase, stage = ST, kid = DB.current, rec = P.rhyme = Rhyme.fix(P.rhyme, stage), z = Rhyme.next(rec, LANG, stage, rhymePic), left = own ? GAMES_A_DAY - (today().ry | 0) - 1 : 0;
+    save(); setPhase('rhyme'); Voice.stop();
+    var shown = Rhyme.open({ puzzle: z, lang: LANG, first: rec.g < 2, names: muted || Voice.status() === 'none' ? 'always' : stage <= 2 ? 'never' : 'tied', pic: rhymePic, backdrop: Scene.backdrop, reduce: reduceMotion,
+      voice: function (t) { Voice.say(t); }, sound: function (k) { Sfx[k](); }, listenIcon: ICON_SPEAK, listenLabel: he ? 'לְהַקְשִׁיב' : 'Послушать', closeLabel: he ? 'סְגִירָה' : 'Закрыть',
+      nextLabel: own && left > 0 ? (he ? 'עוֹד חֲרוּזִים' : 'Ещё рифмы') : he ? 'הָלְאָה' : 'Дальше', stopLabel: own && left > 0 ? (he ? 'מַסְפִּיק' : 'Хватит') : '',
+      finish: function (r) {
+        /* written down at once: the window may be left without a tap */
+        var up = Rhyme.note(rec, stage, r) > 0, day = today(), prize = null, ok = r.miss <= 1 && !r.hints;
+        if (own) day.ry = (day.ry | 0) + 1;
+        learn('look:rhyme', ok); tally('look:rhyme', ok);
+        save();
+        if (!own && Math.random() < RHYME_PRIZE) prize = thingPrize();
+        return { up: up, html: prize ? prize.html : '', say: prize ? prize.say : '', paint: prize ? prize.paint : null };
+      } });
+    settle(document.querySelector('.ry-box'));
+    return shown.then(function (r) {
+      Voice.stop();
+      if (S.phase === 'rhyme') setPhase(back);
+      return r;
+    });
+  }
+  function meetRhyme(mine) {
+    if (mine !== run) return;
+    runRhyme(false).then(function () { if (mine === run) newTask(); });
+  }
+  function rhymeTime() {
+    var back = S.phase;
+    return runRhyme(true).then(function (r) {
+      if (S.phase === back && r.more && (today().ry | 0) < GAMES_A_DAY) return rhymeTime();
+    });
+  }
+  try { window.ZL_rhyme = function () { meetRhyme(run); }; } catch (e) {}   /* for the automatic checks */
   /* ---------- the potion recipe (2.95) ----------
      P.potion: g — brewed potions, m — mistakes, got — how many times each of the thirty was brewed, rec — its last recipe (for the diary),
      ok — by the stage of age: how many were brewed at the first try. The age comes from the child's profile and nobody picks the
@@ -7273,7 +7319,7 @@
         if (pr && pr.then) asked = pr.then(done, function () { asked = null; }); else done();
       } catch (e) {}
     }
-    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'puzzle', 'station', 'potion', 'tale'].indexOf(S.phase) < 0) enter(); }
+    function tap() { if (['play', 'feedback', 'monster', 'balloons', 'scales', 'puzzle', 'rhyme', 'station', 'potion', 'tale'].indexOf(S.phase) < 0) enter(); }
     /* resolves when the browser's note no longer covers the page; at once when there is none */
     function quiet() {
       return Promise.race([Promise.resolve(asked), wait(1500)]).then(function () { return wait(Math.max(0, noteTill - Date.now())); });
@@ -7482,7 +7528,7 @@
   function fetchPacks() {
     MyVoice.speak(LANG);
     if (!warming) warming = ['hero', 'forest', 'monsters', 'mountain', 'cave'].reduce(function (p, n) { return p.then(quiet).then(function () { return Pack.warm('art-' + n); }); }, Promise.resolve());
-    var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'song-740'];
+    var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'art-rhymes', 'song-740'];
     if (tales.length) all.push('art-tales');
     if (Lullaby.has(lang)) all.push('art-lullaby', 'song-' + songOf('sleep'));
     tales.forEach(function (d) { all.push('song-' + songOf(d)); });

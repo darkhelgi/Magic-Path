@@ -7,6 +7,8 @@ const read = n => { const f = process.env['ART_' + n.toUpperCase()] || path.join
 const url = v => { v = Array.isArray(v) ? v[0] : v.src || v; return v.startsWith('data:') ? v : 'data:image/webp;base64,' + v; };
 const puz = Object.fromEntries(read('puzzles').map(p => [p.id, url(p.src)])), mon = read('monsters').data, sc = read('scales'), st = read('station'), po = read('potion');
 
+/* the pictures of the words stand in 08_main.js */
+const word = JSON.parse(/^  var WORD_PIC = (\{.*\});?\s*$/m.exec(fs.readFileSync(path.join(ART, '..', 'js', '08_main.js'), 'utf8'))[1]);
 /* a part of a picture 880 × 660: x, y — its corner, s — its side */
 const crop = (id, x, y, s, more) => `<svg x="0" y="0" width="240" height="240" viewBox="${x} ${y} ${s} ${s}" ${more || ''}><image href="${puz[id]}" width="880" height="660"/></svg>`;
 const img = (src, x, y, w, h, more) => `<image href="${url(src)}" x="${x}" y="${y}" width="${w}" height="${h}" ${more || ''}/>`;
@@ -52,6 +54,11 @@ const PICS = {
   scales: `<g filter="url(#bl)" transform="translate(-16 -16) scale(1.134)">${crop('chest', 0, 0, 640)}</g><g filter="url(#sh)">${img(sc.stand, 73, 40, 94, 183)}<g transform="rotate(-8 120 52)">${img(sc.beam, 14, 43, 212, 18)}</g>
     ${img(sc.pan, 0, 66, 92, 110)}${img(sc.pan, 148, 37, 92, 110)}${img(sc.shut, 14, 105, 64, 51)}${img(sc.brass, 171, 86, 45, 49)}</g>`,
   puzzle: crop('ladybug', 130, 20, 620) + seams,
+  /* two pictures tied with a rope */
+  rhyme: `<g filter="url(#bl)" transform="translate(-16 -16) scale(1.134)">${crop('bees', 200, 60, 560)}</g>
+    ${[[14, 16, -5, '🚀'], [122, 120, 5, '🍬']].map(([x, y, a, e]) => `<g transform="rotate(${a} ${x + 52} ${y + 52})" filter="url(#sh)"><rect x="${x}" y="${y}" width="104" height="104" rx="18" fill="#fffaf0" stroke="#d9483b" stroke-width="6"/>${img(word[e], x + 14, y + 14, 76, 76)}</g>`).join('')}
+    <g fill="none" stroke-linecap="round" filter="url(#sh)"><path id="rp" d="M116 60C232 40 150 110 196 122" stroke="#8e231a" stroke-width="17"/><path d="M116 60C232 40 150 110 196 122" stroke="#d9483b" stroke-width="11"/><path d="M116 60C232 40 150 110 196 122" stroke="#fff" stroke-opacity=".55" stroke-width="8" stroke-dasharray="4 11" stroke-linecap="butt"/></g>
+    <g stroke="#7b4d1c" stroke-width="4" fill="#d9a05a"><circle cx="116" cy="62" r="10"/><circle cx="196" cy="122" r="10"/></g>`,
   train: st && `<g filter="url(#bl)" transform="translate(-16 -16) scale(1.134)">${crop('bees', 200, 60, 560)}</g><g filter="url(#sh)">${img(st.steam, 58, 22, 62, 48)}${img(st.steam, 98, 8, 46, 35)}
     <rect x="0" y="196" width="240" height="9" fill="#5b5f68"/><path d="M8 208h22M48 208h22M88 208h22M128 208h22M168 208h22M208 208h22" stroke="#7b4a22" stroke-width="10"/>
     ${img(st.engine, 8, 58, 224, 136)}${img(st.bigwheel, 162, 146, 52, 52)}${img(st.bigwheel, 108, 146, 52, 52)}${img(st.wheel, 66, 160, 38, 38)}</g>`,

@@ -49,7 +49,7 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
   }
   async function taps() {
     const p = await open('taps', 1280, 800, '/', he ? 'מיה' : 'Мия'), boxes = '.sc-box, .bl-box';
-    for (const g of ['balloons', 'scales', 'train', 'puzzle', 'potion']) {
+    for (const g of ['balloons', 'scales', 'train', 'puzzle', 'rhyme', 'potion']) {
       await T(p, 'toStart(),renderGames()'); const q = await (await p.waitForSelector('[data-game="' + g + '"]')).boundingBox();
       await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); await p.waitForTimeout(700);
       const k = await p.evaluate(s => document.querySelectorAll(s).length, boxes); if (k !== 1) bad.push(g + ': two quick taps opened ' + k + ' windows');

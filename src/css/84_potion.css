@@ -10,7 +10,8 @@
 .po-witch { position: absolute; width: 0; height: 0; transform: scale(var(--k)); transition: transform .8s ease-in-out; }
 .po-witch img { position: absolute; max-width: none; opacity: 0; transition: opacity .16s; transform-origin: 50% 100%; }
 .po-witch[data-pose="hello"] .is-hello, .po-witch[data-pose="scoop"] .is-scoop, .po-witch[data-pose="taste"] .is-taste,
-.po-witch[data-pose="happy"] .is-happy, .po-witch[data-pose="sick"] .is-sick, .po-witch[data-pose="sad"] .is-sad { opacity: 1; }
+.po-witch[data-pose="happy"] .is-happy, .po-witch[data-pose="sick"] .is-sick, .po-witch[data-pose="sad"] .is-sad,
+.po-witch[data-pose="frog"] .is-frog, .po-witch[data-pose="croak"] .is-croak { opacity: 1; }
 .po-witch .is-hello, .po-witch .is-sad { animation: po-breathe 3.4s ease-in-out infinite; }
 .po-witch .is-happy { animation: po-hop .55s ease-in-out infinite alternate; }
 .po-witch .is-scoop { animation: po-dip 1.3s ease-in-out; }
@@ -18,6 +19,16 @@
 .po-witch.is-out { transform: translateX(-900px) scale(var(--k)); transition: transform 1.3s ease-in; }
 .po-witch.is-out .is-sick { animation: po-run .26s ease-in-out infinite alternate; }
 .po-witch.is-back { transition: transform .9s ease-out; }
+/* the enchantress as a frog, and the cloud of smoke around her while she changes */
+.po-witch .is-frog, .po-witch .is-croak { transition: none; }
+.po-witch .is-frog { animation: po-breathe 1.6s ease-in-out infinite; }
+.po-witch[data-pose="croak"] .is-croak { animation: po-croak .56s ease-out; }
+.po-witch.is-low .is-frog { animation: po-droop .9s ease-in-out both; }
+.po-puff { position: absolute; width: 0; height: 0; z-index: 2; pointer-events: none; }
+.po-puff i { position: absolute; width: var(--z); height: var(--z); margin: calc(var(--z) / -2); border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fbfff4 45%, rgba(232, 244, 216, .85) 65%, rgba(214, 234, 190, 0)); animation: po-puff .95s ease-out both; }
+@keyframes po-puff { 0% { opacity: 0; transform: scale(.2); } 28%, 45% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.5), calc(var(--y) * 1.5 - 40px)) scale(1.25); } }
+@keyframes po-croak { 30% { transform: scale(1.1, .94); } 65% { transform: scale(.97, 1.04); } }
+@keyframes po-droop { 45%, 100% { transform: scale(1.05, .9); } }
 @keyframes po-breathe { 50% { transform: scaleY(1.012); } }
 @keyframes po-hop { to { transform: translateY(-16px); } }
 @keyframes po-dip { 45% { transform: rotate(9deg) translateY(6px); } }

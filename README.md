@@ -9,7 +9,7 @@
 
 **Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
-Текущая версия: **3.28** (праздники: на Хануку катится волчок, под Новый год идёт снег, на Пурим монстрики в костюмах, на День независимости флажок и бело-голубой поезд; в 3.21: в «Рецепте зелья» нажатие на рецепт читает его вслух; в 3.20: неверный шарик снимает одно очко, у родителей видна точность по буквам). Что менялось — в [docs/reports](docs/reports).
+Текущая версия: **3.30** (в 3.21: в «Рецепте зелья» нажатие на рецепт читает его вслух; в 3.20: неверный шарик снимает одно очко, у родителей видна точность по буквам). Что менялось — в [docs/reports](docs/reports).
 
 **Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
 
@@ -43,8 +43,8 @@ src/
   js/079_potion.js   мини-игра «Рецепт зелья»: 30 зелий, рецепты по возрасту, домик волшебницы
   js/079_puzzle.js   пазлы для 3–4 лет: когда добавлять части, как резать картинку, окошко (картинки собирает tools/puzzle_art.py)
   js/079_rhyme.js    мини-игра «Найди рифму»: слова двух языков по рифмам, как растёт трудность, верёвочки
-  js/079_holidays.js праздники: даты до 2046 года, волчок, снег, костюмы на Пурим, части праздничного поезда; посмотреть любой день: index.html?holiday=purim (hanukkah, newyear, independence, none)
-  js/079_station.js  мини-игра «Станция»: стрелки часов на нужное время, поезда, танец в 7:40 (песня song/740.mp3)
+  js/079_holidays.js праздничные дни: даты и картинки
+  js/079_station.js  мини-игра «Станция»: стрелки часов на нужное время, поезда
   js/079_mia.js      лесная сценка (картинки art/mia.json)
   js/081_ratename.js имена для общего рейтинга: два списка слов на двух языках (новые слова только в конец)
   js/079_saves.js    запись детей и её запасная копия, что делать, если браузер не сохраняет
@@ -56,11 +56,11 @@ src/
   css/              шрифты, основной стиль, стили возраста, званий и шариков; первая страница с картой в 94_home.css; общий вид всех страниц («Бумага») в 97_paper.css, он стоит последним
   art/splash.webp   заставка первой страницы (метка @@IMAGE путь@@); раскладка в css/95_splash.css
   song/*.mp3        песни-сказки про цифры 1–9 и 0, колыбельная sleep.mp3; на иврите he-*.mp3 (метка @@SOUND путь@@)
-  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, домик волшебницы и бутылочки (potion.json), станция и поезд (station.json), праздники (holidays.json), значки первой страницы (start.json), карта уровней (map.webp), сказки (tales.json), колыбельная (lullaby.json)
+  art/*.json        картинки (webp в base64): лес, гора, пещера, герой, монстрики, весы с сундуком, домик волшебницы и бутылочки (potion.json), станция и поезд (station.json), праздничные дни (holidays.json), значки первой страницы (start.json), карта уровней (map.webp), сказки (tales.json), колыбельная (lullaby.json)
 tools/build.py      сборка: src/ → dist/index.html (+ архивы для планшета и Windows)
 tools/start_art.js  значки первой страницы и мини-игр из живописи игры → src/art/start.json
-tools/holiday_art.js рисунки праздников (поезд, шляпы, волчок) → src/art/holidays.json и флажок в src/art/hero.json
-tools/holiday_fit.py где у каждого монстрика голова и глаза, чтобы надеть шляпу и маску → src/art/holidays.json (нужны numpy, scipy и Pillow)
+tools/holiday_art.js картинки праздничных дней → src/art/holidays.json
+tools/holiday_fit.py разметка монстриков для праздничных дней → src/art/holidays.json (нужны numpy, scipy и Pillow)
 tools/paper_art.py  лист бумаги и фон страниц → src/art/paper.webp, world.webp (нужны numpy и Pillow)
 tools/puzzle_art.py картинки для пазлов из живописи игры → src/art/puzzles.json (нужен Pillow)
 tools/bugs.py       новые сообщения об ошибках с сервера в папку (supabase/README.md, «Ежедневный разбор»)
@@ -135,8 +135,8 @@ node tests/board.js dist/index.html ru shots/board            # доска ге�
 node tests/focus.js dist/index.html ru shots/focus            # рамка выбранного поля или кнопки нигде не обрезана: все страницы и окна клавишей Tab (ru или he; дальше экраны tablet,phone,lying)
 node tests/puzzle.js dist/index.html ru 3 shots/puzzle         # пазлы: правила роста, пять пазлов подряд пальцем и касаниями (ru или he, возраст 3–4; дальше ширина, высота, число частей)
 node tests/rhyme.js dist/index.html ru 5 shots/rhyme           # рифмы: слова, правила роста, пять игр подряд (ru или he, возраст 3–8; дальше ширина, высота, ступень 0–4; WALK=1 — на тропинке, MUTE=1 — без звука)
-node tests/station_path.js dist/index.html ru 7 shots/station  # станция со сломанными часами на тропинке, рост уровня и 7:40 (ru или he, возраст 7 или 8; дальше ширина, высота)
-node tests/holidays.js dist/index.html ru shots/holidays      # праздники: даты по еврейскому календарю до 2046 года, волчок, снег, костюмы, флажок и поезд (ru или he)
+node tests/station_path.js dist/index.html ru 7 shots/station  # станция со сломанными часами на тропинке, рост уровня (ru или he, возраст 7 или 8; дальше ширина, высота)
+node tests/holidays.js dist/index.html ru shots/holidays      # праздничные дни: даты до 2046 года и картинки (ru или he)
 node tests/answers.js dist/index.html 1280 800 ru 3 shots/answers  # размер цифр и букв на кнопках ответов (ширина, высота, язык, возраст)
 node tests/find.js dist/index.html ru 3 shots/find             # находка на тропинке: в 3–4 года картинки, с 5 лет слова (ru или he)
 node tests/fullnote.js dist/index.html ru 3 shots/fullnote     # подсказка браузера о полном экране не закрывает задания (ru или he)

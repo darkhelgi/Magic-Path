@@ -375,7 +375,7 @@ var Potion = (function () {
           return voice(say.sad).then(function () { if (!gone && my === turn && !busy) return read(); });
         });
       }
-      /* a cloud of smoke, and she is a frog in the same hat; two croaks, one more with a jump, a cloud again, and she is back */
+      /* a cloud of smoke, and she is a sad frog in the same hat; three croaks, at the last one it hangs its head, a cloud again, and she is back */
       function puff() {
         var c = document.createElement('div');
         c.className = 'po-puff'; c.style.left = L.witch[0] + L.near + 'px'; c.style.top = L.witch[1] - 120 + 'px';
@@ -384,16 +384,16 @@ var Potion = (function () {
         later(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 1000);
         return wait(300);
       }
-      function croak(jump) {
-        pose('croak'); sound('croak'); witch.classList.toggle('is-jump', !!jump);
-        return wait(jump ? 620 : 420).then(function () { pose('frog'); witch.classList.remove('is-jump'); return wait(380); });
+      function croak(last) {
+        pose('croak'); sound('croak'); witch.classList.toggle('is-low', !!last);
+        return wait(560).then(function () { pose('frog'); return wait(last ? 900 : 420); });
       }
       function frog() {
         return Promise.all([voice(say.sick), wait(1100)]).then(puff).then(function () {
           pose('frog'); pot.classList.remove('is-fire'); air.innerHTML = '';
           return wait(800);
         }).then(function () { return croak(); }).then(function () { return croak(); }).then(function () { return croak(true); }).then(puff).then(function () {
-          pose('sad'); witch.classList.add('is-back'); witch.classList.remove('is-near');
+          pose('sad'); witch.classList.add('is-back'); witch.classList.remove('is-near', 'is-low');
           return wait(900);
         });
       }

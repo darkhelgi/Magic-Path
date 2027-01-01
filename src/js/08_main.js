@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.28';
+  var GAME_VERSION = '3.29';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -6547,6 +6547,8 @@
     S.done++;
     S.lastStats.push(t.stat); if (S.lastStats.length > 3) S.lastStats.shift();
     var gained = learn(progKey(t), ok);
+    /* right answers about the time bring the little house to the station */
+    if (ok && t.stat === 'look:clock') Station.knows(P.station && typeof P.station === 'object' ? P.station : (P.station = {}));
     if (t.sign) noteSign(t, ok);
     schedule(progKey(t), ok);
     var secs = Math.min(60, (Date.now() - (S.shownAt || Date.now())) / 1000), day = today();
@@ -7097,14 +7099,14 @@
   function stationGame(task, own) {
     var he = LANG === 'he', back = S.phase, kid = DB.current, stage = ST, noted = false;
     var rec = P.station && typeof P.station === 'object' ? P.station : (P.station = {});
-    var q = task || Station.make(stage, Station.level(rec, stage), rec.g | 0), tune = null, ac = null;
+    var q = task || Station.make(stage, Station.level(rec, stage), rec.g | 0, null, Station.home(rec)), tune = null, ac = null;
     if (Station.isEgg(q)) { ac = Sfx.ctx(); Station.song(ac).then(function (b) { tune = b; }); }
     /* the dance stands still with its music while the game is not on the screen */
     function hush() { try { if (document.hidden) ac.suspend(); else ac.resume(); } catch (e) {} }
     if (ac) document.addEventListener('visibilitychange', hush);
     setPhase('station'); Voice.stop();
     var shown = Station.open({ puzzle: q, lang: LANG, names: stationNames(), backdrop: Scene.backdrop, reduce: reduceMotion,
-      voice: function (t) { Voice.say(t); }, sound: function (n) { Sfx[n](); }, dance: function () { return ac && !muted ? Station.music(ac, null, tune) : null; },
+      voice: function (t) { Voice.say(t); }, sound: function (n) { Sfx[n](); }, cry: function (who, last) { if (!muted) Station.cry(Sfx.ctx(), who, last); }, dance: function () { return ac && !muted ? Station.music(ac, null, tune) : null; },
       reward: function (r) {
         /* written down at once: the window may be left without a tap */
         noted = true; Station.grow(rec, stage, r);
@@ -7127,8 +7129,8 @@
     if (mine !== run) return;
     runStation().then(function () { if (mine === run) newTask(); });
   }
-  /* for the automatic checks: a station with the given right time, "h:mm" */
-  try { window.ZL_station = function (v) { var mine = run; runStation(v && Station.at(v)).then(function () { if (mine === run) newTask(); }); }; } catch (e) {}
+  /* for the automatic checks: a station with the given right time, "h:mm", and with the little house (3.29) of the given one: ZL_station('12:00', 'cuckoo') */
+  try { window.ZL_station = function (v, who) { var mine = run, q = v && Station.at(v); if (q && who) q.home = who; runStation(q).then(function () { if (mine === run) newTask(); }); }; } catch (e) {}
   /* ---------- a tale about a digit (2.74): a new one meets the child under five once in two or three paths, one a path;
      heard to the end, it goes into the album. P.tales.wait: how many paths are still to be finished before the next one ---------- */
   var TALE_FIRST = 1;

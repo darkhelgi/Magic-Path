@@ -28,6 +28,20 @@
 @keyframes st-steam { 0% { opacity: .9; transform: none; } 100% { opacity: 0; transform: translate(46px, -62px) scale(1.7); } }
 .st-man .st-a, .st-man.is-kick .st-b { display: none; }
 .st-man.is-kick .st-a { display: inline; }
+/* the little house: the doors turn on their hinges, the one who lives there comes forward */
+.st-door { transition: transform .38s ease-in-out; }
+.is-open .st-door { transform: scaleX(-.42); }
+.st-doll { opacity: 0; transform: translateY(-4px) scale(.55); transition: transform .42s cubic-bezier(.3, 1.5, .5, 1), opacity .12s; }
+.is-out .st-doll { opacity: 1; transform: translateY(15px) scale(1.8); }
+.is-shy .st-doll { opacity: 1; transform: translate(20px, -2px) rotate(9deg) scale(.82); }
+.st-nod { transition: transform .1s; }
+.is-cry .st-nod { transform: translateY(-5px) scale(1.06); }
+.st-doll .st-b, .is-cry .st-a { display: none; }
+.is-cry .st-b { display: inline; }
+.st-count { opacity: 0; }
+.is-count .st-count { opacity: 1; }
+.st-count circle { fill: #fff; stroke: #e0ab3c; stroke-width: 6; }
+.st-count text { text-anchor: middle; dominant-baseline: central; font-size: 42px; font-weight: 800; fill: #2e2a26; }
 .st-side { position: absolute; transform: translate(-50%, -50%); }
 .st-ready { font-size: clamp(1.2rem, 3.6vh, 1.9rem); padding: .5em 1.4em; white-space: nowrap; }
 .st-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em 1.1em; width: max-content; max-width: min(46%, 440px); padding: .5em 1em .7em; border-radius: 22px; background: rgba(255, 255, 255, .95); font-size: 1.1rem; }
@@ -36,4 +50,4 @@
 .st-end.is-tall .go { font-size: 1.15rem; padding: .45em 1.2em; flex: none; }
 /* a low screen: the prize stays small, the passengers dance under it */
 @media (max-height: 520px) { .st-end .bl-prize canvas { height: 20vh; width: auto; } .st-end { font-size: .9rem; padding: .3em .7em; } .st-end .go { font-size: 1.05rem; padding: .3em 1.2em; } }
-@media (prefers-reduced-motion: reduce) { .st-go, .st-wheel { transition: none; } .is-there .st-puff, .st-clock.is-no .st-num { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .st-go, .st-wheel, .st-door, .st-doll, .st-nod { transition: none; } .is-there .st-puff, .st-clock.is-no .st-num { animation: none; } }

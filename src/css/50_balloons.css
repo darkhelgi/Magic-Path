@@ -30,6 +30,10 @@
 @keyframes bl-boing { 0% { transform: scale(1, 1); } 25% { transform: scale(1.25, .75); } 55% { transform: scale(.85, 1.15); } 100% { transform: scale(1, 1); } }
 .balloon.is-pop { opacity: 0; transition: opacity .15s; }
 .balloon.is-pop .bl-skin { transform: scale(1.4); transition: transform .15s; }
+.bl-minus { position: absolute; translate: -50% -100%; padding: .1em .35em; border-radius: .6em; background: #fff; font-size: 1.9rem; line-height: 1; color: #c0392b; direction: ltr; pointer-events: none; animation: bl-minus .9s ease-out forwards; }
+@keyframes bl-minus { to { transform: translateY(-40px); opacity: 0; } }
+.bl-count.is-minus { animation: bl-count .6s ease-out; }
+@keyframes bl-count { 30% { background: #e8524a; color: #fff; transform: scale(1.2); } }
 .bl-bit { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 3px; animation: bl-fly .65s ease-out forwards; pointer-events: none; }
 @keyframes bl-fly { to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
 .bl-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em;

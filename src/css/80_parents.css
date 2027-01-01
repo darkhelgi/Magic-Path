@@ -65,6 +65,7 @@
 .subj > summary .meter-bar { display: block; }
 .subj > summary .meter-val { text-align: end; }
 .ppanel .meter { grid-template-columns: 8em 1fr 6.5em; }
+.pop-sign { font-size: 1.4em; }
 .fold-in .meter { grid-template-columns: 11em 1fr 13em; }
 .ppanel .meter-val { text-align: end; }
 .hardlist.is-good li { border-inline-start-color: var(--good); }

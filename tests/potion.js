@@ -97,7 +97,7 @@ const { chromium } = require('playwright');
   // one thing more than the recipe asks for: she turns into a frog, croaks three times and comes back without leaving the picture
   const extra = q.bank.find(i => !q.rows.some(w => w[0] === i)), turned = [];
   await put(extra); await p.waitForTimeout(600); await p.click('.po-cook');
-  for (let i = 0; i < 260; i++) {
+  for (const end = Date.now() + 25000; Date.now() < end;) {
     const s = await p.evaluate(() => { const w = document.querySelector('.po-witch'); return w.getAttribute('data-pose') + (w.classList.contains('is-out') ? ' out' : ''); });
     if (turned[turned.length - 1] !== s) { turned.push(s); if (s === 'frog' && turned.filter(x => x === s).length === 1) { await p.waitForTimeout(80); await shot('puff'); await p.waitForTimeout(450); await shot('frog'); } else if (s === 'croak') await shot('croak'); }
     if (turned.length > 3 && s === 'sad') break; await p.waitForTimeout(40);

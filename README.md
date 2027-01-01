@@ -45,7 +45,7 @@ src/
   js/079_rhyme.js    мини-игра «Найди рифму»: слова двух языков по рифмам, как растёт трудность, верёвочки
   js/079_holidays.js праздничные дни: даты и картинки
   js/079_station.js  мини-игра «Станция»: стрелки часов на нужное время, поезда
-  js/079_mia.js      пасхалка: очень редко в лесу у тропы рисует девочка-художница и машет герою (картинки art/mia.json)
+  js/079_mia.js      лесная сценка (картинки art/mia.json)
   js/081_ratename.js имена для общего рейтинга: два списка слов на двух языках (новые слова только в конец)
   js/079_saves.js    запись детей и её запасная копия, что делать, если браузер не сохраняет
   js/082_app.js      игра внутри приложения для Android: «Назад», голос устройства, сохранение в файл
@@ -110,7 +110,7 @@ python tools/build.py --zips   # плюс dist/zakoldovannaya-tropinka-<верс
 ```
 node tests/modules.js dist/site ru shots/modules               # игра по частям: первый вход, обновление, обрыв связи (после build.py --site; ru или he; ONLY=visits — одна часть; ONLY=windows — обновление программы)
 node tests/splash.js dist/index.html ru shots/splash          # заставка первой страницы: форма не закрывает детей и пещеру (ru или he)
-node tests/mia.js dist/index.html shots/mia                   # Мия в лесу: как часто приходит, замечает героя и машет, портрет на мольберте
+node tests/mia.js dist/index.html shots/mia                   # лесная сценка
 node tests/pause.js dist/index.html ru 3                      # новое задание полсекунды не принимает ответа
 node tests/lang.js dist/index.html                            # язык нового игрока по браузеру, выбранный кнопкой язык остаётся
 node tests/exit.js dist/index.html ru shots/exit              # окно выхода и возврат на заглавный экран

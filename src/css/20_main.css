@@ -445,6 +445,7 @@ table.week th { color: var(--mist); font-weight: 500; }
 .findbox .fcard { width: min(92vw, 560px); padding: 18px 18px 22px; border-radius: 24px; background: #17382c; border: 3px solid var(--firefly); text-align: center; }
 .findbox canvas { width: 180px; height: 225px; border-radius: 18px; background: rgba(242, 239, 225, .95); }
 .findbox .fq { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 6px 0 12px; color: var(--stone); font-size: 1.15rem; }
+.findbox.is-gift .fq { text-align: center; line-height: 1.35; } .findbox.is-gift .fq b { font-size: 1.6rem; }
 .findbox .fwords { display: grid; gap: 10px; }
 .findbox .fword { min-height: 62px; border-radius: 16px; border: 3px solid rgba(180, 210, 198, .35); background: #f2efe1; color: #14261e; font: inherit; font-size: 1.7rem; font-weight: 700; cursor: pointer; }
 html[lang="he"] .findbox .fword, .findbox .fword:lang(he) { min-height: 84px; font-size: 2.5rem; line-height: 1.5; font-weight: 600; }

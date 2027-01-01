@@ -2,7 +2,7 @@
    ("3 гриба", "5 ягод", "потом размешай 2 раза"), puts everything into the cauldron and presses "Сварить". The fire is lit,
    the enchantress tastes the brew: right — she is happy and the child gets one of thirty bottles; wrong — she turns green,
    runs out of the picture and comes back sad, and the recipe can be put right. If there is more in the cauldron than the recipe
-   asks for, she turns into a frog for a moment, croaks and turns back (3.28). Nothing is lost by a mistake.
+   asks for, she turns into a frog for a moment, croaks and turns back (3.30). Nothing is lost by a mistake.
    Potion.make(stage, level, r) gives a recipe, Potion.open(o) shows the game. The pictures lie in art/potion.json. */
 var Potion = (function () {
   'use strict';

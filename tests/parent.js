@@ -3,7 +3,7 @@
 // await require('./parent')(p);
 // The puzzle, the rhymes, the station, the potion and Mia stay off the path in these tests, unless a test sets TROPINKA_PUZZLE_P, TROPINKA_RHYME_P, TROPINKA_STATION_P, TROPINKA_POTION_P or TROPINKA_MIA_P itself.
 module.exports = async p => {
-  const calm = () => { ['TROPINKA_PUZZLE_P', 'TROPINKA_STATION_P', 'TROPINKA_POTION_P', 'TROPINKA_RHYME_P', 'TROPINKA_MIA_P'].forEach(k => { if (typeof window[k] !== 'number') window[k] = 0; }); };
+  const calm = () => { ['TROPINKA_PUZZLE_P', 'TROPINKA_STATION_P', 'TROPINKA_POTION_P', 'TROPINKA_RHYME_P', 'TROPINKA_MIA_P'].forEach(k => { if (typeof window[k] !== 'number') window[k] = 0; }); window.TROPINKA_HOLIDAY = window.TROPINKA_HOLIDAY || 'none'; /* the tests must not depend on the day */ };
   await p.addInitScript(calm); await p.evaluate(calm);
   await p.waitForSelector('#acc-new, #new-name', { state: 'visible' });
   if (!await p.$('#acc-new')) return;

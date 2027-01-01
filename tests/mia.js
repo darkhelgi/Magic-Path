@@ -6,6 +6,7 @@ global.window = {}; global.Pack = { has: () => true, load: () => new Promise(() 
 const M = require('../src/js/079_mia.js');
 let n = 0; for (let i = 0; i < 20000; i++) if (M.comes()) n++;
 assert(Math.abs(n / 20000 - M.CHANCE) < 0.01, 'she comes too often or too seldom: ' + n / 20000);
+window.location = global.location = { search: '?mia' }; for (let i = 0; i < 50; i++) assert(M.comes(), '?mia brings her every time');
 window.TROPINKA_MIA_P = 0; assert(!M.comes());
 const m = M.stand(0.4);
 M.see(m, 0.6, 10); assert(/^paint/.test(M.pose(m, 10)), 'the hero is far: she paints');

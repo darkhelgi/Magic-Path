@@ -1,6 +1,6 @@
 /* Mia in the forest (an easter egg, the signature of an author of the game): very seldom a girl stands by the path and paints.
    When the hero comes near she turns round and waves, then paints on. On her canvas is the very hero who walks by.
-   Nothing is asked and nothing is given. Only in the painted forest. Tests may set window.TROPINKA_MIA_P.
+   Nothing is asked and nothing is given. Only in the painted forest. index.html?mia brings her to every forest path; tests may set window.TROPINKA_MIA_P.
    The pictures (pack art-mia): paint, paint2, look, wave1, wave2 {src, w, h, x: the middle of the boots}, easel {box: the clean canvas}, tall. */
 var Mia = (function () {
   'use strict';
@@ -21,7 +21,7 @@ var Mia = (function () {
   function ready() { return !!img && NAMES.every(function (n) { return img[n].complete && img[n].naturalWidth; }); }
   /* does she come to this path */
   function comes() {
-    var p = typeof window.TROPINKA_MIA_P === 'number' ? window.TROPINKA_MIA_P : CHANCE;
+    var p = typeof window.TROPINKA_MIA_P === 'number' ? window.TROPINKA_MIA_P : /[?&]mia\b/.test(window.location ? location.search : '') ? 1 : CHANCE;
     if (!Pack.has('art-mia') || Math.random() >= p) return false;
     load();
     return true;

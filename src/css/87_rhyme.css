@@ -20,6 +20,11 @@
 .ry-card.is-held { border-color: #ffb300; cursor: grabbing; }
 .ry-card.is-aim { border-color: #ffb300; box-shadow: 0 0 0 6px rgba(255, 200, 40, .7), 0 5px 0 #a87b3c; }
 .ry-card.is-tied { border-color: var(--rope); cursor: pointer; box-shadow: 0 0 0 3px var(--rope), 0 5px 0 #a87b3c; }
+.ry-card img, .ry-word, .ry-peg { transition: opacity .4s; }
+.is-whole .ry-card:not(.is-tied) { border-color: #d9c9a5; background: #ece5d5; box-shadow: none; cursor: default; }
+.is-whole .ry-card:not(.is-tied) img { opacity: .35; filter: grayscale(.7); }
+.is-whole .ry-card:not(.is-tied) .ry-peg { opacity: 0; }
+.is-whole .ry-card:not(.is-tied) .ry-word b { color: inherit; font-weight: inherit; }
 .ry-card.is-said img { animation: ry-said .45s ease-out; }
 @keyframes ry-said { 40% { transform: scale(1.12); } }
 .ry-card.is-no { animation: ry-no .4s ease-in-out; }

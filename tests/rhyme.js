@@ -100,7 +100,10 @@ assert.deepEqual([1, 2, 3, 4, 5].map(s => R.fix({}, s).l), [0, 1, 2, 2, 2], 'the
       ok(s.said[s.said.length - 1].startsWith(a.word + ' | ' + c.word), 'said after the tie: ' + s.said[s.said.length - 1]);
       if (i === 1) await shot('step' + l + '-two');
     }
-    await p.waitForSelector('.ry-end', { timeout: 5000 }); await p.waitForTimeout(500); fits(await look(), 'end'); await shot('step' + l + '-end' + (first ? '' : '-again'));
+    await p.waitForSelector('.ry-end', { timeout: 5000 }); await p.waitForTimeout(500); s = await look(); fits(s, 'end');
+    /* the pictures left over are named too, but stay without a rope */
+    s.cards.filter(c => !c.pair).forEach(c => ok(!c.tied && c.name === (!little || !!process.env.MUTE), 'a left-over picture at the end: ' + c.word));
+    await shot('step' + l + '-end' + (first ? '' : '-again'));
   };
 
   const l0 = step === undefined ? R.fix({}, +age <= 3 ? 1 : +age === 4 ? 2 : 3).l : +step;

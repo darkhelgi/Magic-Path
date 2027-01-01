@@ -364,7 +364,8 @@ var Rhyme = (function () {
         done = true;
         var res = { done: true, miss: miss, hints: hints }, rw = o.finish ? o.finish(res) || {} : {};
         voice(pair.concat(rw.up ? S.up : S.done, rw.say || '').filter(Boolean));
-        later(function () { sound('fanfare'); box.classList.add('is-whole'); }, 500);
+        /* the pictures left over turn pale and say in writing what they are, so nobody takes them for a pair that was missed */
+        later(function () { sound('fanfare'); box.classList.add('is-whole'); if (o.names !== 'never') cards.forEach(function (c) { c.el.classList.add('has-name'); }); }, 500);
         later(function () {
           var end = document.createElement('div'); end.className = 'ry-end'; end.dir = he ? 'rtl' : 'ltr';
           end.innerHTML = '<p>' + esc(S.done) + (rw.up ? '<br><small>' + esc(S.up) + '</small>' : '') + '</p>' + (rw.html || '') + '<div class="ry-go"><button type="button" class="go ry-next">' + o.nextLabel + '</button>' +

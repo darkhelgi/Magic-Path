@@ -26,23 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Собрать игру
-        run: python tools/build.py --site
-      - name: Проверить сборку
-        run: |
-          test -s dist/site/index.html
-          ! grep -q '@@INLINE\|@@MODULES' dist/site/index.html
-          test "$(ls dist/site/m | wc -l)" -gt 50
-      # у кого игра открыта со вчера, та ещё просит части прежних версий: пять последних выпусков остаются на сайте
-      - name: Оставить части прежних версий
-        run: |
-          for c in $(git rev-list --first-parent --skip=1 -n 5 HEAD); do
-            git show "$c:tools/build.py" | grep -q -- '--site' || continue
-            git worktree add -f ../old "$c" >/dev/null
-            (cd ../old && python tools/build.py --site) && cp -n ../old/dist/site/m/* dist/site/m/ || true
-            git worktree remove --force ../old
-          done
-          du -sh dist/site
+      - name: Собрать сайт
+        run: bash tools/site.sh
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

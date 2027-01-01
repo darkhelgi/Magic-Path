@@ -189,6 +189,8 @@ def build_site(site):
     for name in ('admin.html', 'privacy.html', 'delete-account.html', 'recorder.html'):
         if os.path.exists(os.path.join(DIST, name)):
             shutil.copy(os.path.join(DIST, name), site)
+    # без своей страницы 404 Cloudflare Pages отвечает на пропавший файл игрой с кодом 200, и старая вкладка не узнаёт о новой версии
+    shutil.copy(os.path.join(SRC, '404.html'), site)
     # по этому списку программа для Windows узнаёт, чего ей не хватает для новой версии
     with open(os.path.join(site, 'm', 'list-%s.json' % game_version()), 'w', encoding='utf-8', newline='') as f:
         f.write(compact(modules))

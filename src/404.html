@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Magic Path</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;font:20px/1.5 system-ui,sans-serif;background:#f6ecd6;color:#4a3620}p{margin:0}a{color:#7a3e12}</style>
+</head>
+<body>
+<p>Здесь ничего нет. <a href="/">Открыть игру</a></p>
+<p lang="he" dir="rtl">אין כאן כלום. <a href="/">לפתוח את המשחק</a></p>
+<script>
+/* на GitHub Pages игра лежит в папке, на своём адресе — в корне */
+var home = (/^\/magic-path\//i.exec(location.pathname) || ['/'])[0];
+document.querySelectorAll('a').forEach(function (a) { a.href = home; });
+</script>
+</body>
+</html>

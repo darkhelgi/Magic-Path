@@ -6,11 +6,14 @@ global.window = {}; global.Pack = { has: () => true, load: () => new Promise(() 
 const M = require('../src/js/079_mia.js');
 let n = 0; for (let i = 0; i < 20000; i++) if (M.comes()) n++;
 assert(Math.abs(n / 20000 - M.CHANCE) < 0.01, 'she comes too often or too seldom: ' + n / 20000);
+const R = Date, on = (m, d) => { global.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(2027, m - 1, d, 12); } }; };
+on(8, 13); for (let i = 0; i < 50; i++) { assert(M.comes(false), '13.08: she comes'); assert(!M.comes(true), '13.08: only once'); }
+assert(M.due(false) && !M.due(true)); on(8, 12); assert(!M.due(false)); on(8, 14); assert(!M.due(false)); on(12, 8); assert(!M.due(false)); global.Date = R;
 window.location = global.location = { search: '?mia' }; for (let i = 0; i < 50; i++) assert(M.comes(), '?mia brings her every time');
 window.TROPINKA_MIA_P = 0; assert(!M.comes());
 const m = M.stand(0.4);
 M.see(m, 0.6, 10); assert(/^paint/.test(M.pose(m, 10)), 'the hero is far: she paints');
-M.see(m, 0.2, 20); assert.equal(M.pose(m, 20.1), 'look'); assert(/^wave/.test(M.pose(m, 22)));
+assert(M.see(m, 0.2, 20) === true); assert.equal(M.pose(m, 20.1), 'look'); assert(/^wave/.test(M.pose(m, 22)));
 M.see(m, 0.2, 30); assert(/^paint/.test(M.pose(m, 30)), 'he waits on his stone: she paints on');
 M.see(m, 0.01, 40); assert(/^wave/.test(M.pose(m, 42)), 'he passes by: she waves again');
 M.see(m, -0.1, 60); assert(/^paint/.test(M.pose(m, 60)), 'twice is enough');
@@ -42,6 +45,15 @@ assert.equal(M.pose(Object.assign(M.stand(0.4), { since: 0 }), 1.0, true), M.pos
   ok(seen[0] === 'look' && seen.includes('wave1') && seen.includes('wave2'), 'she does not wave: ' + [...new Set(seen)]);
   await p.evaluate(() => { window.TROPINKA_MIA_P = 0; }); await t("startGame('forest'); __seen.length = 0"); await p.waitForTimeout(400);
   ok(!(await p.evaluate(() => __seen.length)), 'she stayed on the next path');
+  /* the 13th of August: any child's path of that day leads through the forest until she has waved, then no more that day */
+  await p.evaluate(() => { delete window.TROPINKA_MIA_P; }); await p.clock.setFixedTime(new Date(2027, 7, 13, 10));
+  const kind = () => t('S.kind'), met = () => p.evaluate(() => { const r = Saves.read(), d = r.data[r.current].days['2027-08-13'] || {}; return d.mia | 0; });
+  for (let i = 0; i < 4; i++) { await t('startGame(); __seen.length = 0'); await p.waitForTimeout(150); ok(await kind() === 'forest' && await p.evaluate(() => __seen.length > 0), '13.08: path ' + i + ' without her'); ok(!(await met()), 'met before she waved'); }
+  await t('S.done = 3; Scene.snap(); __seen.length = 0'); await p.waitForTimeout(1200); await t('S.done = 6; Scene.snap()'); await p.waitForTimeout(300);
+  ok((await met()) === 1, '13.08: the meeting is not kept');
+  await t("startGame('forest'); __seen.length = 0"); await p.waitForTimeout(300); ok(!(await p.evaluate(() => __seen.length)), '13.08: a second time');
+  const kinds = new Set(); for (let i = 0; i < 12; i++) { await t('startGame()'); kinds.add(await kind()); } ok(kinds.size > 1, '13.08: only the forest after the meeting');
+  await p.clock.setFixedTime(new Date(2028, 7, 13, 10)); await t('startGame(); __seen.length = 0'); await p.waitForTimeout(300); ok(await p.evaluate(() => __seen.length > 0), 'a year later she did not come');
   console.log('mia | errors:', errs.length ? errs : 'none', '|', bad.length ? 'BAD: ' + bad.join('; ') : 'ok');
   await b.close(); fs.rmSync(path.dirname(tmp), { recursive: true, force: true }); if (bad.length || errs.length) process.exit(1);
 })();

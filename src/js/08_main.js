@@ -1704,7 +1704,7 @@
       return c;
     }
     function draw() {
-      var k = clamp(gloom / MAX_GLOOM, 0, 1), n, p, g, t, x, sh;
+      var k = clamp(gloom / MAX_GLOOM, 0, 1), n, p, g, t, x, sh, miaX = 0, miaH = 0;
       var night = clamp(k * 2 - 1, 0, 1), day = 1 - clamp(k * 2, 0, 1);
       var cave = F.kind === 'cave', slope = F.kind === 'mountain', ready = Art.ready();
       var artF = F.kind === 'forest' && ready, artM = slope && !!F.mmid && ready, artC = cave && !!F.cvar && ready, art = artF || artM || artC;
@@ -1980,7 +1980,7 @@
         if (art) {
           /* the trees of this forest and the signpost, on the far side of the trail */
           /* Mia is nearly as tall as the hero (see HERO_ZOOM), but never higher than the trees */
-          var miaX = mia ? pathPt(mia.at).x - cam : 0, miaH = Math.min(clamp(H / 158, 1, 2.7) * 72, H * 0.5);
+          miaX = mia ? pathPt(mia.at).x - cam : 0; miaH = Math.min(clamp(H / 158, 1, 2.7) * 72, H * 0.5);
           p = pathPt(0.035); x = p.x - cam;
           if (!off(x)) {
             cx.fillStyle = 'rgba(30,52,28,' + (0.3 * (1 - 0.55 * k)).toFixed(3) + ')'; ell(x + H * 0.02, p.y - H * 0.036, H * 0.04, H * 0.008);
@@ -1992,10 +1992,6 @@
             var th = H * 0.62 * Art.rel(t.type) * t.s;
             cx.fillStyle = 'rgba(30,52,28,' + (0.32 * (1 - 0.55 * k)).toFixed(3) + ')'; ell(x, p.y - H * 0.047, th * 0.3, th * 0.035);
             spr(t.type, x, p.y - H * 0.045, th, k, 0.012 * Math.sin(time * 0.9 + n), t.flip ? -1 : 1);
-          }
-          if (mia) {
-            Mia.see(mia, (miaX - (hw.x - cam)) / W, time);
-            if (!off(miaX)) Mia.draw(cx, miaX, pathPt(mia.at).y - H * 0.04, miaH, mia, time, { k: k, calm: reduceMotion, hero: P.hero });
           }
         }
       }
@@ -2029,6 +2025,12 @@
         cx.fillStyle = 'rgba(0,0,0,.22)'; ell(x, p.y + rx * 0.22, rx, rx * 0.55);
         cx.fillStyle = passed ? (S.history[n - 1] ? '#57c785' : '#8d4f7c') : (artC ? mix('#d8c8dc', '#6b5f7e', k) : cave ? '#6b5f7e' : mix('#fbf6e0', '#8f8cab', k));
         ell(x, p.y, rx, rx * 0.55);
+      }
+      /* Mia and her easel stand on the trail itself, on its far half: the hero walks by in front of them */
+      if (mia && art && Mia.ready()) {
+        if (Mia.see(mia, (miaX - (hw.x - cam)) / W, time)) { today().mia = 1; save(); }
+        if (!off(miaX)) Mia.draw(cx, miaX, pathPt(mia.at).y - H * 0.016, miaH, mia, time,
+          { k: k, calm: reduceMotion, hero: P.hero, easelY: pathPt(mia.at + Mia.EASEL * miaH / len).y - H * 0.016 });
       }
       decor(k, false); if (artM) { mtnRocks(k); mtnMarmot(k); } flies(k);
       if (chestVis > 0.01 && !off(ex2)) {
@@ -5997,6 +5999,9 @@
 
   /* ---------- game flow ---------- */
   function startGame(kind) {
+    /* on her day everybody meets Mia once: the path leads through the forest until she has waved */
+    var metMia = !!(P.days[dayKey()] || {}).mia;
+    if (!kind && Mia.due(metMia)) kind = 'forest';
     Sfx.unlock(); Voice.stop();
     run++;
     if (woodsUsed || kind) { woods = newWoods(kind); Scene.grow(woods.seed, woods.horizon, woods.kind); }
@@ -6032,7 +6037,7 @@
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
     /* very seldom Mia stands in the forest and paints, see 079_mia.js */
-    Scene.mia(S.kind === 'forest' && Mia.comes() ? Math.round(S.total * 0.3) + Math.floor(Math.random() * S.total * 0.3) : 0);
+    Scene.mia(S.kind === 'forest' && Mia.comes(metMia) ? Math.round(S.total * 0.3) + Math.floor(Math.random() * S.total * 0.3) : 0);
     if (!Full.noted()) { newTask(); return; }
     /* this very tap opened the full screen: the first task waits until the browser's note is gone */
     var mine = run;

@@ -6,7 +6,8 @@
    2.42: with o.again (a letter being drilled) a button says it once more.
    2.59: a wrong balloon says what is on it, never the asked sign, or the child ties that sound to a wrong sign.
    3.20: every wrong balloon takes one point off the count (never below zero), so tapping at random does not fill the set.
-   A balloon may carry it.key; the result tells in res.wrong how many times each wrong key was tapped. */
+   A balloon may carry it.key; the result tells in res.wrong how many times each wrong key was tapped.
+   3.32: from the fourth mistake of a game on a wrong balloon does not bounce, it lets its air out with a funny sound and whirls away. */
 var Balloons = (function () {
   'use strict';
   var ac = null, quiet = function () { return false; };
@@ -48,7 +49,36 @@ var Balloons = (function () {
       o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.4);
     } catch (e) {}
   }
+  /* a balloon letting its air out: a real recording, src/song/balloon.mp3 in #sfx-balloon, made quiet in the file itself.
+     Cut from "Balloon Expels Air" by Terry93D, CC0, https://freesound.org/people/Terry93D/sounds/329946/ */
+  var DEFLATE = 1.7, air = null, airOn = null;
+  function loadAir() {
+    var a = actx(), e = document.getElementById('sfx-balloon');
+    if (!a || air || !e) return;
+    try {
+      var b = atob(e.textContent.trim()), u = new Uint8Array(b.length);
+      for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      air = 'wait';
+      a.decodeAudioData(u.buffer, function (q) { air = q; }, function () { air = null; });
+    } catch (x) { air = null; }
+  }
+  function deflateSound() {
+    var a = actx(); if (!a || !air || air === 'wait') return;
+    try {
+      var s = a.createBufferSource(), g = a.createGain();
+      s.buffer = air; s.connect(g); g.connect(a.destination); s.start();
+      airOn = { s: s, g: g };
+    } catch (e) {}
+  }
+  /* the next tap or the end of the game cuts it short, so that it never runs under the narrator */
+  function hushAir() {
+    var x = airOn; airOn = null;
+    if (!x) return;
+    try { x.g.gain.setTargetAtTime(0, ac.currentTime, 0.03); x.s.stop(ac.currentTime + 0.2); } catch (e) {}
+  }
   var PALETTE = ['#e8524a', '#3d7be0', '#f4c430', '#3fae5a', '#f28c28', '#9b59d0', '#f06ba8', '#22b3a8'];
+
+  var DEFLATE_FROM = 4; /* the mistake of a game from which wrong balloons deflate */
 
   /* o: { title, say, make(ok) -> {v, label, color, say, big (a letter with a vowel sign)}, goal, secs, max, rise (seconds to cross the field), share (of right balloons),
           dodge, muted(), voice(text), praise() -> text, doneText(n) -> text, nextLabel, closeLabel, reduce, again, againLabel, againIcon } */
@@ -67,7 +97,7 @@ var Balloons = (function () {
       document.body.appendChild(box);
       var field = box.querySelector('.bl-field'), bar = box.querySelector('.bl-time i'), cnt = box.querySelector('.bl-count b');
       var W = 0, H = 0, R = 40, list = [], score = 0, popped = 0, missed = 0, escaped = 0, wrong = {}, t0 = performance.now(), last = t0, spawnIn = 0.2;
-      var speedK = 1, over = false, raf = 0, ptr = null, sinceVoice = 0;
+      var speedK = 1, over = false, raf = 0, ptr = null, sinceVoice = 0, sayLater = 0;
       function size() {
         var q = field.getBoundingClientRect();
         W = q.width; H = q.height;
@@ -122,6 +152,7 @@ var Balloons = (function () {
           if (d < R * 1.15 && d < bd) { best = b; bd = d; }
         });
         if (!best) return;
+        clearTimeout(sayLater); hushAir();
         if (best.ok) {
           best.gone = true; popped++; score++; cnt.textContent = score;
           burst(best); popSound();
@@ -139,17 +170,39 @@ var Balloons = (function () {
           best.vx += dx / d * R * 9; best.vy += dy / d * R * 8 - R * 2;
           /* a second tap on a balloon that is still bouncing is the same mistake */
           if (!best.boing) { missed++; if (best.key) wrong[best.key] = (wrong[best.key] | 0) + 1; if (score > 0) { score--; cnt.textContent = score; minus(best); } }
+          speedK = Math.max(0.6, speedK * 0.9);
+          if (missed >= DEFLATE_FROM && !best.boing) {
+            /* the air goes out first, then the narrator names the sign, or the sound would cover the name */
+            best.gone = true; best.air = 0; best.turn = Math.random() < 0.5 ? -1 : 1;
+            best.el.classList.remove('is-boing'); best.el.classList.add('is-deflate');
+            deflateSound();
+            if (o.voice && best.say) sayLater = setTimeout(function () { if (!over) o.voice(best.say); }, DEFLATE * 1000);
+            return;
+          }
+          if (missed === DEFLATE_FROM - 2) loadAir();
           best.boing = 0.45;
           best.el.classList.remove('is-boing'); void best.el.offsetWidth; best.el.classList.add('is-boing');
           boingSound();
           if (o.voice && best.say) o.voice(best.say);
-          speedK = Math.max(0.6, speedK * 0.9);
         }
       }
       function where(e) { var q = field.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; }
       field.addEventListener('pointerdown', function (e) { var p = where(e); hit(p[0], p[1]); });
       field.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') ptr = where(e); });
       field.addEventListener('pointerleave', function () { ptr = null; });
+      /* whirls in loops up and away, getting smaller; for those who asked for less motion it only shrinks */
+      function deflate(b, dt) {
+        b.air += dt;
+        var k = Math.min(1, b.air / (DEFLATE * 1.1)), small = 1 - 0.75 * k, a = b.turn * b.air * 11, spin = 0;
+        if (!o.reduce) {
+          b.x += (Math.cos(a) * R * 9 + b.turn * R * 2) * dt; b.y += (Math.sin(a) * R * 7 - R * 7 * k) * dt;
+          b.x = Math.max(R * 0.5, Math.min(W - R * 0.5, b.x));
+          spin = b.turn * b.air * 430;
+        }
+        b.el.style.opacity = k > 0.8 ? (1 - k) * 5 : 1;
+        b.el.style.transform = 'translate(' + (b.x - R) + 'px,' + (b.y - R) + 'px) rotate(' + spin.toFixed(0) + 'deg) scale(' + (small * (1 + 0.1 * Math.sin(b.air * 55))).toFixed(2) + ',' + small.toFixed(2) + ')';
+        if (k >= 1 && b.el.parentNode) b.el.parentNode.removeChild(b.el);
+      }
       function step(now) {
         if (over) return;
         var dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -162,6 +215,7 @@ var Balloons = (function () {
         if (spawnIn <= 0 && alive < o.max) { spawn(); spawnIn = 0.55 + Math.random() * 0.6; }
         var rise = H / (o.rise || 7) * speedK * (o.reduce ? 0.7 : 1);
         list.forEach(function (b) {
+          if (b.air != null) { if (b.el.parentNode) deflate(b, dt); return; }
           if (b.gone) return;
           /* dodging the mouse: only the wrong balloons, and only when the parent switched it on */
           if (o.dodge && ptr && !b.ok) {
@@ -184,7 +238,7 @@ var Balloons = (function () {
       }
       function end(full) {
         if (over) return;
-        over = true; cancelAnimationFrame(raf);
+        over = true; cancelAnimationFrame(raf); clearTimeout(sayLater); hushAir();
         window.removeEventListener('resize', size);
         var res = { score: score, popped: popped, missed: missed, wrong: wrong, escaped: escaped, full: full };
         /* the game may give a prize for a full set of balloons: a thing for the hero (2.31) */
@@ -204,7 +258,7 @@ var Balloons = (function () {
       }
       if (o.again) box.querySelector('.bl-again').addEventListener('click', function () { if (!over) o.voice(o.again); });
       box.querySelector('.bl-close').addEventListener('click', function () {
-        if (!over) { over = true; cancelAnimationFrame(raf); window.removeEventListener('resize', size); }
+        if (!over) { over = true; cancelAnimationFrame(raf); clearTimeout(sayLater); hushAir(); window.removeEventListener('resize', size); }
         close({ score: score, popped: popped, missed: missed, wrong: wrong, escaped: escaped, full: false, closed: true });
       });
       /* the sky is not empty at the start: a few balloons are already on their way up */

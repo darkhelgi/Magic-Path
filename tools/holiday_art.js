@@ -1,7 +1,8 @@
 // Drafts of the holiday pictures (Hanukkah, Purim, Independence Day), drawn in vectors and saved as webp:
 // the spinning top, the costumes of the monsters and the festive train go to src/art/holidays.json, the flag for the hand to src/art/hero.json.
-// The pictures painted by Oleg take their place later under the same names (project-files holidays/cut_holidays.py).
-// node tools/holiday_art.js [folder for previews]   (needs playwright)
+// Since 3.28 the game has the paintings of Oleg under the same names (Nano Banana, cut by project-files holidays/nano-banana/cut_holidays.py):
+// what is already in the two files is kept, only missing pictures are drawn. DRAFTS=1 puts all the drafts back.
+// [DRAFTS=1] node tools/holiday_art.js [folder for previews]   (needs playwright)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const ART = path.join(__dirname, '..', 'src', 'art'), prev = process.argv[2];
 const INK = '#4a2f1c', BLUE = '#1f57b8', O = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
@@ -89,10 +90,12 @@ const FLAG = [`<g filter="url(#v)"><path d="${cloth}" fill="#fdfdfb"/><path d="$
     if (prev) fs.writeFileSync(path.join(prev, n + '.png'), r.png);
   }
   const file = path.join(ART, 'holidays.json'), had = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  if (!process.env.DRAFTS) Object.keys(had).forEach(n => { out[n] = had[n]; });
   if (had.fit) out.fit = had.fit;   /* where the costumes sit: tools/holiday_fit.py */
   fs.writeFileSync(file, JSON.stringify(out));
   const f = await shot(FLAG[0], FLAG[1], 3), hp = path.join(ART, 'hero.json'), text = fs.readFileSync(hp, 'utf8'), art = JSON.parse(text), M = art.meta, g = M.rg_rig.joints.hand_grip_far;
-  art.data.rg_p_flag_il_f = [f.src]; M.rg_p_flag_il = { w: 82, h: 104, ox: Math.round(g[0] - 5), oy: Math.round(g[1] - .84 * 104), L: 'f' };
+  if (process.env.DRAFTS || !art.data.rg_p_flag_il_f) art.data.rg_p_flag_il_f = [f.src];
+  M.rg_p_flag_il = { w: 82, h: 104, ox: Math.round(g[0] - 5), oy: Math.round(g[1] - .84 * 104), L: 'f' };
   if (!M.rg_rig.props.some(p => p.id === 'flag_il')) M.rg_rig.props.push({ id: 'flag_il', name: 'Флаг Израиля', day: 1 });   /* day: comes only as a present, never out of a chest */
   fs.writeFileSync(hp, JSON.stringify(art) + (text.endsWith('\n') ? '\n' : ''));
   if (prev) fs.writeFileSync(path.join(prev, 'flag_il.png'), f.png);

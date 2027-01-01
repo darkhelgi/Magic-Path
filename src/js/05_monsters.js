@@ -214,12 +214,14 @@ var MonArt = (function () {
     if (state !== 'ok') { warm(); return 'wait'; }
     var im = pic(key + pose), mt = M[key];
     if (!im) return 'wait';   /* still decoding: draw nothing this frame */
-    var u = (key.charAt(0) === 'b' ? 62 / 470 : 54 / 330), src = im, q = o.sil ? -1 : Math.round((o.k || 0) * 6);
+    var suit = o.dress ? Holidays.dress(key, pose, im) : null;   /* Purim: the same picture in a hat and a mask, a little bigger than the plain one */
+    var u = (key.charAt(0) === 'b' ? 62 / 470 : 54 / 330), src = suit ? suit.c : im, q = o.sil ? -1 : Math.round((o.k || 0) * 6);
     if (q !== 0) {
-      var tk = key + pose + q, t = tints[tk];
+      var tk = key + pose + q + (suit ? 'p' : ''), t = tints[tk];
       if (!t) {
         t = document.createElement('canvas'); t.width = im.naturalWidth; t.height = im.naturalHeight;
-        var g = t.getContext('2d'); g.drawImage(im, 0, 0);
+        if (suit) { t.width = suit.c.width; t.height = suit.c.height; }
+        var g = t.getContext('2d'); g.drawImage(src, 0, 0);
         g.globalCompositeOperation = 'source-atop';
         g.fillStyle = q < 0 ? '#0b1a16' : 'rgba(12,18,44,' + (0.5 * q / 6).toFixed(3) + ')';
         g.fillRect(0, 0, t.width, t.height);
@@ -231,7 +233,8 @@ var MonArt = (function () {
     c.save();
     if (o.flip) c.scale(-1, 1);
     c.imageSmoothingQuality = 'high';
-    c.drawImage(src, -mt[0] * u, -mt[1] * u, mt[2] * u, mt[3] * u);
+    if (suit) c.drawImage(src, -(mt[0] + suit.x) * u, -(mt[1] + suit.y) * u, suit.c.width * u, suit.c.height * u);
+    else c.drawImage(src, -mt[0] * u, -mt[1] * u, mt[2] * u, mt[3] * u);
     c.restore();
     return true;
   }

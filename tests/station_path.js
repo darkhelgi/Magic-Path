@@ -58,12 +58,12 @@ for (let i = 0; i < 4000; i++) {
     await p.waitForSelector('.st-clock', { timeout: 5000 });
   };
   /* turns the hands to the right time and lets the train in */
-  const solve = async () => {
+  const solve = async (wait) => {
     const q = await p.evaluate(() => __q), n = ((q.t - q.start) % 720 + 720) % 720;
     await p.focus('.st-clock');
     for (let i = 0; i < Math.floor(n / 60); i++) await p.keyboard.press('ArrowUp');
     for (let i = 0; i < n % 60 / q.snap; i++) await p.keyboard.press('ArrowRight');
-    await p.click('.st-ready'); await p.waitForSelector('.sc-next', { timeout: 9000 });
+    await p.click('.st-ready'); await p.waitForSelector('.sc-next', { timeout: wait || 9000 });
     return q;
   };
 
@@ -101,6 +101,23 @@ for (let i = 0; i < 4000; i++) {
   s = await saved(); ok(s.g === 3 && s.l === 2, '7:40 changed the level: ' + JSON.stringify(s));
   await p.click('.sc-next'); await p.waitForTimeout(700);
   ok(!(await p.$('.st-box')) && await phase() === 'play', 'after the dance: ' + await phase());
+
+  /* the little house: after three right answers about the time the cuckoo lives in the clock, it calls and is counted, and the count begins anew */
+  s = await saved(); ok(s.k === 2, 'right answers about the time: ' + JSON.stringify(s));
+  await p.evaluate(() => { __t('Station.knows(P.station)'); window.__cry = []; const cry = Station.cry; Station.cry = (a, w, l) => { __cry.push(w); return cry(a, w, l); }; });
+  await p.evaluate(() => ZL_station()); await p.waitForSelector('.st-home'); await p.waitForTimeout(500); await shot('house');
+  ok(await p.evaluate(() => __q.home) === 'cuckoo', 'the first one in the house is not the cuckoo');
+  const seen = p.waitForSelector('.st-home.is-out.is-cry', { timeout: 9000 }).then(() => p.waitForTimeout(150)).then(() => shot('cuckoo'));
+  await solve(20000); await seen;
+  const h = await p.evaluate(() => ({ t: __q.t, cries: __cry.length, want: Station.calls(__q), open: !!document.querySelector('.st-home.is-open') }));
+  ok(!h.open && h.cries === (h.t === 0 ? 8 : h.want), 'the house: ' + JSON.stringify(h));
+  s = await saved(); ok(s.k === 0 && s.w.join() === 'cuckoo', 'saved after the house: ' + JSON.stringify(s));
+  await p.click('.sc-next'); await p.waitForTimeout(700);
+  ok(!(await p.$('.st-box')) && await phase() === 'play', 'after the house: ' + await phase());
+  ok(await p.evaluate(() => __t('Station.home(P.station)')) === '', 'the house came twice running');
+  /* closed half-way, the house waits for the next time */
+  await p.evaluate(() => { for (let i = 0; i < 4; i++) __t('Station.knows(P.station)'); ZL_station(); }); await p.waitForSelector('.st-home'); await p.click('.sc-close'); await p.waitForTimeout(600);
+  ok(['', 'cuckoo'].indexOf(await p.evaluate(() => __t('Station.home(P.station)'))) < 0, 'the house did not wait, or the cuckoo came again');
 
   console.log(lang, age, p.viewportSize().width + '×' + p.viewportSize().height, '| dance:', JSON.stringify(d), '| errors:', errs.length ? errs : 'none', '|', bad.length ? 'BAD: ' + bad.join('; ') : 'ok');
   await b.close(); fs.rmSync(path.dirname(tmp), { recursive: true, force: true }); if (bad.length || errs.length) process.exit(1);

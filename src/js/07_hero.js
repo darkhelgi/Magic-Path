@@ -1555,7 +1555,7 @@ var Hero = (function () {
   function draw(cx, h, o) {
     h = fix(h); o = o || {};
     var mood = o.mood || '', time = o.time || 0, walk = o.walk || 0, moving = !!o.moving, running = moving && !!o.run;
-    var up = mood === 'happy' || mood === 'cheer', sad = mood === 'sad';
+    var six7 = mood === '67', up = mood === 'happy' || mood === 'cheer' || six7, sad = mood === 'sad';
     var hop = o.hop || 0, worn = h.worn || {}, mount = byMount(h.mount);
     var PAINT = !!(Paint.on && !mount && Paint.ready());
     var skin = SKIN[h.skin], hair = HAIRC[h.hairColor], cloth = CLOTHC[h.clothColor];
@@ -1618,6 +1618,82 @@ var Hero = (function () {
       }
     };
     function item(slot) { var w = worn[slot]; return w ? byId(w) : null; }
+    /* "six seven" (3.31): after 6 + 7 or 60 + 7 the hero weighs the two digits on his palms, up and down in turn.
+       The arms of the outfits are cut for walking: bent this far, their elbows come apart. So the forearms here are the clean bare
+       ones, painted with no sleeve over them; an outfit with long sleeves colours them down to the wrist */
+    var BARE67 = { boy: 'o01_', girl: 'o20_' };
+    var SLEEVE67 = { o03: '#f3efe6', o04: '#2f4a80', o05: '#cf3b35', o06: '#f2c419', o07: '#3f6fb0', o09: '#eceef0', o11: '#a9d3ec', o12: '#f3f0ea',
+      o17: '#ef9db4', o18: '#f2c419', o19: '#ee86a0', o21: '#eceaec', o23: '#cdb4e0' };
+    /* n — the near hand, f — the far one, t — the hand goes on over the picture of the thigh, c — it lies on a long coat */
+    var HANDS67 = { o01: 'n', o03: 'nft', o04: 'nfc', o05: 'n', o06: 'nfc', o09: 'n', o10: 'n', o14: 'n', o16: 'nfc', o17: 'n', o18: 'nfc', o21: 'n' };
+    function sway67() { return o.calm ? 0 : Math.sin(time * 7.5); }
+    /* in Hebrew the whole path is mirrored: the digits are turned back, and the 6 still stands on the left */
+    function digit67(near, x, y) {
+      var back = !!o.mirror, d = near === !back ? '6' : '7';
+      cx.save(); cx.translate(x, y); if (back) cx.scale(-1, 1); x = y = 0;
+      cx.font = '700 160px Rubik, Arial, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.direction = 'ltr';
+      cx.lineJoin = 'round'; cx.lineWidth = 28; cx.strokeStyle = '#5a2d0c'; cx.strokeText(d, x, y);
+      cx.fillStyle = d === '6' ? '#ffd23f' : '#7fe0ff'; cx.fillText(d, x, y); cx.restore();
+    }
+    /* on some bodies the lowered hands are painted too: for the dance they are wiped off, and on a long coat they take
+       the colours of the cloth next to them, or the hero would have four hands */
+    function handless67(key, p, JJ, hands, coat) {
+      var C = Paint.body67 || (Paint.body67 = {});
+      if (C[key]) return C[key];
+      try {
+        var c = document.createElement('canvas'), w = p.im.naturalWidth || p.im.width, ht = p.im.naturalHeight || p.im.height, q = c.getContext('2d');
+        if (!w || !ht) return p;
+        c.width = w; c.height = ht; q.drawImage(p.im, 0, 0);
+        var D = q.getImageData(0, 0, w, ht), d = D.data, kx = w / p.m.w, ky = ht / p.m.h;
+        ['n', 'f'].forEach(function (side) {
+          if (hands.indexOf(side) < 0) return;
+          var hd = JJ['hd_' + side], x0 = Math.max(0, Math.round((hd[0] - 42 - p.m.ox) * kx)), x1 = Math.min(w - 1, Math.round((hd[0] + 42 - p.m.ox) * kx));
+          var y0 = Math.max(0, Math.round((hd[1] - 62 - p.m.oy) * ky)), y1 = Math.min(ht - 1, Math.round((hd[1] + 32 - p.m.oy) * ky)), dir = side === 'n' ? -1 : 1, x, y, i;
+          function skinAt(i) { var R0 = d[i], G0 = d[i + 1], B0 = d[i + 2], t = R0 - B0; if (t < (coat ? 28 : 50) || R0 < G0 || G0 < B0) return false; var hue = 60 * (G0 - B0) / t; return hue > 9 && hue < (coat ? 38 : 42); }
+          var gone = [], reach = Math.round(30 * kx), a0 = x0, a1 = x1;
+          if (side === 'n') a1 = Math.min(w - 1, x1 + reach); else a0 = Math.max(0, x0 - reach);
+          for (y = y0; y <= y1; y++) {
+            var last = -1, row = [], deep = Math.round(7 * kx);
+            /* from the body outwards */
+            for (x = side === 'n' ? a1 : a0; side === 'n' ? x >= x0 : x <= x1; x += dir) {
+              i = (y * w + x) * 4;
+              if (d[i + 3] < 40) continue;
+              if (!skinAt(i)) { row.push(i); last = row[Math.max(0, row.length - deep)]; continue; }
+              if (coat) { if (last >= 0) { d[i] = d[last]; d[i + 1] = d[last + 1]; d[i + 2] = d[last + 2]; } } else if (x >= x0 && x <= x1) gone.push(x, y);
+            }
+          }
+          /* with the dark outline round the hand */
+          var rim = Math.round(5 * kx), u, v2;
+          for (i = 0; i < gone.length; i += 2) for (v2 = Math.max(0, gone[i + 1] - rim); v2 <= Math.min(ht - 1, gone[i + 1] + rim); v2++)
+            for (u = Math.max(0, gone[i] - rim); u <= Math.min(w - 1, gone[i] + rim); u++) d[(v2 * w + u) * 4 + 3] = 0;
+        });
+        q.putImageData(D, 0, 0);
+        return (C[key] = { im: c, m: p.m });
+      } catch (e) { return p; }
+    }
+    /* a forearm for the dance: the bare one, or the same one in a sleeve; null while the picture is still decoding */
+    function fore67(g, side, JJ, outfit) {
+      var key = 'r2_' + g + '_' + BARE67[g] + side + '_forearm', m = Paint.meta(key), im = m && Paint.pic(key + '_f'), col = SLEEVE67[outfit];
+      if (!im) return null;
+      if (!col) return { im: im, m: m };
+      var C = Paint.sleeve67 || (Paint.sleeve67 = {}), id = key + col;
+      if (C[id]) return C[id];
+      var pad = 12, c = document.createElement('canvas'); c.width = m.w + 2 * pad; c.height = m.h + 2 * pad;
+      var q = c.getContext('2d'), el = JJ['el_' + side], wr = JJ['wr_' + side], dx = pad - m.ox, dy = pad - m.oy;
+      q.drawImage(im, pad, pad, m.w, m.h);
+      q.translate(dx, dy);
+      q.lineCap = 'round'; q.lineJoin = 'round';
+      var ux = wr[0] - el[0], uy = wr[1] - el[1], n = Math.sqrt(ux * ux + uy * uy); ux /= n; uy /= n;
+      function band(from, to, w1, w2, fill) {
+        q.beginPath(); q.moveTo(el[0] + ux * from - uy * w1, el[1] + uy * from + ux * w1); q.lineTo(el[0] + ux * to - uy * w2, el[1] + uy * to + ux * w2);
+        q.lineTo(el[0] + ux * to + uy * w2, el[1] + uy * to - ux * w2); q.lineTo(el[0] + ux * from + uy * w1, el[1] + uy * from - ux * w1); q.closePath(); q.fillStyle = fill; q.fill();
+        q.strokeStyle = shade(col, -0.45); q.lineWidth = 2; q.stroke();
+      }
+      var gr = q.createLinearGradient(el[0] - 24, 0, el[0] + 24, 0);
+      gr.addColorStop(0, shade(col, -0.07)); gr.addColorStop(0.45, shade(col, 0.15)); gr.addColorStop(1, shade(col, -0.03));
+      band(-20, n - 4, 20, 16, gr); band(n - 9, n + 1, 18, 18, shade(col, -0.05));
+      return (C[id] = { im: c, m: { ox: m.ox - pad, oy: m.oy - pad, w: c.width, h: c.height } });
+    }
     /* ---- rig 2.0: the true three-quarter watercolour hero, cut at the joints (one painted pose; clothes are part of it) ---- */
     /* riding: the animal is one of its 5 painted frames, the saddle sits at that frame's seat, the rider's body was painted
        seated (one picture per outfit), the head with its mood and hat is the walking hero's own */
@@ -1661,6 +1737,8 @@ var Hero = (function () {
         if (!L[z]) return; cx.save(); cx.translate(thr[0], thr[1]); if (headA) cx.rotate(headA); cx.translate(-thr[0], -thr[1]);
         cx.drawImage(L[z].im, L[z].m.ox, L[z].m.oy); cx.restore();
       });
+      /* in the saddle the hands hold the reins: only the digits swing */
+      if (six7) { var w7 = sway67() * 34; digit67(true, PV[0] - 170, JJ.neck[1] - 40 + w7); digit67(false, PV[0] + 190, JJ.neck[1] - 40 - w7); }
       cx.restore();
       if (L.front) { mountSpace(); cx.drawImage(L.front.im, L.front.m.ox, L.front.m.oy); cx.restore(); }
       cx.restore();
@@ -1836,11 +1914,21 @@ var Hero = (function () {
           fore: function () { elbow(side, el, el2, a, fa); put(side + '_forearm', el, el2, a - fa); },
           hand: R(R(JJ['hd_' + side], el, 0), sh, 0), a: a, fa: fa, el2: el2, el: el };
       }
-      var NA = arm('n', Math.PI), FA = arm('f', 0);
+      var NA = arm('n', Math.PI), FA = arm('f', 0), A67 = null;
+      if (six7 && still) {
+        var bn = fore67(g, 'n', JJ, EQ.outfit), bf = fore67(g, 'f', JJ, EQ.outfit);
+        if (bn && bf) { P2.n_67 = bn; P2.f_67 = bf; if (HANDS67[EQ.outfit]) { (HANDS67[EQ.outfit].indexOf('t') > 0 ? ['torso', 'n_thigh'] : ['torso']).forEach(function (z) { P2[z] = handless67(g + OF + z, P2[z], JJ, HANDS67[EQ.outfit]); }); if (P2.skirt) P2.skirt = handless67(g + OF + 'skirt', P2.skirt, JJ, HANDS67[EQ.outfit], HANDS67[EQ.outfit].indexOf('c') > 0); } A67 = function (side) {
+          var n = side === 'n', w = sway67() * (n ? 1 : -1), sh = JJ['sh_' + side], el = JJ['el_' + side], a = n ? 0 : -0.12, t = n ? 1.5 - 0.42 * w : -1.35 + 0.42 * w;
+          var el2 = R(el, sh, a), hd = R(JJ['hd_' + side], el, t), x = hd[0] - el[0] + el2[0], y = hd[1] - el[1] + el2[1];
+          return { up: function () { put(side + '_upper', sh, sh, a); }, fore: function () { put(side + '_67', el, el2, t); },
+            digit: function () { digit67(n, x + (n ? -14 : 14), y - 100); } };
+        }; }
+        headA = sway67() * 0.05;
+      }
       var prop = EQ.prop || '', pm = prop && Paint.meta('rg_p_' + prop), pim = pm && Paint.pic('rg_p_' + prop + '_f'), RMJ = Paint.meta('rg_rig');
       /* far arm, the thing it holds, far leg, body, near leg, near arm, head */
-      FA.fore(); FA.up();
-      if (pim && RMJ && RMJ.joints.hand_grip_far) {
+      if (A67) { A67('f').fore(); A67('f').up(); } else { FA.fore(); FA.up(); }
+      if (pim && !A67 && RMJ && RMJ.joints.hand_grip_far) {
         /* the old rig's props keep their size: rig 1 drew at 0.115, this rig at 0.088 */
         var gj = RMJ.joints.hand_grip_far, k1 = 0.115 * 1.4 / S2, wr = JJ.wr_f, hd = JJ.hd_f;
         var hand0 = [wr[0] * 0.35 + hd[0] * 0.65, wr[1] * 0.35 + hd[1] * 0.65], aF = FA.a - FA.fa;
@@ -1848,14 +1936,20 @@ var Hero = (function () {
         cx.save(); cx.translate(hand1[0], hand1[1]); cx.scale(k1, k1); cx.translate(-gj[0], -gj[1]); cx.drawImage(pim, pm.ox, pm.oy, pm.w, pm.h); cx.restore();
       }
       put('f_thigh', LF.hip, LF.hip, LF.th); put('f_shin', LF.kn, LF.kn2, LF.ks); put('far_boot', LF.an, LF.an2, LF.ks * 0.4);
+      /* the girl's usual suit has half of its backpack painted on the arms: behind it stands the whole one of another suit */
+      if (A67 && g === 'girl' && !OF) {
+        var bag = Paint.meta('r2_girl_o20_torso'), bim = bag && Paint.pic('r2_girl_o20_torso_f');
+        if (bim) { cx.save(); cx.beginPath(); cx.rect(0, 0, JJ.sh_n[0] + 6, 322); cx.clip(); cx.drawImage(bim, bag.ox, bag.oy); cx.restore(); }
+      }
       put('torso', [0, 0], [0, 0], 0);
       put('n_thigh', LN.hip, LN.hip, LN.th); put('n_shin', LN.kn, LN.kn2, LN.ks); put('near_boot', LN.an, LN.an2, LN.ks * 0.4);
       if (P2.skirt) skirt();
-      NA.up(); NA.fore();
+      if (A67) { A67('n').up(); A67('n').fore(); } else { NA.up(); NA.fore(); }
       /* the head nods about the throat, where the chin meets the collar, so the neck never opens a gap */
       var thr = [JJ.neck[0] + 22, JJ.neck[1] + 4];
       put(headKey, thr, thr, headA);
       if (eyeK) { put(eyeK, thr, thr, headA); put(mouthK, thr, thr, headA); }
+      if (A67) { A67('n').digit(); A67('f').digit(); }
       cx.restore();
       return true;
     }

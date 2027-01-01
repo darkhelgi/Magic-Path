@@ -1,6 +1,6 @@
 // The count of the balloon game (3.20): a wrong balloon takes one point off, never below zero; a second tap on a balloon
 // that is still bouncing is the same mistake; the set is full at the goal;
-// from the fourth mistake on a wrong balloon deflates and is gone, and its sign is named after the sound (3.29).
+// from the fourth mistake on a wrong balloon deflates and is gone, and its sign is named after the sound (3.32).
 // node tests/score.js dist/index.html ru [shots/score]   (or he)
 const { chromium } = require('playwright');
 (async () => {
@@ -10,9 +10,11 @@ const { chromium } = require('playwright');
   const errs = [], bad = [], steps = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);
   await p.evaluate(() => {
-    window.__res = null; window.__said = [];
+    window.__res = null; window.__said = []; window.__air = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function () { if (this.buffer.duration > 1) { const d = this.buffer.getChannelData(0); window.__air.push([+this.buffer.duration.toFixed(1), +Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length).toFixed(3)]); } return start.apply(this, arguments); };
     Balloons.open({ title: 'א', say: '', make: ok => ({ label: ok ? 'א' : 'בּ', say: ok ? 'right' : 'wrong' }), voice: t => window.__said.push([t, performance.now()]), goal: 6, secs: 60, max: 7, rise: 9, share: 0.5,
-      muted: () => true, doneText: n => String(n), nextLabel: '>', closeLabel: 'x' }).then(r => { window.__res = r; });
+      muted: () => false, doneText: n => String(n), nextLabel: '>', closeLabel: 'x' }).then(r => { window.__res = r; });
   });
   const count = () => p.evaluate(() => +document.querySelector('.bl-count b').textContent);
   /* the middle of a balloon that is well inside the field and not covered by another one */
@@ -43,10 +45,10 @@ const { chromium } = require('playwright');
     await tap(false, want, true); /* the second tap meets a balloon that is already gone */
     if ((await p.$$('.is-deflate')).length !== 1) bad.push('no deflating at mistake ' + (7 - want));
     await p.waitForTimeout(350); if (out) await p.screenshot({ path: out + '-deflate.png' });
-    await p.waitForTimeout(1400);
+    await p.waitForTimeout(2000);
     if (await p.$('.is-deflate')) bad.push('the deflated balloon stays');
     const said = (await p.evaluate(() => window.__said)).slice(n);
-    if (said.length !== 1 || said[0][0] !== 'wrong' || said[0][1] - t < 1000) bad.push('the name of the deflated one ' + JSON.stringify(said));
+    if (said.length !== 1 || said[0][0] !== 'wrong' || said[0][1] - t < 1600) bad.push('the name of the deflated one ' + JSON.stringify(said));
   }
   for (const want of [3, 4, 5]) await tap(true, want);
   if (await p.$('.bl-end')) bad.push('ended before the goal');
@@ -56,7 +58,9 @@ const { chromium } = require('playwright');
   await p.waitForTimeout(200);
   const res = await p.evaluate(() => window.__res);
   if (!res || !res.full || res.score !== 6 || res.popped !== 10 || res.missed !== 5) bad.push('result ' + JSON.stringify(res));
-  console.log(JSON.stringify({ errs, bad, steps, res }));
+  const air = await p.evaluate(() => window.__air);
+  if (air.length !== 2 || air.some(x => x[0] < 1.6 || x[1] < 0.02 || x[1] > 0.08)) bad.push('the recording was not played quietly twice');
+  console.log(JSON.stringify({ errs, bad, steps, res, air }));
   await b.close();
   process.exit(errs.length || bad.length ? 1 : 0);
 })();

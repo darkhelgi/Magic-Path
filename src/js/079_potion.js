@@ -1,7 +1,8 @@
 /* "The potion recipe": a kind forest enchantress asks the child to brew a potion. The child reads a short recipe
    ("3 гриба", "5 ягод", "потом размешай 2 раза"), puts everything into the cauldron and presses "Сварить". The fire is lit,
    the enchantress tastes the brew: right — she is happy and the child gets one of thirty bottles; wrong — she turns green,
-   runs out of the picture and comes back sad, and the recipe can be put right. Nothing is lost by a mistake.
+   runs out of the picture and comes back sad, and the recipe can be put right. If there is more in the cauldron than the recipe
+   asks for, she turns into a frog for a moment, croaks and turns back (3.30). Nothing is lost by a mistake.
    Potion.make(stage, level, r) gives a recipe, Potion.open(o) shows the game. The pictures lie in art/potion.json. */
 var Potion = (function () {
   'use strict';
@@ -167,7 +168,7 @@ var Potion = (function () {
   var TALL = { w: 640, h: 1000, pot: [430, 690, 296], witch: [140, 706, 0.68], near: 70, hearth: 370, top: 730 };
   var ROOM = { w: 1536, h: 864, x: 768, y: 636, hearth: 388 }; /* the hearth in the painted room */
   var SURF = { x: 0.502, y: 0.168, rx: 0.338, ry: 0.066 }; /* the liquid in the picture of the cauldron */
-  var POSES = ['hello', 'scoop', 'taste', 'happy', 'sick', 'sad'];
+  var POSES = ['hello', 'scoop', 'taste', 'happy', 'sick', 'sad', 'frog', 'croak'];
 
   /* o: { recipe, potion (its number), fresh (the child does not have it yet), lang, pictures (the recipe is drawn too and read aloud at once),
           reduce, voice(text) -> a promise, stop(), sound(name), listenIcon, listenLabel, closeLabel, nextLabel }
@@ -360,10 +361,43 @@ var Potion = (function () {
       function steam(col) {
         air.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<i style="left:' + (24 + (i * 37) % 52) + '%;--d:' + (i * 0.31).toFixed(2) + 's;--z:' + (14 + (i * 7) % 16) + 'px;background:' + col + '"></i>'; }).join('');
       }
+      /* more in the cauldron than the recipe asks for: not just wrong things, but too many of them */
+      function tooMuch() { return total() > q.rows.reduce(function (s, w) { return s + w[1]; }, 0); }
       function bad() {
         errs++;
         brew.style.background = '#8fae3a'; brew.classList.add('is-on');
         pose('sick'); sound('nope');
+        return (tooMuch() ? frog() : runOut()).then(function () {
+          if (gone) return;
+          witch.classList.remove('is-back'); brew.classList.remove('is-on');
+          marks(); busy = false; box.classList.remove('is-busy');
+          var my = ++turn;
+          return voice(say.sad).then(function () { if (!gone && my === turn && !busy) return read(); });
+        });
+      }
+      /* a cloud of smoke, and she is a sad frog in the same hat; three croaks, at the last one it hangs its head, a cloud again, and she is back */
+      function puff() {
+        var c = document.createElement('div');
+        c.className = 'po-puff'; c.style.left = L.witch[0] + L.near + 'px'; c.style.top = L.witch[1] - 120 + 'px';
+        c.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { var a = i * 0.7; return '<i style="--x:' + Math.round(Math.cos(a) * (i ? 78 : 0)) + 'px;--y:' + Math.round(Math.sin(a) * (i ? 105 : 0)) + 'px;--z:' + (i ? 165 + (i * 23) % 60 : 260) + 'px"></i>'; }).join('');
+        stage.appendChild(c); sound('magic');
+        later(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 1000);
+        return wait(300);
+      }
+      function croak(last) {
+        pose('croak'); sound('croak'); witch.classList.toggle('is-low', !!last);
+        return wait(560).then(function () { pose('frog'); return wait(last ? 900 : 420); });
+      }
+      function frog() {
+        return Promise.all([voice(say.sick), wait(1100)]).then(puff).then(function () {
+          pose('frog'); pot.classList.remove('is-fire'); air.innerHTML = '';
+          return wait(800);
+        }).then(function () { return croak(); }).then(function () { return croak(); }).then(function () { return croak(true); }).then(puff).then(function () {
+          pose('sad'); witch.classList.add('is-back'); witch.classList.remove('is-near', 'is-low');
+          return wait(900);
+        });
+      }
+      function runOut() {
         return wait(650).then(function () {
           witch.classList.remove('is-near'); witch.classList.add('is-out');
           /* she is heard after she has run out of the picture */
@@ -372,12 +406,6 @@ var Potion = (function () {
           pot.classList.remove('is-fire'); air.innerHTML = '';
           pose('sad'); witch.classList.add('is-back'); witch.classList.remove('is-out');
           return wait(900);
-        }).then(function () {
-          if (gone) return;
-          witch.classList.remove('is-back'); brew.classList.remove('is-on');
-          marks(); busy = false; box.classList.remove('is-busy');
-          var my = ++turn;
-          return voice(say.sad).then(function () { if (!gone && my === turn && !busy) return read(); });
         });
       }
       function good() {

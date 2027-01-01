@@ -7,7 +7,7 @@
    2.59: a wrong balloon says what is on it, never the asked sign, or the child ties that sound to a wrong sign.
    3.20: every wrong balloon takes one point off the count (never below zero), so tapping at random does not fill the set.
    A balloon may carry it.key; the result tells in res.wrong how many times each wrong key was tapped.
-   3.29: from the fourth mistake of a game on a wrong balloon does not bounce, it lets its air out with a funny sound and whirls away. */
+   3.32: from the fourth mistake of a game on a wrong balloon does not bounce, it lets its air out with a funny sound and whirls away. */
 var Balloons = (function () {
   'use strict';
   var ac = null, quiet = function () { return false; };
@@ -49,28 +49,32 @@ var Balloons = (function () {
       o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.4);
     } catch (e) {}
   }
-  /* a balloon letting its air out: a raspberry that flutters slower and slower, with a hiss under it */
-  var DEFLATE = 1.1;
-  function deflateSound() {
-    var a = actx(); if (!a) return;
+  /* a balloon letting its air out: a real recording, src/song/balloon.mp3 in #sfx-balloon, made quiet in the file itself.
+     Cut from "Balloon Expels Air" by Terry93D, CC0, https://freesound.org/people/Terry93D/sounds/329946/ */
+  var DEFLATE = 1.7, air = null, airOn = null;
+  function loadAir() {
+    var a = actx(), e = document.getElementById('sfx-balloon');
+    if (!a || air || !e) return;
     try {
-      var t = a.currentTime, L = DEFLATE, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter(), lfo = a.createOscillator(), depth = a.createGain(), trem = a.createGain();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(190, t); o.frequency.linearRampToValueAtTime(330, t + L * 0.3);
-      o.frequency.linearRampToValueAtTime(210, t + L * 0.6); o.frequency.exponentialRampToValueAtTime(75, t + L);
-      f.type = 'lowpass'; f.frequency.value = 1500;
-      lfo.type = 'square'; lfo.frequency.setValueAtTime(34, t); lfo.frequency.linearRampToValueAtTime(11, t + L);
-      depth.gain.value = 0.45; trem.gain.value = 0.55;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.04); g.gain.setValueAtTime(0.2, t + L * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + L);
-      lfo.connect(depth); depth.connect(trem.gain);
-      o.connect(f); f.connect(trem); trem.connect(g); g.connect(a.destination);
-      o.start(t); lfo.start(t); o.stop(t + L + 0.02); lfo.stop(t + L + 0.02);
-      var n = Math.floor(a.sampleRate * L), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
-      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-      var s = a.createBufferSource(), sg = a.createGain(), sf = a.createBiquadFilter();
-      sf.type = 'bandpass'; sf.frequency.value = 2600; sg.gain.value = 0.09;
-      s.buffer = buf; s.connect(sf); sf.connect(sg); sg.connect(a.destination); s.start(t);
+      var b = atob(e.textContent.trim()), u = new Uint8Array(b.length);
+      for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      air = 'wait';
+      a.decodeAudioData(u.buffer, function (q) { air = q; }, function () { air = null; });
+    } catch (x) { air = null; }
+  }
+  function deflateSound() {
+    var a = actx(); if (!a || !air || air === 'wait') return;
+    try {
+      var s = a.createBufferSource(), g = a.createGain();
+      s.buffer = air; s.connect(g); g.connect(a.destination); s.start();
+      airOn = { s: s, g: g };
     } catch (e) {}
+  }
+  /* the next tap or the end of the game cuts it short, so that it never runs under the narrator */
+  function hushAir() {
+    var x = airOn; airOn = null;
+    if (!x) return;
+    try { x.g.gain.setTargetAtTime(0, ac.currentTime, 0.03); x.s.stop(ac.currentTime + 0.2); } catch (e) {}
   }
   var PALETTE = ['#e8524a', '#3d7be0', '#f4c430', '#3fae5a', '#f28c28', '#9b59d0', '#f06ba8', '#22b3a8'];
 
@@ -148,7 +152,7 @@ var Balloons = (function () {
           if (d < R * 1.15 && d < bd) { best = b; bd = d; }
         });
         if (!best) return;
-        clearTimeout(sayLater);
+        clearTimeout(sayLater); hushAir();
         if (best.ok) {
           best.gone = true; popped++; score++; cnt.textContent = score;
           burst(best); popSound();
@@ -175,6 +179,7 @@ var Balloons = (function () {
             if (o.voice && best.say) sayLater = setTimeout(function () { if (!over) o.voice(best.say); }, DEFLATE * 1000);
             return;
           }
+          if (missed === DEFLATE_FROM - 2) loadAir();
           best.boing = 0.45;
           best.el.classList.remove('is-boing'); void best.el.offsetWidth; best.el.classList.add('is-boing');
           boingSound();
@@ -188,7 +193,7 @@ var Balloons = (function () {
       /* whirls in loops up and away, getting smaller; for those who asked for less motion it only shrinks */
       function deflate(b, dt) {
         b.air += dt;
-        var k = Math.min(1, b.air / (DEFLATE * 1.25)), small = 1 - 0.75 * k, a = b.turn * b.air * 11, spin = 0;
+        var k = Math.min(1, b.air / (DEFLATE * 1.1)), small = 1 - 0.75 * k, a = b.turn * b.air * 11, spin = 0;
         if (!o.reduce) {
           b.x += (Math.cos(a) * R * 9 + b.turn * R * 2) * dt; b.y += (Math.sin(a) * R * 7 - R * 7 * k) * dt;
           b.x = Math.max(R * 0.5, Math.min(W - R * 0.5, b.x));
@@ -233,7 +238,7 @@ var Balloons = (function () {
       }
       function end(full) {
         if (over) return;
-        over = true; cancelAnimationFrame(raf); clearTimeout(sayLater);
+        over = true; cancelAnimationFrame(raf); clearTimeout(sayLater); hushAir();
         window.removeEventListener('resize', size);
         var res = { score: score, popped: popped, missed: missed, wrong: wrong, escaped: escaped, full: full };
         /* the game may give a prize for a full set of balloons: a thing for the hero (2.31) */
@@ -253,7 +258,7 @@ var Balloons = (function () {
       }
       if (o.again) box.querySelector('.bl-again').addEventListener('click', function () { if (!over) o.voice(o.again); });
       box.querySelector('.bl-close').addEventListener('click', function () {
-        if (!over) { over = true; cancelAnimationFrame(raf); clearTimeout(sayLater); window.removeEventListener('resize', size); }
+        if (!over) { over = true; cancelAnimationFrame(raf); clearTimeout(sayLater); hushAir(); window.removeEventListener('resize', size); }
         close({ score: score, popped: popped, missed: missed, wrong: wrong, escaped: escaped, full: false, closed: true });
       });
       /* the sky is not empty at the start: a few balloons are already on their way up */

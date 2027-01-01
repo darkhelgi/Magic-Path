@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.25';
+  var GAME_VERSION = '3.26';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -1711,7 +1711,7 @@
       var night = clamp(k * 2 - 1, 0, 1), day = 1 - clamp(k * 2, 0, 1);
       var cave = F.kind === 'cave', slope = F.kind === 'mountain', ready = Art.ready();
       var artF = F.kind === 'forest' && ready, artM = slope && !!F.mmid && ready, artC = cave && !!F.cvar && ready, art = artF || artM || artC;
-      /* holidays (3.25): what Holidays needs to know of this moment; y: the trail under the point sx of the screen */
+      /* holidays (3.26): what Holidays needs to know of this moment; y: the trail under the point sx of the screen */
       var edge = Math.max(40, W * 0.07), fest = { W: W, H: H, time: time, still: reduceMotion, rtl: LANG === 'he', k: k, cave: cave, slope: slope, cam: cam, world: W * SPAN, path: S.seed,
         y: function (sx) { return pathPt((sx + cam - edge) / (W * SPAN - 2 * edge)).y; } };
       cx.setTransform(DPR, 0, 0, DPR, 0, 0);

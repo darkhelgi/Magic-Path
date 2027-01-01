@@ -1,4 +1,4 @@
-/* Holidays (3.25, Oleg's ideas of 1.01.2027): on Hanukkah a dreidel rolls along the path, round the New Year it snows, on Purim the monsters
+/* Holidays (3.26, Oleg's ideas of 1.01.2027): on Hanukkah a dreidel rolls along the path, round the New Year it snows, on Purim the monsters
    wear costumes, and on Israel's Independence Day the child gets a flag and the station has a festive train of the future.
    The days are written down for twenty years ahead. They are the days of Israel: Purim is 14 and 15 Adar (Jerusalem has the 15th), and Independence Day
    is moved by law when 5 Iyar falls on Friday, Saturday or Monday. tests/holidays.js counts every one of them again from the Hebrew calendar.

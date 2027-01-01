@@ -94,6 +94,19 @@ const { chromium } = require('playwright');
   if (red.length < 1) bad.push('the wrong line is not marked');
   await put(need[0][0]); await p.waitForTimeout(600);
   if (await p.$('.po-text .is-bad')) bad.push('a line put right is still marked');
+  // one thing more than the recipe asks for: she turns into a frog, croaks three times and comes back without leaving the picture
+  const extra = q.bank.find(i => !q.rows.some(w => w[0] === i)), turned = [];
+  await put(extra); await p.waitForTimeout(600); await p.click('.po-cook');
+  for (let i = 0; i < 260; i++) {
+    const s = await p.evaluate(() => { const w = document.querySelector('.po-witch'); return w.getAttribute('data-pose') + (w.classList.contains('is-out') ? ' out' : ''); });
+    if (turned[turned.length - 1] !== s) { turned.push(s); if (s === 'frog' && turned.filter(x => x === s).length === 1) { await p.waitForTimeout(80); await shot('puff'); await p.waitForTimeout(450); await shot('frog'); } else if (s === 'croak') await shot('croak'); }
+    if (turned.length > 3 && s === 'sad') break; await p.waitForTimeout(40);
+  }
+  if (turned.join() !== 'sad,scoop,taste,sick,frog,croak,frog,croak,frog,croak,frog,sad') bad.push('too many things went: ' + turned);
+  await p.waitForSelector('.po-box:not(.is-busy)', { timeout: 6000 });
+  if (await p.$('.po-puff')) { await p.waitForTimeout(700); if (await p.$('.po-puff')) bad.push('the smoke stays'); }
+  if (!(await p.$('[data-t="' + extra + '"].is-extra'))) bad.push('the thing too many is not marked');
+  await p.click('[data-t="' + extra + '"] .po-less'); await p.waitForTimeout(200);
   await p.click('.po-cook');
   await p.waitForSelector('.po-end', { timeout: 15000 }).catch(() => bad.push('no bottle'));
   await p.waitForTimeout(1300); await shot('end');
@@ -105,7 +118,7 @@ const { chromium } = require('playwright');
   });
   if (after.box || after.phase !== 'play') bad.push('the path did not go on');
   const c = after.potion;
-  if (!c || c.g !== 1 || c.m !== 1 || c.got[id] !== 1 || !c.rec[id]) bad.push('the record is wrong: ' + JSON.stringify(c));
+  if (!c || c.g !== 1 || c.m !== 2 || c.got[id] !== 1 || !c.rec[id]) bad.push('the record is wrong: ' + JSON.stringify(c));
   const line = c && await p.evaluate(([r, l]) => Potion.recipe(r, l), [c.rec[id], lang]);
   const said = await p.evaluate(() => window.__said);
   // the enchantress speaks with her own recorded voice: every phrase of hers has a clip and the synthesizer stays silent

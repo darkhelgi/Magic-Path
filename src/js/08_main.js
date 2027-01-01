@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.21';
+  var GAME_VERSION = '3.23';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -557,6 +557,24 @@
       drop: function () { tone(659.25, 0, 0.12, 'triangle', 0.18); tone(987.77, 0.07, 0.16, 'triangle', 0.16); },
       plop: function () { tone(330, 0, 0.09, 'sine', 0.2); tone(220, 0.05, 0.12, 'sine', 0.2); },
       boil: function () { for (var i = 0; i < 16; i++) tone(130 + Math.random() * 190, 0.2 + i * 0.2 + Math.random() * 0.12, 0.09, 'sine', 0.13); },
+      /* a frog: "kva", a rough low voice whose two formants open from "oo" to "ah" */
+      croak: function () {
+        var a = ctx();
+        if (!a || muted) return;
+        try {
+          var t = a.currentTime + 0.01, o = a.createOscillator(), rough = a.createOscillator(), depth = a.createGain(), am = a.createGain(), out = a.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(210, t + 0.1); o.frequency.linearRampToValueAtTime(140, t + 0.36);
+          rough.type = 'square'; rough.frequency.value = 38; depth.gain.value = 0.35; am.gain.value = 0.65;
+          rough.connect(depth); depth.connect(am.gain); o.connect(am);
+          [[320, 760, 1], [700, 1250, 0.7]].forEach(function (f) {
+            var b = a.createBiquadFilter(), g = a.createGain();
+            b.type = 'bandpass'; b.Q.value = 5; b.frequency.setValueAtTime(f[0], t); b.frequency.exponentialRampToValueAtTime(f[1], t + 0.14);
+            g.gain.value = f[2]; am.connect(b); b.connect(g); g.connect(out);
+          });
+          out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.8, t + 0.03); out.gain.setValueAtTime(0.8, t + 0.24); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+          out.connect(a.destination); o.start(t); rough.start(t); o.stop(t + 0.42); rough.stop(t + 0.42);
+        } catch (e) {}
+      },
       nope: function () { tone(220, 0, 0.22, 'sine', 0.22); tone(196, 0.12, 0.26, 'sine', 0.2); },
       tick: function () { tone(1500, 0, 0.04, 'square', 0.04); },
       /* a steam whistle: a short one and a long one */

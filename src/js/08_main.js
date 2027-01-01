@@ -6901,7 +6901,9 @@
      P.rhyme, kept by Rhyme.note(), the next ones. The words are written under the pictures once they are tied, at 3-4 never;
      without a sound they are written from the start, else there would be nothing to go by. */
   var RHYME_PRIZE = 0.35;
-  function rhymePic(k) { return WORD_PIC[k]; }
+  var rhymeArt = null;   /* the 60 pictures painted for the rhymes alone, a pack of their own */
+  function rhymePic(k) { if (WORD_PIC[k]) return WORD_PIC[k]; if (!rhymeArt) rhymeArt = Pack.json('art-rhymes'); return rhymeArt[k]; }
+  function runRhyme(own) { return withPack(['art-rhymes'], own, function () { return rhymeGame(own); }, {}); }
   function rhymeGame(own) {
     var he = LANG === 'he', back = S.phase, stage = ST, kid = DB.current, rec = P.rhyme = Rhyme.fix(P.rhyme, stage), z = Rhyme.next(rec, LANG, stage, rhymePic), left = own ? GAMES_A_DAY - (today().ry | 0) - 1 : 0;
     save(); setPhase('rhyme'); Voice.stop();
@@ -6926,11 +6928,11 @@
   }
   function meetRhyme(mine) {
     if (mine !== run) return;
-    rhymeGame(false).then(function () { if (mine === run) newTask(); });
+    runRhyme(false).then(function () { if (mine === run) newTask(); });
   }
   function rhymeTime() {
     var back = S.phase;
-    return rhymeGame(true).then(function (r) {
+    return runRhyme(true).then(function (r) {
       if (S.phase === back && r.more && (today().ry | 0) < GAMES_A_DAY) return rhymeTime();
     });
   }
@@ -7526,7 +7528,7 @@
   function fetchPacks() {
     MyVoice.speak(LANG);
     if (!warming) warming = ['hero', 'forest', 'monsters', 'mountain', 'cave'].reduce(function (p, n) { return p.then(quiet).then(function () { return Pack.warm('art-' + n); }); }, Promise.resolve());
-    var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'song-740'];
+    var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'art-rhymes', 'song-740'];
     if (tales.length) all.push('art-tales');
     if (Lullaby.has(lang)) all.push('art-lullaby', 'song-' + songOf('sleep'));
     tales.forEach(function (d) { all.push('song-' + songOf(d)); });

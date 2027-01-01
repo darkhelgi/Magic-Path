@@ -124,7 +124,8 @@ var Rhyme = (function () {
     ]
   };
   /* two pictures a child may take for the same thing are never on the screen together */
-  var ALIKE = [['☕', '🍵', '🥤', '🥛'], ['🐻', '🧸'], ['🌼', '🌸', '💐', '🌹'], ['🍫', '🍬'], ['🦅', '🐦', '🕊️', '🐥'], ['🐑', '🐏', '🐐'], ['🌲', '🌳', '🎄'], ['🐵', '🐒'], ['👦', '👧', '👨', '👩']];
+  var ALIKE = [['☕', '🍵', '🥤', '🥛'], ['🐻', '🧸'], ['🌼', '🌸', '💐', '🌹'], ['🍫', '🍬', 'lollipop'], ['🦅', '🐦', '🕊️', '🐥', 'crow', 'sparrow'], ['🐑', '🐏', '🐐'], ['🌲', '🌳', '🎄', 'oak', 'birch'], ['🐵', '🐒'], ['👦', '👧', '👨', '👩'],
+    ['🐄', 'calf'], ['🐴', 'donkey'], ['🐷', 'piggybank'], ['🦊', 'tail', 'squirrel'], ['🐱', 'paw'], ['beetle', 'ladybug'], ['🏠', 'kennel'], ['⛺', 'hut', 'burrow'], ['🏰', 'tower', 'lighthouse'], ['fence', 'gate'], ['🚗', 'truck'], ['🚂', 'tram'], ['🍲', 'pot'], ['💧', 'fountain'], ['✏️', 'brush']];
 
   var sets = {};
   /* -> [{ v, near, words: [{ word, head, tail, pic }] }] */

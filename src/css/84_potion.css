@@ -56,7 +56,7 @@
 @keyframes po-swirl { 30% { transform: translateX(9px); } 70% { transform: translateX(-9px); } }
 .po-ladle { display: inline-block; width: .62em; height: 2.2em; transform: rotate(32deg); background: var(--ladle) center / contain no-repeat; }
 /* the parchment: its upper and lower halves are laid apart, so the edges and the seal keep their shape */
-.po-paper { position: absolute; color: #43260f; filter: drop-shadow(0 6px 10px rgba(60, 30, 5, .35)); }
+.po-paper { position: absolute; color: #43260f; cursor: pointer; -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 6px 10px rgba(60, 30, 5, .35)); }
 .po-paper > i { position: absolute; left: 0; right: 0; height: 50.2%; background-size: 100% auto; background-repeat: no-repeat; }
 .po-paper > i:first-child { top: 0; background-position: 0 0; }
 .po-paper > i:nth-child(2) { bottom: 0; background-position: 0 100%; }
@@ -69,6 +69,9 @@
 .po-text { position: absolute; inset: 28px 34px 26px 32px; overflow: hidden; line-height: 1.2; }
 .is-tall .po-text { inset: 26px 46px 24px; }
 .po-name { display: block; text-align: center; font-size: .92em; line-height: 1.15; padding-bottom: .3em; margin-bottom: .25em; border-bottom: 2px dashed rgba(110, 60, 20, .4); }
+.po-hear { display: inline-block; width: 1em; height: 1em; margin-inline-start: .35em; vertical-align: -.14em; color: #a5641f; }
+.po-hear svg { display: block; width: 100%; height: 100%; }
+.is-busy .po-paper { cursor: default; } .is-busy .po-hear { opacity: .35; }
 .po-text ol { list-style: none; margin: 0; padding: 0; font-weight: 500; }
 .po-text li { display: flex; flex-wrap: wrap; align-items: center; gap: .1em .4em; padding: .16em .3em; border-radius: .4em; border: 2px solid transparent; }
 .po-text li.is-read { background: rgba(255, 211, 77, .75); }

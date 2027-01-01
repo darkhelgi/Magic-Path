@@ -57,13 +57,23 @@ const { chromium } = require('playwright');
     await p.waitForTimeout(120);
   };
   const badge = t => p.evaluate(s => { const e = document.querySelector('[data-t="' + s + '"] .po-less'); return e.hidden ? 0 : +e.querySelector('b').textContent; }, t);
+  // a tap on the recipe reads it aloud line by line, in her own voice, and a thing put in stops the reading
+  await p.evaluate(() => { const was = MyVoice.play; window.__played = []; MyVoice.play = l => { l.forEach(c => window.__played.push([c.lang, c.text])); return was(l); }; });
+  await p.click('.po-name'); const heard = [], rows = await p.$$eval('.po-text li', a => a.length);
+  for (let i = 0; i < 300; i++) { const n = await p.$eval('.po-text ol', e => [...e.children].findIndex(c => c.classList.contains('is-read'))); if (n >= 0 && heard[heard.length - 1] !== n) heard.push(n); if (n < 0 && heard.length) break; await p.waitForTimeout(60); }
+  const aloud = await p.evaluate(() => window.__played);
+  if (heard.join() !== [...Array(rows).keys()].join() || aloud.length !== rows || aloud.some(c => c[0] !== lang + '-potion')) bad.push('a tap on the recipe read: ' + JSON.stringify([heard, rows, aloud]));
+  await p.click('.po-text li:last-child'); await p.waitForTimeout(250);
+  if (await p.$$eval('.po-text li', a => a.findIndex(c => c.classList.contains('is-read'))) !== 0) bad.push('a tap on a line does not begin the recipe anew');
   // an empty cauldron is not lit
   await p.click('.po-cook'); await p.waitForTimeout(300);
   if (await p.$('.is-fire')) bad.push('an empty cauldron was lit');
+  await p.click('.po-name'); await p.waitForTimeout(250);
   // the first line one thing short, everything else right
   const need = q.rows.filter(w => w[1]), stirs = q.stir < 0 ? 1 : q.stir;
   for (const [i, w] of need.entries()) for (let n = 0; n < w[1] - (i ? 0 : 1); n++) await put(w[0]);
   for (let n = 0; n < stirs; n++) await put('stir');
+  if (await p.$('.po-text .is-read')) bad.push('the reading goes on while things are put in');
   // too much of one thing and back again
   await put(need[1][0]); const over = await badge(need[1][0]); await p.click('[data-t="' + need[1][0] + '"] .po-less'); 
   if (over !== need[1][1] + 1 || await badge(need[1][0]) !== need[1][1]) bad.push('a thing could not be taken back: ' + over);

@@ -30,6 +30,8 @@
 @keyframes bl-boing { 0% { transform: scale(1, 1); } 25% { transform: scale(1.25, .75); } 55% { transform: scale(.85, 1.15); } 100% { transform: scale(1, 1); } }
 .balloon.is-pop { opacity: 0; transition: opacity .15s; }
 .balloon.is-pop .bl-skin { transform: scale(1.4); transition: transform .15s; }
+.balloon.is-deflate { z-index: 2; }
+.balloon.is-deflate::after { opacity: 0; }
 .bl-minus { position: absolute; translate: -50% -100%; padding: .1em .35em; border-radius: .6em; background: #fff; font-size: 1.9rem; line-height: 1; color: #c0392b; direction: ltr; pointer-events: none; animation: bl-minus .9s ease-out forwards; }
 @keyframes bl-minus { to { transform: translateY(-40px); opacity: 0; } }
 .bl-count.is-minus { animation: bl-count .6s ease-out; }

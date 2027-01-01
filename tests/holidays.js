@@ -1,4 +1,4 @@
-// Holidays (3.26): every date counted again from the Hebrew calendar, then each holiday in the game itself.
+// Holidays (3.28): every date counted again from the Hebrew calendar, then each holiday in the game itself.
 // node tests/holidays.js dist/index.html ru|he [shots/holidays]
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');

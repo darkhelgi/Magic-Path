@@ -12,7 +12,7 @@
   function flicker() { return S.miss >= MISS_FLICKER && S.phase !== 'won'; }
 
   /* version of the game until the first full release: 0.0xx */
-  var GAME_VERSION = '3.26';
+  var GAME_VERSION = '3.28';
   var AUTHORS = 'Oleg Kalachov, Mia Kalachov';
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
@@ -757,7 +757,7 @@
     var cv = $('forest'), cx = cv.getContext('2d');
     var W = 300, H = 200, DPR = 1;
     var heroRun = false, heroT = 0, gloom = 0, dispTotal = BASE, walk = 0, walking = false, time = 0, last = 0;
-    var chestOpen = 0, chestVis = 0, cam = 0, camN = 0, mood = '', moodUntil = 0, mon = null;
+    var chestOpen = 0, chestVis = 0, cam = 0, camN = 0, mood = '', moodUntil = 0, mon = null, mia = null;
     var TRAIL = 0.93; /* the stones end just before the chest */
     var SPAN = 1.45;  /* the trail is this many screens long, so the forest scrolls a little */
     var sun = { x: 0, y: 0, elev: 1, day: 1 };
@@ -1707,11 +1707,11 @@
       return c;
     }
     function draw() {
-      var k = clamp(gloom / MAX_GLOOM, 0, 1), n, p, g, t, x, sh;
+      var k = clamp(gloom / MAX_GLOOM, 0, 1), n, p, g, t, x, sh, miaX = 0, miaH = 0;
       var night = clamp(k * 2 - 1, 0, 1), day = 1 - clamp(k * 2, 0, 1);
       var cave = F.kind === 'cave', slope = F.kind === 'mountain', ready = Art.ready();
       var artF = F.kind === 'forest' && ready, artM = slope && !!F.mmid && ready, artC = cave && !!F.cvar && ready, art = artF || artM || artC;
-      /* holidays (3.26): what Holidays needs to know of this moment; y: the trail under the point sx of the screen */
+      /* holidays (3.28): what Holidays needs to know of this moment; y: the trail under the point sx of the screen */
       var edge = Math.max(40, W * 0.07), fest = { W: W, H: H, time: time, still: reduceMotion, rtl: LANG === 'he', k: k, cave: cave, slope: slope, cam: cam, world: W * SPAN, path: S.seed,
         y: function (sx) { return pathPt((sx + cam - edge) / (W * SPAN - 2 * edge)).y; } };
       cx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1988,6 +1988,8 @@
         if (art) {
           /* the trees of this forest and the signpost, on the far side of the trail */
           Holidays.under(cx, fest);
+          /* Mia is nearly as tall as the hero (see HERO_ZOOM), but never higher than the trees */
+          miaX = mia ? pathPt(mia.at).x - cam : 0; miaH = Math.min(clamp(H / 158, 1, 2.7) * 72, H * 0.5);
           p = pathPt(0.035); x = p.x - cam;
           if (!off(x)) {
             cx.fillStyle = 'rgba(30,52,28,' + (0.3 * (1 - 0.55 * k)).toFixed(3) + ')'; ell(x + H * 0.02, p.y - H * 0.036, H * 0.04, H * 0.008);
@@ -1995,7 +1997,7 @@
           }
           for (n = 0; n < F.side.length; n++) {
             t = F.side[n]; p = pathPt(t.t); x = p.x - cam;
-            if (off(x)) continue;
+            if (off(x) || (mia && Mia.ready() && x > miaX - 0.45 * miaH && x < miaX + 1.05 * miaH)) continue;   /* a clearing for Mia and her easel */
             var th = H * 0.62 * Art.rel(t.type) * t.s;
             cx.fillStyle = 'rgba(30,52,28,' + (0.32 * (1 - 0.55 * k)).toFixed(3) + ')'; ell(x, p.y - H * 0.047, th * 0.3, th * 0.035);
             spr(t.type, x, p.y - H * 0.045, th, k, 0.012 * Math.sin(time * 0.9 + n), t.flip ? -1 : 1);
@@ -2033,6 +2035,12 @@
         cx.fillStyle = 'rgba(0,0,0,.22)'; ell(x, p.y + rx * 0.22, rx, rx * 0.55);
         cx.fillStyle = passed ? (S.history[n - 1] ? '#57c785' : '#8d4f7c') : (artC ? mix('#d8c8dc', '#6b5f7e', k) : cave ? '#6b5f7e' : mix('#fbf6e0', '#8f8cab', k));
         ell(x, p.y, rx, rx * 0.55);
+      }
+      /* Mia and her easel stand on the trail itself, on its far half: the hero walks by in front of them */
+      if (mia && art && Mia.ready()) {
+        if (Mia.see(mia, (miaX - (hw.x - cam)) / W, time)) { today().mia = 1; save(); }
+        if (!off(miaX)) Mia.draw(cx, miaX, pathPt(mia.at).y - H * 0.016, miaH, mia, time,
+          { k: k, calm: reduceMotion, hero: P.hero, easelY: pathPt(mia.at + Mia.EASEL * miaH / len).y - H * 0.016 });
       }
       decor(k, false); if (artM) { mtnRocks(k); mtnMarmot(k); } flies(k);
       if (chestVis > 0.01 && !off(ex2)) {
@@ -2189,6 +2197,8 @@
       grow: function (seed, horizon, kind) { H0 = H; F = generate(seed, horizon, kind); },
       react: function (m, seconds) { mood = m; moodUntil = time + seconds; },
       backdrop: backdrop,
+      /* Mia stands a little after the stone of this task, so that a hero who waits on a stone hides neither her nor the easel; 0: nobody */
+      mia: function (stone) { mia = stone ? Mia.stand(TRAIL * (stone + 0.3) / S.total) : null; if (mia) Mia.load(); },
       monster: function (type, st, boss) { mon = type == null || type < 0 ? null : { type: type, st: st, since: time, boss: !!(boss || (mon && mon.boss && mon.type === type)) }; },
       snap: function () {
         dispTotal = S.total; heroT = S.total ? S.done / S.total : 0; gloom = S.gloom;
@@ -6000,6 +6010,9 @@
 
   /* ---------- game flow ---------- */
   function startGame(kind) {
+    /* on her day everybody meets Mia once: the path leads through the forest until she has waved */
+    var metMia = !!(P.days[dayKey()] || {}).mia;
+    if (!kind && Mia.due(metMia)) kind = 'forest';
     Sfx.unlock(); Voice.stop();
     run++;
     if (woodsUsed || kind) { woods = newWoods(kind); Scene.grow(woods.seed, woods.horizon, woods.kind); }
@@ -6036,6 +6049,8 @@
     }
     S.seed = woods.seed; S.horizon = woods.horizon; S.kind = woods.kind;
     Scene.snap();
+    /* very seldom Mia stands in the forest and paints, see 079_mia.js */
+    Scene.mia(S.kind === 'forest' && Mia.comes(metMia) ? Math.round(S.total * 0.3) + Math.floor(Math.random() * S.total * 0.3) : 0);
     if (!Full.noted()) { firstTask(); return; }
     /* this very tap opened the full screen: the first task waits until the browser's note is gone */
     var mine = run;
@@ -7619,7 +7634,7 @@
   function fetchPacks() {
     MyVoice.speak(LANG);
     if (!warming) warming = ['hero', 'forest', 'monsters', 'mountain', 'cave'].reduce(function (p, n) { return p.then(quiet).then(function () { return Pack.warm('art-' + n); }); }, Promise.resolve());
-    var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'art-rhymes', 'art-holidays', 'song-740'];
+    var lang = LANG, tales = Tales.list(lang), all = ['voice-' + lang, 'art-scales', 'art-puzzles', 'art-potion', 'art-station', 'art-rhymes', 'art-mia', 'art-holidays', 'song-740'];
     if (tales.length) all.push('art-tales');
     if (Lullaby.has(lang)) all.push('art-lullaby', 'song-' + songOf('sleep'));
     tales.forEach(function (d) { all.push('song-' + songOf(d)); });

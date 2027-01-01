@@ -5,7 +5,7 @@
    2.34: a balloon may carry a word to say (it.say) — the narrator names the letter or digit of every popped balloon.
    2.42: with o.again (a letter being drilled) a button says it once more.
    2.59: a wrong balloon says what is on it, never the asked sign, or the child ties that sound to a wrong sign.
-   3.18: every wrong balloon takes one point off the count (never below zero), so tapping at random does not fill the set.
+   3.20: every wrong balloon takes one point off the count (never below zero), so tapping at random does not fill the set.
    A balloon may carry it.key; the result tells in res.wrong how many times each wrong key was tapped. */
 var Balloons = (function () {
   'use strict';

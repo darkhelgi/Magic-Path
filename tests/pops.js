@@ -1,4 +1,4 @@
-// What is kept from the balloon games (3.18): right and wrong taps per sign, which sign was taken for it, the spoken result,
+// What is kept from the balloon games (3.20): right and wrong taps per sign, which sign was taken for it, the spoken result,
 // the mixed-up pair coming back together, and the parents' page.
 // node tests/pops.js dist/index.html ru|he [shots/pops]
 const { chromium } = require('playwright');

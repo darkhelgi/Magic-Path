@@ -67,10 +67,12 @@
 .shelf-item:active .shelf-pic { transform: translateY(4px); box-shadow: 0 1px 0 #b88a45, 0 4px 8px rgba(10, 20, 14, .4); }
 .shelf-name { white-space: nowrap; text-shadow: 0 1px 3px rgba(8, 24, 20, .8); }
 .shelf-item:focus-visible { outline-offset: 6px; border-radius: 12px; }
-.shelf.is-big { --pic: clamp(84px, min(17vw, 24vh), 160px); flex-wrap: nowrap; gap: 18px 24px; margin: 14px 0 20px; }
+.shelf.is-big { --pic: clamp(84px, min(10vw, 24vh), 160px); flex-wrap: nowrap; gap: 18px 24px; margin: 14px 0 20px; }
 @media (orientation: portrait) { .shelf.is-big { --pic: clamp(84px, min(32vw, 15.5vh), 200px); flex-wrap: wrap; max-width: calc(2 * var(--pic) + 110px); } }
 .shelf.is-big .shelf-item { width: calc(var(--pic) + 32px); }
 .is-big .shelf-name { font-size: 1.25rem; }
+/* six games in a row on a phone lying on its side (3.18) */
+@media (orientation: landscape) and (max-width: 900px) { .shelf.is-big { --pic: clamp(60px, 9.6vw, 84px); gap: 8px; } .shelf.is-big .shelf-item { width: calc(var(--pic) + 20px); } }
 @media (orientation: portrait) and (max-height: 700px) { .shelf.is-big { --pic: 82px; gap: 8px 24px; margin: 6px 0 10px; } }
 .shelf-item[data-rest] .shelf-pic { filter: grayscale(.85) opacity(.7); }
 

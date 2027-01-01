@@ -1,4 +1,4 @@
-// The count of the balloon game (3.18): a wrong balloon takes one point off, never below zero; a second tap on a balloon
+// The count of the balloon game (3.20): a wrong balloon takes one point off, never below zero; a second tap on a balloon
 // that is still bouncing is the same mistake; the set is full at the goal.
 // node tests/score.js dist/index.html ru [shots/score]   (or he)
 const { chromium } = require('playwright');

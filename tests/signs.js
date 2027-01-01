@@ -9,6 +9,7 @@ const { chromium } = require('playwright');
   const errs = [], bad = [], ages = {}; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.addInitScript(() => {
     window.TROPINKA_BALLOONS_P = 1; window.__said = [];
+    ['PUZZLE', 'RHYME', 'STATION', 'POTION', 'SCALES'].forEach(k => { window['TROPINKA_' + k + '_P'] = 0; }); /* the walker below cannot play the other games of the path */
     const S = window.speechSynthesis; if (S) S.speak = u => { window.__said.push(u.text); setTimeout(() => { u.onstart && u.onstart({}); u.onend && u.onend({}); }, 20); };
   });
   await p.goto(/^https?:/.test(file) ? file : 'file://' + require('path').resolve(file)); await p.waitForTimeout(2000);

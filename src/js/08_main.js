@@ -17,7 +17,7 @@
   /* the address of the feedback form; the button appears in the parents' menu once it is set */
   var CONTACT_URL = '';
   /* the site of the game: the privacy policy and the deletion page live there */
-  var SITE_URL = 'https://darkhelgi.github.io/Magic-Path/';
+  var SITE_URL = 'https://magic-path.pages.dev/';
   var CONTACT_MAIL = 'magicpath.game@gmail.com', CONTACT_TG = 'kalachovtours_Israel';
   var BASE = 10, CAP = 20, LEVELS = 5, FORESTS = 3, MAX_GLOOM = 6, WANDS_PER_CHEST = 3, CHEST_SLIPS = 4, CHEST_WANDS = 0.5, HOLD_MS = 5000, HINT_MS = 2500;
   /* level 1 counts up to 10, each next level adds 5; three passed forests open the next level */

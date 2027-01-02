@@ -3,15 +3,15 @@
 Обучающая игра для детей 3–8 лет: счёт, сложение и вычитание, буквы и чтение на русском и на иврите.
 Ребёнок ведёт своего героя по лесной тропинке; каждая ошибка уводит в чащу, а в конце пути ждёт сундук.
 
-**Играть:** https://darkhelgi.github.io/Magic-Path/ (после включения GitHub Pages, см. ниже)
+**Играть:** https://magic-path.pages.dev/ (прежний адрес https://darkhelgi.github.io/Magic-Path/ тоже работает и обновляется)
 
 **Программа для Windows:** [Magic-Path-setup.exe](https://github.com/darkhelgi/magic-path/releases/download/windows/Magic-Path-setup.exe) (появится после первой выкладки, см. «Программа для Windows»)
 
-**Статистика для авторов:** https://darkhelgi.github.io/Magic-Path/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
+**Статистика для авторов:** https://magic-path.pages.dev/admin.html (вход аккаунтом из `tropinka_admins`, см. supabase/README.md)
 
 Текущая версия: **3.32** (мелкие улучшения в шариках; в 3.31: на уровнях 4 и 5 новый пример 60 + 7 со связками палочек; в 3.21: в «Рецепте зелья» нажатие на рецепт читает его вслух; в 3.20: неверный шарик снимает одно очко, у родителей видна точность по буквам). Что менялось — в [docs/reports](docs/reports).
 
-**Для магазинов приложений:** [политика конфиденциальности](https://darkhelgi.github.io/Magic-Path/privacy.html) и [удаление аккаунта](https://darkhelgi.github.io/Magic-Path/delete-account.html)
+**Для магазинов приложений:** [политика конфиденциальности](https://magic-path.pages.dev/privacy.html) и [удаление аккаунта](https://magic-path.pages.dev/delete-account.html)
 
 ## Как устроен репозиторий
 
@@ -169,7 +169,7 @@ node tests/android.js <файл .apk>                             # само п�
 3. Готово. После каждого изменения ветки `main` игра сама собирается и публикуется
    (вкладка **Actions**, задача «Игра на GitHub Pages», около минуты).
 
-Адрес игры: **https://darkhelgi.github.io/Magic-Path/**. Его стоит добавить на главный экран планшета
+Прежний адрес игры: **https://darkhelgi.github.io/Magic-Path/**, новый и главный: **https://magic-path.pages.dev/** (ниже). Его стоит добавить на главный экран планшета
 (Chrome → ⋮ → «Добавить на главный экран»).
 
 Главное удобство: новая версия выходит **по тому же адресу**, и игроки остаются на месте.
@@ -177,20 +177,20 @@ node tests/android.js <файл .apk>                             # само п�
 
 ### Короткий адрес (Cloudflare Pages)
 
-Тот же сайт можно держать и на коротком адресе вида `имя.pages.dev`, как у Гео. Cloudflare собирает его сам из ветки `main`.
+Тот же сайт с 02.01.2027 открывается на коротком адресе **https://magic-path.pages.dev/**, как у Гео. Cloudflare собирает его сам из ветки `main`.
 Старый адрес на GitHub продолжает работать и обновляться: по нему играют те, кто уже начал, и с него берёт части обновления
 программа для Windows.
 
-Создаётся один раз в Cloudflare: **Workers & Pages → Create application → Pages → Import an existing Git repository**, репозиторий `Magic-Path`.
+Как он создан в Cloudflare: **Workers & Pages → Create application → Pages → Import an existing Git repository**, репозиторий `Magic-Path`.
 
 | Поле | Значение |
 | --- | --- |
-| Project name | имя, из которого получится адрес |
+| Project name | `magic-path` (из него получился адрес) |
 | Production branch | `main` |
 | Build command | `bash tools/site.sh` |
 | Build output directory | `dist/site` |
 
-Потом в **Settings → Builds → Branch control** выключить сборку остальных веток (Preview: None), иначе каждая правка
+Потом в **Settings → Builds → Branch control** выключена сборка остальных веток (Preview: None), иначе каждая правка
 тратит одну из 500 бесплатных сборок в месяц.
 
 Сохранения привязаны к адресу: на новом адресе семья один раз входит почтой и паролем родителя, и дети загружаются из облака.
@@ -278,7 +278,7 @@ npm run build:light                          # то же место, лёгко�
 1. Открыть **старую** игру там, где играли (файл на планшете или установленную на Windows).
 2. Нажать и **держать 5 секунд** кнопку «Родителям».
 3. На вкладке «Семья», в разделе «Перенос прогресса», нажать **«Сохранить в файл»**. Файл `tropinka-<дата>.json` ляжет в «Загрузки».
-4. Открыть https://darkhelgi.github.io/Magic-Path/ в браузере того же устройства.
+4. Открыть https://magic-path.pages.dev/ в браузере того же устройства.
 5. Войти почтой и паролем родителя, нажать «Родителям: загрузить детей» → **«Загрузить из файла»** → выбрать файл → **«Да, загрузить»**.
 
 В файле все дети, герои, вещи, уровни и статистика обоих языков.

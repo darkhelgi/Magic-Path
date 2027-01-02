@@ -45,7 +45,7 @@ Supabase может показать предупреждение про `tropin
    | Magic link or OTP | `Код для входа · קוד כניסה` | `letters/magic-link.html` |
 
 5. В **Authentication → Sign In / Providers → Email** включить **Confirm email**. **Email OTP expiration** оставить 3600 секунд. Минимальная длина пароля 6, как в игре. Требования «Secure password change» и «Require current password» не включать: у того, кто забыл пароль, прежнего нет.
-6. В **Authentication → URL Configuration** вписать Site URL `https://darkhelgi.github.io/Magic-Path/` вместо `http://localhost:3000`. В письмах игры ссылок нет, это на случай стандартных писем Supabase.
+6. В **Authentication → URL Configuration** вписать Site URL `https://magic-path.pages.dev/` вместо `http://localhost:3000`. В письмах игры ссылок нет, это на случай стандартных писем Supabase.
 7. Проверить в игре: создать аккаунт на другую свою почту, ввести код, потом «Забыли пароль?».
 
 Порядок важен: пока три письма не заменены, Supabase шлёт английские письма со ссылкой, без кода, и игра их не поймёт.
@@ -90,7 +90,7 @@ Supabase может показать предупреждение про `tropin
    (или Supabase → Authentication → Users → Add user).
 3. Дать этому аккаунту доступ (почту писать маленькими буквами):
    `insert into public.tropinka_admins (email) values ('ваша@почта') on conflict do nothing;`
-4. Открыть https://darkhelgi.github.io/Magic-Path/admin.html и войти той же почтой и паролем.
+4. Открыть https://magic-path.pages.dev/admin.html и войти той же почтой и паролем.
    Файл `admin.html` можно открыть и просто с компьютера.
 
 Админка показывает: сколько детей всего и за период, сколько играли сегодня, за 7 и 30 дней, сколько минут в день
@@ -125,7 +125,7 @@ Supabase может показать предупреждение про `tropin
 
 Включить: выполнить обновлённый `schema.sql` целиком (SQL Editor → Run). До этого игра предложит отправить сообщение письмом.
 
-Читать: [admin.html](https://darkhelgi.github.io/Magic-Path/admin.html) → «Сообщения об ошибках». Вход тот же, что для статистики (`tropinka_admins`).
+Читать: [admin.html](https://magic-path.pages.dev/admin.html) → «Сообщения об ошибках». Вход тот же, что для статистики (`tropinka_admins`).
 Там вкладки «Новые» и «Решённые», снимок, почта для ответа, подробности, кнопки «Решено», «Вернуть в новые», «Удалить».
 
 Защита: не больше 30 сообщений за 10 минут на всю игру, текст до 3000 знаков, снимок только JPEG до 3 МБ.
